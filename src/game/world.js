@@ -10,7 +10,7 @@ import { planTrees, buildTrees, buildGrass, buildRocks } from './veg.js';
 import { buildProps } from './props.js';
 import { Particles, Rain, Glows } from './fx.js';
 import { Post } from './post.js';
-import { loadCar } from './carview.js';
+import { loadCars } from './carview.js';
 import { GpuClock } from './perf.js';
 export const QUALITY = {
   low: { name: 'Low', rays: 0, dof: 0, sharp: 0, rain: 1200, msaa: 2, shadow: 1024, shR: 42, cube: 0, ao: 0, mb: 0, trees: .55, treeNear: 62, grass: .3, tex: 512, lod: .3, scale: .8, maxPx: 1.5e6, floor: .6 },
@@ -24,7 +24,7 @@ export class World {
     const o = { alpha: false, antialias: false, depth: false, stencil: false, powerPreference: 'high-performance' }, gl = canvas.getContext('webgl2', o); if (!gl) throw new Error('webgl'); // opaque canvas: nothing for the page compositor to blend
     this.R = new THREE.WebGLRenderer({ canvas, context: gl, ...o }); this.R.shadowMap.enabled = true; this.R.shadowMap.type = THREE.PCFShadowMap; this.R.toneMapping = THREE.NoToneMapping; this.R.outputColorSpace = THREE.LinearSRGBColorSpace; this.R.info.autoReset = false; this.dyn = 1; this.relief = 0; this.canvas = canvas; this.clock = new GpuClock(gl);
     const bf = gl.blitFramebuffer.bind(gl); gl.blitFramebuffer = (a, b, c, d, e, f, g, h, m, k) => { const P = this.post, on = P && c === P.W && d === P.H; bf(a, b, on ? P.w : c, on ? P.h : d, e, f, on ? P.w : g, on ? P.h : h, m, k); }; // resolve only the used corner
-    this.setQuality(qname); this.cam = new THREE.PerspectiveCamera(55, 1, .22, 9000); this.cam.layers.enable(L_VIEW); this.resize(true);
+    this.cam = new THREE.PerspectiveCamera(55, 1, .22, 9000); this.cam.layers.enable(L_VIEW); this.setQuality(qname);
     canvas.addEventListener('webglcontextlost', () => this.onLost?.());
     canvas.addEventListener('webglcontextrestored', () => { this.clock.lost(); this.onRestore?.(); });
   }
@@ -36,7 +36,7 @@ export class World {
   // 0: everything, 1: thinner grass and rain, 2: smaller shadow map, slower reflections, no ambient occlusion, 3: no motion blur or sun shafts
   setRelief(n) { this.relief = n; const P = this.post; P.noAO = n > 1; P.noMB = P.noRays = n > 2; for (const g of this.grass || []) g.geometry.instanceCount = Math.round(g.full * (n ? .6 : 1)); if (this.rain) this.rain.mesh.geometry.instanceCount = Math.round(this.rain.n * (n ? .6 : 1)); this.shadows(); }
   async load(id, lightId, step = () => {}) {
-    this.unload(); const def = trackById(id), q = this.q; const scene = this.scene = new THREE.Scene(); step('Surveying the circuit', .05); await tick(); const t = this.track = new Track(def); t.buildField(); step('Lighting the sky', .15); await tick(); const car = loadCar(); this.sky = await buildSky(this.R, scene, lightId || def.light, AZ[id] ?? 2.2, BIOMES[def.biome].albedo); const plan = await planTrees(t, q); step('Baking light', .28); await tick(); bakeMaps(t, this.sky, plan.trees, q); step('Laying ground', .4); await tick(); this.ground = await buildTerrain(t, scene, this.sky, q); step('Paving', .55); await tick(); this.road = await buildRoad(t, scene, this.sky); step('Planting trees', .66); await tick(); this.trees = await buildTrees(t, scene, this.sky, plan, q); this.grass = await buildGrass(t, scene, q); buildRocks(t, scene, this.ground, q); step('Building the paddock', .8); await tick(); await document.fonts?.ready; this.props = buildProps(t, scene, this.sky, q); this.skids = new Skids(scene); this.fx = new Particles(scene, this.sky); this.glows = new Glows(scene); this.rain = this.sky.L.wet ? new Rain(scene, q.rain) : null; this.post.setWet(this.sky.L.wet); await car;
+    this.unload(); const def = trackById(id), q = this.q; const scene = this.scene = new THREE.Scene(); step('Surveying the circuit', .05); await tick(); const t = this.track = new Track(def); t.buildField(); step('Lighting the sky', .15); await tick(); const car = loadCars(this.carIds); this.sky = await buildSky(this.R, scene, lightId || def.light, AZ[id] ?? 2.2, BIOMES[def.biome].albedo); const plan = await planTrees(t, q); step('Baking light', .28); await tick(); bakeMaps(t, this.sky, plan.trees, q); step('Laying ground', .4); await tick(); this.ground = await buildTerrain(t, scene, this.sky, q); step('Paving', .55); await tick(); this.road = await buildRoad(t, scene, this.sky); step('Planting trees', .66); await tick(); this.trees = await buildTrees(t, scene, this.sky, plan, q); this.grass = await buildGrass(t, scene, q); buildRocks(t, scene, this.ground, q); step('Building the paddock', .8); await tick(); await document.fonts?.ready; this.props = buildProps(t, scene, this.sky, q); this.skids = new Skids(scene); this.fx = new Particles(scene, this.sky); this.glows = new Glows(scene); this.rain = this.sky.L.wet ? new Rain(scene, q.rain) : null; this.post.setWet(this.sky.L.wet); await car;
     for (const g of this.grass) g.full = g.geometry.instanceCount; for (const m of [...this.grass, this.skids.mesh, this.fx.mesh, this.fx.spark, this.rain?.mesh]) if (m) viewOnly(m); this.shadows();
     // reflections
     const size = q.cube || 128; this.cubeRT = new THREE.WebGLCubeRenderTarget(size, { type: THREE.HalfFloatType, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter }); this.cube = new THREE.CubeCamera(.4, 6000, this.cubeRT); U.uCube.value = null; U.uCubeOn.value = 0;

@@ -3,6 +3,7 @@ swastikk-drive-main/
 Thumbs.db
 data/real-raw/
 real-raw.zip
-node_modules/
+node_modules
 dist/
 .vercel
+__pycache__

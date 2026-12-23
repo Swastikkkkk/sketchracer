@@ -136,11 +136,13 @@ export class Track {
     this.lk = Float32Array.from(blurLoop(k, 4, 2));
     this.vmax = this.speedProfile(1);
   }
-  speedProfile(grip, power = 1) {
-    const n = this.n, v = new Float32Array(n), G = 9.81;
-    for (let i = 0; i < n; i++) { const c = Math.abs(this.lk[i]) + 1e-5, mu = 1.32 * grip, b = Math.abs(this.bank[i]) * 0.9; const aero = 0.00075 * mu * 1.0; v[i] = Math.min(82, Math.sqrt(G * (mu + b) / Math.max(1e-5, c - aero))); }
-    for (let r = 0; r < 2; r++) for (let i = n - 1; i >= 0; i--) { const j = (i + 1) % n, lat = v[j] * v[j] * Math.abs(this.lk[j]), a = Math.sqrt(Math.max(4, (11.6 * grip) ** 2 - lat * lat * 0.8)) + 0.0006 * v[j] * v[j] + G * this.grade[j]; v[i] = Math.min(v[i], Math.sqrt(v[j] * v[j] + 2 * Math.max(3, a) * this.step)); }
-    for (let r = 0; r < 2; r++) for (let i = 0; i < n; i++) { const j = (i + 1) % n, a = Math.min(8.2 * grip, 268 * power / Math.max(8, v[i])) - 0.00046 * v[i] * v[i] - G * this.grade[i]; v[j] = Math.min(v[j], Math.sqrt(Math.max(25, v[i] * v[i] + 2 * a * this.step))); }
+  // target speed along the racing line. grip 1 = 1.12 g sustained, power 1 = 268 W/kg at the wheels.
+  // S (a car spec) adds that car's aero, drag, braking and top speed; without it an average sports car is assumed.
+  speedProfile(grip, power = 1, S = null) {
+    const n = this.n, v = new Float32Array(n), G = 9.81, m = S?.mass || 1500, cl = (S?.aero.cla ?? .8) * .6 / m, cd = (S?.aero.cda ?? .88) * .6 / m, ay = 1.12 * G * grip, ab = (S ? G * S.brake * grip / S.grip : 1.17 * G * grip) * .93, ax = Math.min(ay * .95, (S && S.rwd === 1 ? .78 : 1.02) * ay), top = S ? S.eng.red / 9.55 / (S.gears[S.gears.length - 1] * S.final) * .355 : 95;
+    for (let i = 0; i < n; i++) { const c = Math.abs(this.lk[i]) + 1e-5, b = this.bank[i] * Math.sign(this.lk[i]) * G * .8; v[i] = Math.min(top, Math.sqrt((ay + Math.max(-1, b)) / Math.max(1e-5, c - cl * grip))); }
+    for (let r = 0; r < 2; r++) for (let i = n - 1; i >= 0; i--) { const j = (i + 1) % n, q = v[j] * v[j], lat = q * Math.abs(this.lk[j]), full = 1 + q * cl / G, a = ab * full * Math.sqrt(Math.max(.06, 1 - (lat / (ay * full)) ** 2)) + cd * q + G * this.grade[j]; v[i] = Math.min(v[i], Math.sqrt(q + 2 * Math.max(2, a) * this.step)); }
+    for (let r = 0; r < 2; r++) for (let i = 0; i < n; i++) { const j = (i + 1) % n, q = v[i] * v[i], lat = q * Math.abs(this.lk[i]), full = 1 + q * cl / G, a = Math.min(ax * full * Math.sqrt(Math.max(.05, 1 - (lat / (ay * full)) ** 2)), 268 * power * .93 / Math.max(8, v[i])) - cd * q - .13 - G * this.grade[i]; v[j] = Math.min(v[j], Math.sqrt(Math.max(25, q + 2 * a * this.step))); }
     return v;
   }
   buildCorners() {

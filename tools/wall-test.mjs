@@ -1,0 +1,8 @@
+// Nose or flank against a barrier: can a keyboard player always get out?
+import { Track } from '../src/game/track.js'; import { TRACKS } from '../src/game/tracks.js'; import { Vehicle, DT } from '../src/game/vehicle.js'; import { CARS } from '../src/game/cars.js';
+let bad = 0; for (const d of TRACKS) { const t = new Track(d); t.buildField(); for (const def of CARS) { const R = [];
+  for (const side of [1, -1]) for (const yaw of [0, .15, .6, 1.4]) for (const plan of ['fwd', 'away', 'rev']) for (const s of [200, 900, 1600]) { const c = new Vehicle(t, def); c.tc = c.sc = 1; const i = Math.round(s / t.step) % t.n, lim = side > 0 ? t.bL?.[i] : t.bR?.[i]; const D = Math.abs(lim ?? 12); c.place(s, side * (D - def.dim.halfWid - .1), 0); const h = Math.atan2(t.tx[i], t.tz[i]) + side * yaw; c.q = [0, Math.sin(h / 2), 0, Math.cos(h / 2)]; c.rot(); c.save(); for (let k = 0; k < 240; k++) { c.save(); c.step(DT); }
+    const p0 = [...c.p]; let far = 0; for (let k = 0; k < 240 * 6; k++) { const I = c.input; I.throttle = plan === 'rev' ? 0 : 1; I.brake = plan === 'rev' ? 1 : 0; I.steer = plan === 'fwd' ? 0 : -side; c.save(); c.step(DT); far = Math.max(far, Math.hypot(c.p[0] - p0[0], c.p[2] - p0[2])); } R.push([plan, side, yaw, s, far]); }
+  // a stuck car is one that neither steering away nor reversing frees
+  const st = R.filter((r) => r[0] === 'away').filter((r) => Math.max(...R.filter((q) => q[1] === r[1] && q[2] === r[2] && q[3] === r[3] && q[0] !== 'fwd').map((q) => q[4])) < 4); const slow = R.filter((r) => r[0] === 'away' && r[2] < .2 && r[4] < 10).length; bad += st.length; console.log(d.id, def.id.padEnd(9), 'stuck', st.length, 'slow along wall', slow, st.slice(0, 2).join(' | ')); } }
+process.exit(bad ? 1 : 0);

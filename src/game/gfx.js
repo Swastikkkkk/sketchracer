@@ -6,8 +6,11 @@ import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 export const U = { // uniforms shared by every material
   uBake: { value: null }, uCtl: { value: null }, uTime: { value: 0 }, uCube: { value: null }, uCubeOn: { value: 0 }, uSun: { value: new THREE.Vector3(0, 1, 0) }, uHazeA: { value: new THREE.Color() }, uHazeB: { value: new THREE.Color() }, uHaze: { value: new THREE.Vector3(0.0003, 0.01, 0) },
   uHP: { value: Array.from({ length: 4 }, () => new THREE.Vector3(0, -999, 0)) }, uHD: { value: Array.from({ length: 4 }, () => new THREE.Vector3(0, 0, 1)) }, uFlood: { value: new THREE.Color(0, 0, 0) }, uHead: { value: new THREE.Color(0, 0, 0) },
-  uShC: { value: new THREE.Vector3() }, uCam: { value: new THREE.Vector3() }, uWind: { value: 1 },
+  uTW: { value: 0 }, uShC: { value: new THREE.Vector3() }, uCam: { value: new THREE.Vector3() }, uWind: { value: 1 },
 };
+// The main pass stores colour as c / ( 1 + max ), undone after the multisample resolve. Averaging that instead of raw HDR keeps an edge between a highlight
+// and a dark wall smooth: one bright sample no longer turns the whole pixel white. Off (0) while rendering reflection probes. Additive effects blend with 1 - src.
+export const TW = 'uniform float uTW; vec3 tw( vec3 c ) { return c / ( 1.0 + uTW * max( c.r, max( c.g, c.b ) ) ); }\n';
 export const MODE = { night: false, wet: false };
 const C = THREE.ShaderChunk;
 C.common += /* glsl */`
@@ -26,7 +29,7 @@ C.project_vertex += /* glsl */`
 `;
 C.fog_pars_fragment = /* glsl */`
 #ifdef SKR
-uniform vec3 uSun, uHazeA, uHazeB, uHaze, uCam;
+${TW}uniform vec3 uSun, uHazeA, uHazeB, uHaze, uCam;
 vec3 skrHaze( vec3 c, vec3 w ) {
   vec3 d = w - uCam; float l = length( d ); d /= max( l, 1e-3 );
   float h = max( 0.0, ( uCam.y + w.y ) * 0.5 - uHaze.z ); float f = 1.0 - exp( - pow( l * uHaze.x, 1.18 ) * exp( - h * uHaze.y * 0.25 ) );
@@ -37,7 +40,7 @@ vec3 skrHaze( vec3 c, vec3 w ) {
 `;
 C.fog_fragment = `
 #ifdef SKR
-  gl_FragColor.rgb = skrHaze( gl_FragColor.rgb, vW );
+  gl_FragColor.rgb = tw( skrHaze( gl_FragColor.rgb, vW ) );
   #ifdef SKR_CAR
   gl_FragColor.a = 0.0;
   #endif
@@ -65,6 +68,8 @@ C.lights_fragment_begin = C.lights_fragment_begin.replace(/(directLight\.color \
   ${a}${b};
 #endif
 `);
+// car normals are sampled inside the triangle: at panel gaps thinner than a pixel, extrapolated ones made strings of bright dots
+for (const k of ['normal_pars_fragment', 'normal_pars_vertex']) C[k] = C[k].replace('varying vec3 vNormal;', '#ifdef SKR_CAR\n centroid varying vec3 vNormal;\n#else\n varying vec3 vNormal;\n#endif');
 // night: baked floodlight pools plus up to four pairs of headlights, all through the full BRDF
 C.lights_fragment_begin = C.lights_fragment_begin.replace('#if defined( RE_IndirectDiffuse )', /* glsl */`
 #if defined( NIGHT ) && defined( RE_Direct ) && defined( USE_SHADOWMAP )

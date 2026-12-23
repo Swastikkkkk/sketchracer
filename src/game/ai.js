@@ -1,17 +1,29 @@
-// Driver model: follows the racing line and speed profile with the same car physics the player has.
+// Driver model: follows the racing line and a per-car speed profile with the same car the player has.
 import { clamp, lerp } from './noise.js';
 export class Driver {
-  constructor(car, skill = 1, seed = 0) { this.c = car; this.skill = skill; this.off = 0; this.offT = 0; this.seed = seed; this.stuck = 0; this.v = car.t.speedProfile(skill * skill * car.spec.grip, car.spec.power); this.phase = seed * 7.3; }
+  constructor(car, skill = 1, seed = 0) { this.c = car; this.skill = skill; this.off = 0; this.seed = seed; this.stuck = 0; this.back = 0; this.phase = seed * 7.3; this.st = 0; this.resets = 0; this.new = true; this.retune(); }
+  // speed plan for the grip of the day; redone whenever the surface changes
+  retune() { const c = this.c, S = c.spec; this.gm = c.gripMul; this.v = this.v0 = c.t.speedProfile(this.skill * this.skill * 1.03 * S.grip * this.gm, S.power, S); }
   think(dt, cars, time) {
-    const c = this.c, t = c.t, n = t.n, I = c.input, sp = Math.max(0, c.vf); if (c.s == null) { t.surface(c.p[0], c.p[2], c.hint, c.o); c.s = c.o.s; c.d = c.o.d; c.lim = c.o.lim; }
-    // traffic: pick a side when closing on someone
-    let want = 0, ease = 1; for (const b of cars) { if (b === c) continue; let ds = b.s - c.s; if (ds > t.length / 2) ds -= t.length; if (ds < -t.length / 2) ds += t.length; const dl = b.d - c.d; const cl = c.vf - b.vf;
-      if (ds > 0 && ds < 10 + Math.max(0, cl) * 1.7 && Math.abs(dl) < 2.7) { const room = t.hw[c.hint]; const side = b.d > 0 ? -1 : 1; const tgt = clamp(b.d + side * 2.9, -room + 1.2, room - 1.2); want = tgt - t.line[c.hint]; if (ds < 7.5 && Math.abs(dl) < 2.1) ease = Math.min(ease, clamp(1 - (7.5 - ds) * .05 - Math.max(0, cl) * .05, .3, 1)); }
-      else if (Math.abs(ds) < 5.2 && Math.abs(dl) < 3.4) want += -Math.sign(dl || 1) * (3.4 - Math.abs(dl)); }
-    this.off = lerp(this.off, clamp(want, -9, 9), 1 - Math.exp(-dt * (want ? 2.2 : .8)));
-    const look = 5 + sp * .34, i = Math.floor((c.s + look) / t.step) % n, room = t.hw[i] - 1.15, d = clamp(t.line[i] + this.off + .25 * Math.sin(time * .37 + this.phase), -room, room); const tx = t.x[i] + t.tz[i] * d - c.p[0], tz = t.z[i] - t.tx[i] * d - c.p[2]; const R = c.R; const lx = tx * R[0] + tz * R[6], lz = tx * R[2] + tz * R[8], L2 = lx * lx + lz * lz;
-    const wb = 2.8, need = Math.atan2(2 * wb * lx, L2) * (1 + sp * sp / 2600); const maxS = Math.min(0.56, 0.115 + wb * 11.5 * c.spec.grip / Math.max(25, sp * sp)); let st = clamp(need / maxS, -1, 1); I.analog = true; I.steer = st;
-    const j = Math.floor((c.s + sp * .12 + 2) / t.step) % n; let vt = this.v[j] * ease; if (Math.abs(c.d) > t.hw[c.hint] + .3) vt = Math.min(vt, 30); const e = vt - sp; I.throttle = e > 0 ? clamp(e * .55 + .25, 0, 1) : e > -.5 ? .15 : 0; I.brake = e < -.7 ? clamp(-e * .22, 0, 1) : 0; const la = Math.abs(st) > .9 ? .6 : 1; I.throttle *= la; I.hand = 0;
-    if (sp < 2 && I.throttle > .2) this.stuck += dt; else this.stuck = 0; if (this.stuck > 3 || c.flip > 1.5) { this.stuck = 0; c.place(c.s, t.line[c.hint], 12); }
+    const c = this.c, t = c.t, n = t.n, I = c.input, S = c.spec, sp = Math.max(0, c.vf), L = t.length, R = c.R; if (c.s == null) { t.surface(c.p[0], c.p[2], c.hint, c.o); c.s = c.o.s; c.d = c.o.d; c.lim = c.o.lim; } if (this.gm !== c.gripMul || this.v !== this.v0) this.retune();
+    if (this.new) { this.new = false; this.off = clamp(c.d - t.line[c.hint], -9, 9); } I.analog = true; I.hand = 0; const h = c.hint, hw = t.hw[h];
+    // ---- recovery: nosed into something -> back out; hopeless -> put back on the road
+    const face = R[2] * t.tx[h] + R[8] * t.tz[h];
+    if (c.speed < 2 && this.asked > .2) this.stuck += dt; else if (c.speed > 5) this.stuck = 0; if (this.stuck > 1.4 && this.back <= 0 && this.tries !== 1) { this.back = 1.5; this.tries = 1; this.stuck = 0; } if (c.speed > 12) this.tries = 0;
+    this.lost = (face < -.1 || Math.abs(c.d) > hw + 9) && c.speed < 14 ? (this.lost || 0) + dt : 0; if (this.stuck > 2.4 || c.flip > 1.5 || this.lost > 4) { this.stuck = this.lost = this.back = this.tries = 0; this.resets++; const near = cars.some((b) => b !== c && Math.abs(b.s - c.s) < 7); c.place(c.s - (near ? 9 : 0), t.line[h], 10); return; }
+    if (this.back > 0) { this.back -= dt; this.asked = 0; const side = Math.sign(R[2] * t.tz[h] - R[8] * t.tx[h] || 1); I.throttle = 0; I.brake = .8; I.steer = side * .8; if (c.vf < -6) I.brake = 0; return; }
+    // ---- traffic: pass on the roomier side, keep a gap when there is none, leave space alongside
+    let want = 0, cap = 99; const li = t.line[h];
+    for (const b of cars) { if (b === c || b.s == null) continue; let ds = b.s - c.s; if (ds > L / 2) ds -= L; if (ds < -L / 2) ds += L; const dl = b.d - c.d, ad = Math.abs(dl), cl = c.vf - b.vf, len = c.dim.halfLen + b.dim.halfLen;
+      if (ds > len * .85 && ds < len + 5 + Math.max(0, cl) * 1.5 + sp * .22 && ad < 2.8) { const room = hw - 1.25, gl = room - b.d, gr = b.d + room, side = ad > .7 ? -Math.sign(dl) : gl > gr ? 1 : -1, use = (side > 0 ? gl : gr) > 2.35 ? side : -side, tgt = clamp(b.d + use * (cl > 9 ? 3.1 : 2.6), -room, room); if (cl > -2) want = tgt - li; if (ad < 2.3) cap = Math.min(cap, Math.max(0, b.vf) + Math.sqrt(2 * 4 * Math.max(0, ds - len - 1.2))); }
+      else if (Math.abs(ds) < len + .6 && ad < 2.9) want = (this.off + li > c.d ? c.d - li : this.off) - Math.sign(dl || 1) * (2.9 - ad) * 1.1; }
+    let wait = false; if (Math.abs(c.d) > hw - .4 && sp < this.v[h] * .7) for (const b of cars) if (b !== c && b.vf - sp > 6) { let ds = c.s - b.s; if (ds < 0) ds += L; if (ds > 0 && ds < 8 + (b.vf - sp) * 3) wait = true; } // off the pace at the edge: wait for a gap before rejoining
+    this.off += clamp(clamp(want, -9, 9) - this.off, -dt * (want ? 4.5 : 1.8), dt * (want ? 4.5 : 1.8));
+    // ---- steering: pure pursuit on the offset line, plus the slip angle the tyres need at this cornering load
+    const look = 4.5 + sp * .30, i = Math.floor((c.s + look) / t.step) % n, room = t.hw[i] - 1.05, d = wait ? clamp(c.d, -t.bR[i] + 1.6, t.bL[i] - 1.6) : clamp(t.line[i] + this.off + .18 * Math.sin(time * .37 + this.phase), -room, room), tx = t.x[i] + t.tz[i] * d - c.p[0], tz = t.z[i] - t.tx[i] * d - c.p[2], lx = tx * R[0] + tz * R[6], lz = tx * R[2] + tz * R[8], L2 = lx * lx + lz * lz, k = 2 * lx / L2;
+    const ay = k * sp * sp, us = (S.tyre.ap[0] - S.tyre.ap[1] + .012) * clamp(ay / (S.grip * 11), -1.2, 1.2), slide = sp > 6 ? Math.atan2(c.vs - c.w[1] * c.dim.rear, sp) : 0, yaw = sp > 6 ? (k * sp - c.w[1]) * .045 : 0, big = clamp(Math.abs(slide) - .07, 0, .5) * Math.sign(slide), need = Math.atan(c.wb * k) + us + yaw + big * .7; let st = clamp(need / c.maxSteer(sp), -1, 1); if (lz < 0) st = Math.sign(lx) || 1; this.st += clamp(st - this.st, -dt * 9, dt * 9); I.steer = this.st;
+    // ---- speed: brake for the plan just ahead, squeeze the throttle back in as the wheel comes off lock
+    const f = (c.s + sp * .10) / t.step, j = Math.floor(f) % n, u = f - Math.floor(f); let vt = Math.min(lerp(this.v[j], this.v[(j + 1) % n], u), cap); const wide = Math.abs(c.d) - hw; if (wide > .4) vt = Math.min(vt, wide > 3 ? 18 : Math.max(24, vt * .86)); if (face < .5) vt = Math.min(vt, 8); if (Math.abs(slide) > .22) vt = Math.min(vt, sp);
+    const e = vt - sp, ahead = this.v[Math.floor((c.s + sp * .6) / t.step) % n] - this.v[j]; let thr = e > 0 ? clamp(.28 + e * .6 + Math.max(0, ahead) * .1, 0, 1) : clamp(.28 + e * .35, 0, 1); const lat = Math.abs(c.latG) / (S.grip * 1.12 * c.gripMul + .3 * sp * sp * S.aero.cla / S.mass * .2); if (S.rwd === 1 || lat > .9) thr *= clamp(1.45 - lat * .75, .3, 1); I.throttle = thr * clamp(1.6 - Math.abs(slide) * 5, .1, 1); I.brake = e < -.6 ? clamp(-(e + .6) * .30, 0, 1) : 0; if (I.brake > 0) I.throttle = 0; this.asked = I.throttle;
   }
 }
