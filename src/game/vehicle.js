@@ -10,7 +10,7 @@ export const DT = 1 / 240;
 const hyp = (x, y, z = 0) => Math.sqrt(x * x + y * y + z * z);
 const G = 9.81, RHO = 1.2, RAD = 9.5493, KT = 270000, CT = 350, MU = 42, SMAX = 4; // tyre spring N/m and damping, hub mass kg, largest stored slip (in peaks)
 // friction multiplier, extra rolling resistance and slip stretch per surface: road, kerb, grass, gravel
-const SMU = [1, .95, .56, .52], SRR = [.012, .016, .055, .2], SPK = [1, 1.05, 1.7, 2.2];
+const SMU = [1, .95, .64, .64], SRR = [.012, .016, .036, .07], SPK = [1, 1.05, 1.7, 2.2];
 const table = (rows, end, n = 128) => { const a = new Float64Array(n + 2); for (let i = 0; i < n + 2; i++) { const r = i / n * end; let j = 1; while (j < rows.length - 1 && rows[j][0] < r) j++; const p = rows[j - 1], q = rows[j]; a[i] = lerp(p[1], q[1], clamp((r - p[0]) / (q[0] - p[0]), 0, 1)); } return a; };
 // normalised tyre curve f(rho) / rho with f(1) = 1
 const NC = 256, magic = (C) => { const B = Math.tan(Math.PI / 2 / C), a = new Float64Array(NC + 2); for (let i = 0; i < NC + 2; i++) { const r = Math.max(1e-4, i / NC * SMAX); a[i] = Math.sin(C * Math.atan(B * r)) / r; } return a; };

@@ -4,7 +4,8 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 
 export const U = { // uniforms shared by every material
-  uBake: { value: null }, uCtl: { value: null }, uTime: { value: 0 }, uCube: { value: null }, uCubeOn: { value: 0 }, uSun: { value: new THREE.Vector3(0, 1, 0) }, uHazeA: { value: new THREE.Color() }, uHazeB: { value: new THREE.Color() }, uHaze: { value: new THREE.Vector3(0.0003, 0.01, 0) },
+  uBake: { value: null }, uCtl: { value: null }, uMac: { value: null }, // uMac: painted ground colour, rgb linear albedo, a = bare soil, uv = xz / 2560 + .5
+  uTime: { value: 0 }, uHazeK: { value: new THREE.Vector3(1, 1, 1) }, uCube: { value: null }, uCubeOn: { value: 0 }, uSun: { value: new THREE.Vector3(0, 1, 0) }, uHazeA: { value: new THREE.Color() }, uHazeB: { value: new THREE.Color() }, uHaze: { value: new THREE.Vector3(0.0003, 0.01, 0) },
   uHP: { value: Array.from({ length: 4 }, () => new THREE.Vector3(0, -999, 0)) }, uHD: { value: Array.from({ length: 4 }, () => new THREE.Vector3(0, 0, 1)) }, uFlood: { value: new THREE.Color(0, 0, 0) }, uHead: { value: new THREE.Color(0, 0, 0) },
   uTW: { value: 0 }, uShC: { value: new THREE.Vector3() }, uCam: { value: new THREE.Vector3() }, uWind: { value: 1 },
 };
@@ -29,12 +30,12 @@ C.project_vertex += /* glsl */`
 `;
 C.fog_pars_fragment = /* glsl */`
 #ifdef SKR
-${TW}uniform vec3 uSun, uHazeA, uHazeB, uHaze, uCam;
+${TW}uniform vec3 uSun, uHazeA, uHazeB, uHaze, uHazeK, uCam;
 vec3 skrHaze( vec3 c, vec3 w ) {
   vec3 d = w - uCam; float l = length( d ); d /= max( l, 1e-3 );
-  float h = max( 0.0, ( uCam.y + w.y ) * 0.5 - uHaze.z ); float f = 1.0 - exp( - pow( l * uHaze.x, 1.18 ) * exp( - h * uHaze.y * 0.25 ) );
+  float h = max( 0.0, ( uCam.y + w.y ) * 0.5 - uHaze.z ); vec3 f = 1.0 - exp( - pow( l * uHaze.x, 1.18 ) * exp( - h * uHaze.y * 0.25 ) * uHazeK ); // blue scatters first: dark hills turn blue, snow turns warm
   float s = max( dot( d, uSun ), 0.0 ); vec3 a = mix( uHazeA, uHazeB, pow( s, 6.0 ) * 0.75 + pow( s, 64.0 ) * 0.5 );
-  return mix( c, a, clamp( f, 0.0, 0.985 ) );
+  return mix( c, a, min( f, vec3( 0.985 ) ) );
 }
 #endif
 `;
@@ -56,7 +57,13 @@ uniform sampler2D uBake; uniform vec3 uShC;
 #ifdef NIGHT
 uniform vec3 uHP[ 4 ], uHD[ 4 ], uFlood, uHead;
 #endif
+#ifdef FAR
+varying float vSV;
+#endif
 float skrSun( float near ) { // r: terrain+trees, g: terrain only
+  #ifdef FAR
+  return vSV;
+  #endif
   vec2 b = texture2D( uBake, vW.xz / ${'WORLD'}.0 + 0.5 ).rg; vec2 o = abs( vW.xz + 0.0 - uShC.xy ); float r = max( o.x, o.y );
   return mix( near * smoothstep( 0.0, 0.6, b.g + 0.15 ), b.r, smoothstep( uShC.z * 0.8, uShC.z * 0.97, r ) );
 }
