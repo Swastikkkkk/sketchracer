@@ -4,7 +4,8 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 
 export const U = { // uniforms shared by every material
-  uBake: { value: null }, uCtl: { value: null }, uMac: { value: null }, // uMac: painted ground colour, rgb linear albedo, a = bare soil, uv = xz / 2560 + .5
+  uBake: { value: null }, uBO: { value: new THREE.Vector3(0, 0, 2560) }, // uBO: centre and size of the baked map in the city
+  uCtl: { value: null }, uMac: { value: null }, // uMac: painted ground colour, rgb linear albedo, a = bare soil, uv = xz / 2560 + .5
   uTime: { value: 0 }, uHazeK: { value: new THREE.Vector3(1, 1, 1) }, uCube: { value: null }, uCubeOn: { value: 0 }, uSun: { value: new THREE.Vector3(0, 1, 0) }, uHazeA: { value: new THREE.Color() }, uHazeB: { value: new THREE.Color() }, uHaze: { value: new THREE.Vector3(0.0003, 0.01, 0) },
   uHP: { value: Array.from({ length: 4 }, () => new THREE.Vector3(0, -999, 0)) }, uHD: { value: Array.from({ length: 4 }, () => new THREE.Vector3(0, 0, 1)) }, uFlood: { value: new THREE.Color(0, 0, 0) }, uHead: { value: new THREE.Color(0, 0, 0) },
   uTW: { value: 0 }, uShC: { value: new THREE.Vector3() }, uCam: { value: new THREE.Vector3() }, uWind: { value: 1 },
@@ -12,13 +13,17 @@ export const U = { // uniforms shared by every material
 // The main pass stores colour as c / ( 1 + max ), undone after the multisample resolve. Averaging that instead of raw HDR keeps an edge between a highlight
 // and a dark wall smooth: one bright sample no longer turns the whole pixel white. Off (0) while rendering reflection probes. Additive effects blend with 1 - src.
 export const TW = 'uniform float uTW; vec3 tw( vec3 c ) { return c / ( 1.0 + uTW * max( c.r, max( c.g, c.b ) ) ); }\n';
-export const MODE = { night: false, wet: false };
+export const MODE = { night: false, wet: false, city: false };
 const C = THREE.ShaderChunk;
 C.common += /* glsl */`
 #ifdef SKR
 varying vec3 vW;
+#ifdef CITY
+varying float vCY;
+#endif
 #endif
 `;
+C.uv_vertex += '\n#if defined( SKR ) && defined( CITY )\n vCY = 0.6;\n#endif\n';
 C.project_vertex += /* glsl */`
 #ifdef SKR
   vec4 skrW = vec4( transformed, 1.0 );
@@ -53,7 +58,7 @@ C.fog_fragment = `
 C.fog_vertex = ''; C.fog_pars_vertex = '';
 C.shadowmap_pars_fragment += /* glsl */`
 #ifdef SKR
-uniform sampler2D uBake; uniform vec3 uShC;
+uniform sampler2D uBake; uniform vec3 uShC, uBO;
 #ifdef NIGHT
 uniform vec3 uHP[ 4 ], uHD[ 4 ], uFlood, uHead;
 #endif
@@ -63,6 +68,13 @@ varying float vSV;
 float skrSun( float near ) { // r: terrain+trees, g: terrain only
   #ifdef FAR
   return vSV;
+  #endif
+  #ifdef CITY
+  { vec2 cq = vW.xz; // the map holds how high the shadow of the city reaches at each spot
+    #ifdef CITYWALL
+    cq += vN.xz * 2.6;
+    #endif
+    float top = texture2D( uBake, ( cq - uBO.xy ) / uBO.z + 0.5 ).r * 127.5, lit = smoothstep( top - 1.0, top + 1.0, vCY ); vec2 co = abs( vW.xz - uShC.xy ); return mix( near * mix( 1.0, lit, smoothstep( 5.0, 12.0, top ) ), lit, smoothstep( uShC.z * 0.8, uShC.z * 0.97, max( co.x, co.y ) ) ); }
   #endif
   vec2 b = texture2D( uBake, vW.xz / ${'WORLD'}.0 + 0.5 ).rg; vec2 o = abs( vW.xz + 0.0 - uShC.xy ); float r = max( o.x, o.y );
   return mix( near * smoothstep( 0.0, 0.6, b.g + 0.15 ), b.r, smoothstep( uShC.z * 0.8, uShC.z * 0.97, r ) );
@@ -81,7 +93,13 @@ for (const k of ['normal_pars_fragment', 'normal_pars_vertex']) C[k] = C[k].repl
 C.lights_fragment_begin = C.lights_fragment_begin.replace('#if defined( RE_IndirectDiffuse )', /* glsl */`
 #if defined( NIGHT ) && defined( RE_Direct ) && defined( USE_SHADOWMAP )
 {
-  float fl = texture2D( uBake, vW.xz / 2560.0 + 0.5 ).b; vec3 lp = vec3( 0.0, 15.0 - ( vW.y - uCam.y ) * 0.3, 0.0 );
+  
+  #ifdef CITY
+  float fl = texture2D( uBake, ( vW.xz - uBO.xy ) / uBO.z + 0.5 ).b * smoothstep( 9.0, 5.0, vCY );
+  #else
+  float fl = texture2D( uBake, vW.xz / 2560.0 + 0.5 ).b;
+  #endif
+  vec3 lp = vec3( 0.0, 15.0 - ( vW.y - uCam.y ) * 0.3, 0.0 );
   if ( fl > 0.004 ) { directLight.visible = true; directLight.direction = normalize( ( viewMatrix * vec4( normalize( vec3( 0.32 * sin( vW.x * 0.05 ), 1.0, 0.32 * cos( vW.z * 0.05 ) ) ), 0.0 ) ).xyz ); directLight.color = uFlood * fl; RE_Direct( directLight, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight ); reflectedLight.directDiffuse += uFlood * fl * 0.07 * material.diffuseColor; }
   for ( int i = 0; i < NIGHT; i ++ ) { vec3 L = uHP[ i ] - vW; float d2 = dot( L, L ); if ( d2 > 12000.0 ) continue; float d = sqrt( d2 ); L /= d; float c = dot( - L, uHD[ i ] ); float cone = smoothstep( 0.80, 0.985, c ); if ( cone <= 0.0 ) continue; directLight.direction = normalize( ( viewMatrix * vec4( L, 0.0 ) ).xyz ); directLight.color = uHead * cone * cone / ( 14.0 + d2 * 0.55 ) * smoothstep( 110.0, 70.0, d ); RE_Direct( directLight, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight ); }
 }
@@ -101,7 +119,7 @@ envMapColor.rgb = mix( envMapColor.rgb, textureLod( uCube, vec3( - reflectVec.x,
 
 // register a material with the shared hooks. o: { car, cube, vert:[pars,begin], frag:[pars, map], uniforms, key }
 export function skr(m, o = {}) {
-  m.defines = { ...(m.defines || {}), SKR: '' }; if (MODE.night) m.defines.NIGHT = o.car ? 2 : 4; if (o.car) m.defines.SKR_CAR = ''; if (o.cube) m.defines.SKR_CUBE = '';
+  m.defines = { ...(m.defines || {}), SKR: '' }; if (MODE.city) m.defines.CITY = ''; if (MODE.night) m.defines.NIGHT = o.car ? 2 : 4; if (o.car) m.defines.SKR_CAR = ''; if (o.cube) m.defines.SKR_CUBE = '';
   m.skrU = o.uniforms; m.onBeforeCompile = (s) => { Object.assign(s.uniforms, U, o.uniforms || {}); if (o.vert) { s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\n' + o.vert[0]); s.vertexShader = s.vertexShader.replace(o.vert[2] || '#include <begin_vertex>', (o.vert[2] ? '' : '') + o.vert[1]); }
     if (o.nvert) s.vertexShader = s.vertexShader.replace('#include <beginnormal_vertex>', o.nvert);
     if (o.frag) { s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\n' + o.frag[0]); s.fragmentShader = s.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\n' + o.frag[1]); }

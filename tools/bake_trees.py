@@ -102,7 +102,7 @@ def bake(key,m,node,K=150,remap=None,lum=None,fw=256,fh=512,ts=256,wood=420,sig=
         pt=np.concatenate([c[l==k] for c,l in zip(cen,lab)])
         if len(pt)<12: continue
         ce=pt.mean(0);h=np.hypot(ce[0],ce[2]);o=f32(ce[0],0,ce[2])/h if h>.06*H*.3 else f32(1,0,0);sd=f32(-o[2],0,o[0]);up=f32(0,1,0);fm=np.stack([o,up,sd]);q=(pt-ce)@fm.T;a,b=np.percentile(q,[2,98],0);fr.append(dict(c=ce+((a+b)/2)@fm,f=fm,e=np.maximum(np.minimum((b-a)*1.22,3.2*np.sort(b-a)[1]),.04*H*.3),n=len(pt),top=ce[1]))
-    vol=np.array([f['n']/np.prod(f['e'])**.67 for f in fr]);it=int(np.argmax([f['top'] for f in fr]));nT=5;order=np.argsort(-vol);E=np.log(np.array([f['e'] for f in fr]));cand=[i for i in order[:max(12,len(fr)//3)] if i!=it];src=[cand[0]]
+    vol=np.array([f['n']/np.prod(f['e'])**.67 for f in fr]);it=int(np.argmax([f['top'] for f in fr]));nT=5;order=np.argsort(-vol);E=np.log(np.array([f['e'] for f in fr]));cand=[i for i in order if i!=it and fr[i]['e'].max()<2.3*np.sort(fr[i]['e'])[1]][:max(12,len(fr)//3)];src=[cand[0]]
     while len(src)<min(nT,len(cand)): src.append(max(cand,key=lambda i:min(np.linalg.norm(E[i]-E[j]) for j in src)+.15*rs.random()))
     src=[it]+src;TX=np.zeros((ts*4,ts*4,3),np.float32);TA=np.zeros((ts*4,ts*4),np.float32);VW=((2,1,0),(0,1,2),(0,2,1));slot=[(i,j) for i in range(len(src)) for j in range(3 if i else 1)][:16];tile={}
     for t,(i,j) in enumerate(slot):
