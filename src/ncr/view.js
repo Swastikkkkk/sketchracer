@@ -88,7 +88,7 @@ export class CityView {
   // the real trees: where the canopy map has one, as tall as it says
   async plant(T) {
     const { t } = T, P = t.t.p, L = [], q = this.w.q, h1 = (a) => { const v = Math.sin(a * 91.7) * 43758.5; return v - Math.floor(v); }; for (let i = 0; i < t.t.n; i++) { const x = P[i * 3], h = P[i * 3 + 1], z = P[i * 3 + 2], u = h1(x + z * 1.7); if (u > q.trees) continue; const v = h1(x * 1.3 - z), H = Math.max(2.2, h * (.9 + .25 * v)), kind = h < 3 ? 'shrub' : v < .07 ? 'ashoka' : v < .26 ? 'gulmohar' : 'neem'; L.push({ x, y: this.city.dem(x, z), z, h: kind === 'shrub' ? H * .7 : H * 1.1, r: kind === 'ashoka' ? H * .15 : kind === 'shrub' ? H * .6 : Math.min(9, H * (.48 + .16 * u)), kind }); }
-    if (!L.length) return; try { const V = await instanceTrees(this.scene, this.w.sky, q, L); if (this.dead || T.gone) return V.dispose(); T.veg = V; V.group.still = true; V.group.updateMatrixWorld(true); V.group.traverse((o) => { o.matrixAutoUpdate = false; }); } catch (e) { console.warn('trees', e); }
+    if (!L.length) return; try { const V = await instanceTrees(this.scene, this.w.sky, q, L); if (this.dead || T.gone) return V.dispose(); T.veg = V; this.w.trees.uNear = V.uNear; V.group.still = true; V.group.updateMatrixWorld(true); V.group.traverse((o) => { o.matrixAutoUpdate = false; }); } catch (e) { console.warn('trees', e); }
   }
   // keep the tiles around the camera loaded, nearest and those ahead first
   stream(p, f, R = 1350) {
