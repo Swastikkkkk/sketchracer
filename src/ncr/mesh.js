@@ -37,7 +37,7 @@ export function build(t) {
   for (let i = 0; i < t.t.n; i++) { const x = ((t.t.p[i * 3] - t.cx + TS / 2) / 2) | 0, z = ((t.t.p[i * 3 + 2] - t.cz + TS / 2) / 2) | 0, h = t.t.p[i * 3 + 1] * 1.7; for (let b = -1; b <= 1; b++) for (let a = -1; a <= 1; a++) { const u = x + a, v = z + b; if (u >= 0 && v >= 0 && u < 512 && v < 512) hm[v * 512 + u] = Math.max(hm[v * 512 + u], h); } }
   // no lamp post may stand in the way of another road
   { const l = lamps.splice(0), S = t.rs, P = r.p; for (let i = 0; i < l.length; i += 6) { const x = l[i] + t.cx, z = l[i + 2] + t.cz, a = Math.min(31, Math.max(0, Math.floor((x - t.cx + TS / 2) / 32))), b = Math.min(31, Math.max(0, Math.floor((z - t.cz + TS / 2) / 32))), c = b * 32 + a; let ok = true; for (let k = t.rb.n[c]; k < t.rb.n[c + 1] && ok; k++) { const m = t.rb.i[k], e = S[m * 2], q = S[m * 2 + 1] * 3, ux = P[q + 3] - P[q], uz = P[q + 5] - P[q + 2], f = Math.min(1, Math.max(0, ((x - P[q]) * ux + (z - P[q + 2]) * uz) / (ux * ux + uz * uz + 1e-6))); if (Math.hypot(x - P[q] - ux * f, z - P[q + 2] - uz * f) < r.w[e] / 2 + .45) ok = false; } if (ok) for (let j = 0; j < 6; j++) lamps.push(l[i + j]); } }
-  return { cells: cells.map((c) => ({ w: c.w.out(), x: c.x.out() })), street: G.out(), metro: M.out(), gp, gi, hm, lamps: Float32Array.from(lamps), near };
+  return { cells: cells.map((c) => ({ w: c.w.out(), x: c.x.out() })), street: G.out(), metro: M.out(), gp, gi, hm, lamps: Float32Array.from(lamps), near, signs: PL.signs, fence: PL.fence };
 }
 
 export const nearCell = (B) => { const g = new Buf(); for (const b of B) detail(g, b); return g.out(); };
