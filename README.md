@@ -10,7 +10,7 @@ GT racing in the browser. Free, nothing to install: **[sketchracer.com](https://
 - **Time attack** against your own ghost, with a leaderboard per circuit.
 - **Race friends** in a private room of up to 8.
 - Six fictional cars, from a V12 wedge to a 1970 big block, each with its own engine, gearbox, tyres, suspension and sound.
-- Three circuits (Valdorna, Porto Salina, Red Mesa) in day, late sun, sunset, night or rain.
+- Six circuits (Valdorna, Porto Salina, Red Mesa, Kurogane Pass, Nordfjell, Glen Varrich) and six lap circuits on real Delhi streets, in day, late sun, sunset, night or rain.
 - Keyboard, gamepad (with rumble) and touch.
 
 | Key | Action |
