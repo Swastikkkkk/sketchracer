@@ -1,10 +1,11 @@
 // Fetches and meshes tiles, and sweeps the sun shadow of the whole neighbourhood.
-import { fetchTile, TS } from './decode.js'; import { build, buffers } from './mesh.js'; import { index } from './city.js';
-const HM = new Map(), N = 1024, S = 2;
+import { fetchTile, TS } from './decode.js'; import { build, buffers } from './mesh.js'; import { index } from './city.js'; import { place } from './lmtile.js';
+let LM = []; const HM = new Map(), N = 1024, S = 2;
 self.onmessage = async ({ data }) => {
+  if (data.lm) { LM = data.lm; return; }
   if (data.drop) { HM.delete(data.drop); return; }
   if (data.sun) { const o = shadow(data); self.postMessage({ shadow: o, x: data.x, z: data.z }, [o.buffer]); return; }
-  try { const t = index(await fetchTile(data.url)), m = build(t); HM.set(data.key, { h: m.hm, cx: t.cx, cz: t.cz, l: m.lamps.slice() }); delete m.hm; self.postMessage({ key: data.key, t, m }, buffers([t, m])); } catch (e) { self.postMessage({ key: data.key, err: String(e.stack || e) }); }
+  try { const t = index(place(await fetchTile(data.url), LM)), m = build(t); HM.set(data.key, { h: m.hm, cx: t.cx, cz: t.cz, l: m.lamps.slice() }); delete m.hm; self.postMessage({ key: data.key, t, m }, buffers([t, m])); } catch (e) { self.postMessage({ key: data.key, err: String(e.stack || e) }); }
 };
 // r: height above the ground up to which the shadow of something taller reaches, half metres. b: light from street lamps
 function shadow({ sun, x, z, night }) {

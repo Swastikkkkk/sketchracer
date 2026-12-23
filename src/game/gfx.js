@@ -69,6 +69,9 @@ float skrSun( float near ) { // r: terrain+trees, g: terrain only
   #ifdef FAR
   return vSV;
   #endif
+  #ifdef LANDMARK
+  return near;
+  #endif
   #ifdef CITY
   { vec2 cq = vW.xz; // the map holds how high the shadow of the city reaches at each spot
     #ifdef CITYWALL

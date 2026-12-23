@@ -266,10 +266,10 @@ def qutub(b):
         for s in (-1, 1):
             b.box(2.2, .6, 46, s * 24, 4.2, 0, RED, gc, bottom=True); b.box(.6, 4.8, 46, s * 25.8, 0, 0, RED, gc); [b.cyl(.28, 4.2, s * 23.2, 0, -20 + i * 3.4, RED, gc, 6) for i in range(13)]; b.box(20, .6, 2.4, s * 14, 4.2, 23, RED, gc, bottom=True); b.box(20, 4.8, .6, s * 14, 0, 24.6, RED, gc); [b.cyl(.28, 4.2, s * (5 + i * 3.4), 0, 22, RED, gc, 6) for i in range(6)]
     x, z = S.to((-4135.7, 9763.7)); b.lathe([(12.4, 0), (12, 5), (11.2, 14), (10.2, 21), (9.4, 24), (8.4, 23.4), (6, 24.6), (.1, 23.5)], 32, RED, (.33, .19, .13), x, z, rib=.05, ribn=32); b.solids += [S.world(ngon(8.2, 16)), S.world(ngon(12.6, 14, x, z))]; r = np.radians(96.8); m = lambda P: [(q[0] + u * np.cos(r) + v * np.sin(r), q[1] - u * np.sin(r) + v * np.cos(r)) for u, v in P]; b.solids += [S.world(m(sq(.8, 47, s * 25.6))) for s in (-1, 1)] + [S.world(m(sq(4, 3, x, -22))) for x in (-5.4, 5.4, 12.6, -12.6)]; return S
-def leaf(b, phi, rf, yf, hw, mat, col, nu=8, nv=14, curl=0, fold=.10, back=True): # one marble petal: rf, yf give radius and height along its spine, hw the half width in metres
+def leaf(b, phi, rf, yf, hw, mat, col, nu=5, nv=11, curl=0, fold=.10, back=True): # one marble petal: rf, yf give radius and height along its spine, hw the half width in metres
     nu, nv = (4, 7) if b.lod else (nu, nv); v = np.linspace(0, 1, nv + 1); u = np.linspace(-1, 1, 2 * nu + 1); P = np.zeros((nv + 1, 2 * nu + 1, 3)); W = hw(v); R, Y = rf(v), yf(v)
     for j, q in enumerate(u): x = W * q; r = R - np.abs(q) ** 1.6 * W * fold * 2.2 - curl * q * q * W; P[:, j] = np.stack([r * np.sin(phi) + x * np.cos(phi), Y, r * np.cos(phi) - x * np.sin(phi)], 1)
-    b.grid(P, mat, col, flip=False); K = P.copy(); K[..., 0] -= .35 * np.sin(phi); K[..., 2] -= .35 * np.cos(phi); back and b.grid(K, mat, np.array(COL[mat]) * .8, flip=True)
+    b.grid(P, mat, col, flip=False); K = P.copy(); K[..., 0] -= .35 * np.sin(phi); K[..., 2] -= .35 * np.cos(phi); back and b.grid(K[::(1 if b.lod else 2)] if len(K) % 2 else K, mat, np.array(COL[mat]) * .8, flip=True)
 @lm('lotus_temple', 'Lotus Temple', 4200)
 def lotus(b):
     S = Site(2971.9, 6546.3, 0); W = (.80, .79, .76); off = np.radians(90 - (-4)); st = 2 * np.pi / 9
@@ -339,7 +339,7 @@ def purana(b):
     t = S.to((1498, 398)); y = gy(t); c = (.42, .18, .11) # Sher Mandal
     b.prism(ngon(6.6, 8, *t, np.pi / 8), y - .5, y + 11, RED, c); [b.prism(ngon(6.9, 8, *t, np.pi / 8), y + k, y + k + .4, RED, c) for k in (5.3, 10.8)]; chhatri(b, 3.2, 4, t[0], y + 11.2, t[1], 8, RED, c, CREAM, (.45, .38, .3)); b.solids.append(S.world(ngon(7, 8, *t))); b.solids.append(T.world(sq(51, 16))); return S
 def shikhara(b, w, h, x, y, z, mat, col, n=12, lob=1): # curvilinear temple spire on a stepped square plan
-    n = n if not b.lod else 5; pl = np.array([(-1, -.45), (-.8, -.45), (-.8, -.8), (-.45, -.8), (-.45, -1), (.45, -1), (.45, -.8), (.8, -.8), (.8, -.45), (1, -.45), (1, .45), (.8, .45), (.8, .8), (.45, .8), (.45, 1), (-.45, 1), (-.45, .8), (-.8, .8), (-.8, .45), (-1, .45)]) if not b.lod else np.array([(-.9, -.9), (.9, -.9), (.9, .9), (-.9, .9)])
+    n = n if not b.lod else 5; pl = np.array([(-1, -.45), (-.76, -.45), (-.76, -.76), (-.45, -.76), (-.45, -1), (.45, -1), (.45, -.76), (.76, -.76), (.76, -.45), (1, -.45), (1, .45), (.76, .45), (.76, .76), (.45, .76), (.45, 1), (-.45, 1), (-.45, .76), (-.76, .76), (-.76, .45), (-1, .45)]) if not b.lod else np.array([(-.9, -.9), (.9, -.9), (.9, .9), (-.9, .9)])
     for i in range(n):
         t = i / n; k = w / 2 * (1 - t ** 1.7 * .78); y0, y1 = y + h * t, y + h * (i + 1) / n; b.prism(pl * k + [x, z], y0, y1 - h / n * .22, mat, col, top=True); b.prism(pl * k * 1.05 + [x, z], y1 - h / n * .22, y1, mat, np.array(col) * 1.1)
     r = w * .16; b.lathe([(r * .7, y + h), (r * 1.25, y + h + r * .35), (r * 1.25, y + h + r * .7), (r * .6, y + h + r)], 16, mat, col, x, z, rib=.12, ribn=12); b.lathe([(r * .3, y + h + r), (r * .55, y + h + r * 1.5), (r * .2, y + h + r * 2), (r * .3, y + h + r * 2.3), (.02, y + h + r * 3.2)], 8, GOLD, None, x, z)
@@ -352,13 +352,13 @@ def akshardham(b):
     for l in edges(b, R, 2.5):
         n = max(1, int(l / 2.9)); w = l / n
         for i in range(n): x = w * (i + .5); b.quad((x - w * .34, 5.2, .06), (x + w * .34, 5.2, .06), (x + w * .34, 11.8, .06), (x - w * .34, 11.8, .06), DARK, (.07, .035, .025)); b.lod or panel(b, w * .7, 2.6, w * .62, .2, 1.2, .1, CREAM, c, x, 9.8, .5, back=None, kind='cusp', n=8)
-        for i in range(n + 1): b.lathe([(.55, 5), (.55, 5.7), (.36, 5.9), (.42, 7.2), (.34, 7.5), (.40, 9.2), (.32, 9.5), (.6, 11.6), (.75, 12.2)], 8, CREAM, c, w * i, .75)
-        b.box(l + .8, .5, 1.7, l / 2, 12.2, .8, CREAM, c, bottom=True); b.box(l + 1.6, .35, 2.4, l / 2, 12.9, 1.0, CREAM, np.array(c) * 1.1, bottom=True); n2 = max(1, int(l / 2.4)); [b.lathe([(.7, 13.3), (.75, 13.7), (.45, 14.3), (.12, 14.7), (.02, 15.4)], 7, CREAM, c, l * (i + .5) / n2, .9) for i in range(n2)]
+        for i in range(n + 1): b.lathe([(.55, 5), (.38, 5.8), (.42, 7.6), (.33, 9.5), (.72, 12.2)], 6 if not b.lod else 8, CREAM, c, w * i, .75)
+        b.box(l + .8, .5, 1.7, l / 2, 12.2, .8, CREAM, c, bottom=True); b.box(l + 1.6, .35, 2.4, l / 2, 12.9, 1.0, CREAM, np.array(c) * 1.1, bottom=True); n2 = max(1, int(l / 2.4)); [b.lathe([(.7, 13.3), (.72, 13.8), (.12, 14.7), (.02, 15.4)], 6, CREAM, c, l * (i + .5) / n2, .9) for i in range(n2)]
     # nine domes: great one in the middle, eight around, small spires between them
     b.prism(ngon(13.5, 16), 19, 22, CREAM, c); b.lathe([(11.6, 22), (11.6, 25), (12.2, 25.3), (12.2, 26), (11.4, 26.2)], 40, CREAM, c); dome(b, 11.2, 26, [(p, q * .92) for p, q in PERS], CREAM, m, 0, 0, 48, .98)
     for i in range(24 if not b.lod else 8): a = i / (24 if not b.lod else 8) * 2 * np.pi; b.cyl(.35, 3, 11.9 * np.sin(a), 22, 11.9 * np.cos(a), CREAM, c, 6, cap=False)
     for i in range(8):
-        a = i * np.pi / 4; r = 21 if i % 2 == 0 else 24; x, z = r * np.sin(a), r * np.cos(a); q = 5.4 if i % 2 == 0 else 4.6; b.prism(ngon(q * 1.15, 12, x, z), 17, 20.5, CREAM, c); b.lathe([(q, 20.5), (q, 22.3), (q * 1.08, 22.5), (q * 1.08, 23)], 24, CREAM, c, x, z); dome(b, q * .96, 23, PERS, CREAM, m, x, z, 28, .95)
+        a = i * np.pi / 4; r = 21 if i % 2 == 0 else 24; x, z = r * np.sin(a), r * np.cos(a); q = 5.4 if i % 2 == 0 else 4.6; b.prism(ngon(q * 1.15, 12, x, z), 17, 20.5, CREAM, c); b.lathe([(q, 20.5), (q, 22.3), (q * 1.08, 22.5), (q * 1.08, 23)], 24, CREAM, c, x, z); dome(b, q * .96, 23, PERS, CREAM, m, x, z, 24, .95)
     for i in range(16): a = (i + .5) * np.pi / 8; r = 27 if i % 4 in (1, 2) else 17; shikhara(b, 3.2, 6.8, r * np.sin(a), 16 if r > 20 else 20, r * np.cos(a), CREAM, c, 6)
     for f in range(4):
         with b.at(0, 0, 0, f * 90): stairs(b, 9, 5, 8, 0, 0, max(R[:, 1]) - 1, CREAM, c, 11); [shikhara(b, 4.4, 9, s * 7.2, 13.5, max(R[:, 1]) - 7, CREAM, c, 8) for s in (-1, 1)]; chhatri(b, 3.4, 4.6, 0, 13.4, max(R[:, 1]) - 4.5, 8, CREAM, c, CREAM, m, PERS)
@@ -374,8 +374,8 @@ def connaught(b): # white colonnaded blocks of the inner and outer circle
             for l in edges(b, R, 3.2):
                 M0 = b.M[:3, 2]; mid = (b.M @ [l / 2, 0, 0, 1])[[0, 2]]; rad = mid / np.hypot(*mid); f = abs(np.dot(rad, M0[[0, 2]])); n = max(1, int(round(l / (4.3 if f > .5 else 6.5))))
                 for i in range(n):
-                    x = l * (i + .5) / n; b.box(1.3, .5, 1.3, x, .35, -.75, PLASTER, w) if not b.lod else 0; b.cyl(.42, 6.7, x, .8, -.75, PLASTER, w, 9, .36, cap=False) if not b.lod else b.box(.75, 7.2, .75, x, .35, -.75, PLASTER, w, top=False); b.lod or b.box(1.15, .45, 1.15, x, 7.5, -.75, PLASTER, w, bottom=True)
-                    b.quad((x - 1.45, .35, -D_ + .06), (x + 1.45, .35, -D_ + .06), (x + 1.45, 3.5, -D_ + .06), (x - 1.45, 3.5, -D_ + .06), GLASS, [(.10, .09, .08), (.13, .10, .06), (.06, .08, .10)][i % 3]); b.lod or b.box(2.9, .75, .25, x, 3.6, -D_ + .12, PLASTER, [(.30, .05, .04), (.06, .13, .28), (.08, .20, .12), (.45, .32, .06), (.10, .10, .11)][(i * 7 + int(l)) % 5]); b.quad((x - .8, 5.0, -D_ + .06), (x + .8, 5.0, -D_ + .06), (x + .8, 7.0, -D_ + .06), (x - .8, 7.0, -D_ + .06), DARK, (.06, .07, .08)); b.lod or b.box(1.0, .55, .1, x, 8.7, .0, PLASTER, (.60, .58, .54))
+                    x = l * (i + .5) / n; b.cyl(.44, 7.15, x, .35, -.75, PLASTER, w, 7, .37, cap=False) if not b.lod else b.box(.75, 7.2, .75, x, .35, -.75, PLASTER, w, top=False); b.lod or b.box(1.15, .45, 1.15, x, 7.5, -.75, PLASTER, w, bottom=True)
+                    b.quad((x - 1.45, .35, -D_ + .06), (x + 1.45, .35, -D_ + .06), (x + 1.45, 3.5, -D_ + .06), (x - 1.45, 3.5, -D_ + .06), GLASS, [(.10, .09, .08), (.13, .10, .06), (.06, .08, .10)][i % 3]); b.lod or b.box(2.9, .75, .25, x, 3.6, -D_ + .12, PLASTER, [(.30, .05, .04), (.06, .13, .28), (.08, .20, .12), (.45, .32, .06), (.10, .10, .11)][(i * 7 + int(l)) % 5]); b.quad((x - .8, 5.0, -D_ + .06), (x + .8, 5.0, -D_ + .06), (x + .8, 7.0, -D_ + .06), (x - .8, 7.0, -D_ + .06), DARK, (.06, .07, .08))
             b.solids.append(S.world(I))
     # Central Park: lawn rings, the great flag
     b.lathe([(62, .0), (62, .35), (.1, .35)], 64, GRASS, None, 0, 0, smooth=False); b.lathe([(64, 0), (64, .4), (62, .4)], 64, CONC, smooth=False); b.lathe([(20, .35), (20, .6), (.1, .6)], 48, CONC, (.46, .32, .26), smooth=False); b.cyl(.45, 63, 0, .6, -30, STEEL, (.6, .6, .6), 12, .18)
@@ -461,7 +461,7 @@ def main():
         if want and id not in want: continue
         L = []; 
         for lod in (0, 1): b = B(lod); S = f(b); L.append(finish(b, 48 if lod == 0 else 24, 16)); lod == 0 and (sol := b.solids)
-        tri, kb = pack(OUT + id + '.bin', L, None); P = L[0][0]; w = S.world(P[:, [0, 2]]); r = float(np.hypot(P[:, 0], P[:, 2]).max()); sp = [shapely.Polygon(s) for s in sol if len(s) > 2]; sp = [s if s.is_valid else s.buffer(0) for s in sp]; U_ = shapely.union_all(sp); hide = []
+        tri, kb = pack(OUT + id + '.bin', L, None); P = L[0][0]; w = S.world(P[:, [0, 2]]); pts = shapely.points(w); top = lambda s: round(float(np.percentile(np.r_[P[shapely.contains(s.buffer(.5), pts), 1], 3.], 80)), 1); r = float(np.hypot(P[:, 0], P[:, 2]).max()); sp = [shapely.Polygon(s) for s in sol if len(s) > 2]; sp = [s if s.is_valid else s.buffer(0) for s in sp]; U_ = shapely.union_all(sp); hide = []
         for t in ('bld', 'part'):
             for a in near(t, S.x, S.z, r + 60, 'true', 'id'): 
                 g = a[-1] if a[-1].is_valid else a[-1].buffer(0); q = g.representative_point()
@@ -469,7 +469,7 @@ def main():
         if id == 'connaught_place': hide.append([round(v, 1) for v in ids('bld', 'ab2bc8a7')[0].representative_point().coords[0]])
         if id == 'purana_qila': hide += [[round(v, 1) for v in g.representative_point().coords[0]] for g in ids('bld', '3febe315', '7d37217b', '913ee2c2')]
         if id == 'red_fort': hide += [[round(v, 1) for v in g.representative_point().coords[0]] for g in ids('bld', '8fae9a14', '95d7f53e', 'd8805303', '5acd104a')]
-        J['lm'][id] = dict(name=name, x=S.x, z=S.z, y=round(dem(S.x, S.z), 2), ry=round(float(S.r), 3), r=round(r, 1), h=round(float(P[:, 1].max()), 1), far=reach, solids=[[[round(float(v), 1) for v in p] for p in s.simplify(.3).exterior.coords[:-1]] for s in sp if s.geom_type == 'Polygon'], hide=hide); print(id, 'tris', tri, kb // 1024, 'KB', 'r', round(r), 'h', round(float(P[:, 1].max()), 1), 'solids', len(sp), 'hide', len(hide), flush=True)
+        J['lm'][id] = dict(name=name, x=S.x, z=S.z, y=round(dem(S.x, S.z), 2), ry=round(float(S.r), 3), r=round(r, 1), h=round(float(P[:, 1].max()), 1), far=reach, solids=[[[round(float(v), 1) for v in p] for p in s.simplify(.3).exterior.coords[:-1]] for s in sp if s.geom_type == 'Polygon'], tops=[top(s) for s in sp if s.geom_type == 'Polygon'], hide=hide); print(id, 'tris', tri, kb // 1024, 'KB', 'r', round(r), 'h', round(float(P[:, 1].max()), 1), 'solids', len(sp), 'hide', len(hide), flush=True)
     for id, f in (('metro_station', metro_station), ('metro_train', metro_train)):
         if want and id not in want: continue
         L = []; 

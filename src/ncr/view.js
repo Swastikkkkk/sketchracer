@@ -1,4 +1,5 @@
 // The city on screen: streams tiles around the camera and shades them. Facades are drawn in the shader from the real footprint, height and use of each building.
+import { loadLandmarks, addLandmarks, clearLandmarks } from './landmarks.js';
 import * as THREE from 'three'; import { U, MODE, skr, loadArray, GLSL_NOISE, canvasTex } from '../game/gfx.js'; import { City } from './city.js'; import { TS } from './decode.js';
 const BASE = (import.meta.env?.BASE_URL || '/') + 'ncr/', SN = 1024, SP = 2; // sun shadow map: 1024 px, 2 m each, moves with the car
 const COMMON = GLSL_NOISE + /* glsl */`
@@ -68,7 +69,7 @@ export class CityView {
     const mk = (key, frag, x = {}, extra = {}) => { const m = skr(new THREE.MeshStandardMaterial({ roughness: 1, metalness: 1, ...x }), { key: 'city' + key, uniforms: { uTex, ...extra }, vert: [VP, '#include <begin_vertex>\n' + (key === 'wall' ? VB.replace('position.y - aA.w * 0.0', 'aB.x > 19.5 ? 6.0 : aA.y') : VB.replace('position.y - aA.w * 0.0', '0.3'))], frag: ['uniform mediump sampler2DArray uTex;' + FP, frag], rep: RM }); Object.assign(m.defines, defs, key === 'wall' ? { CITYWALL: '' } : {}); return m; };
     this.wall = mk('wall', WALL, { side: THREE.DoubleSide }); this.street = mk('street', STREET); this.mkGround = (g) => { const m = skr(new THREE.MeshStandardMaterial({ roughness: 1, metalness: 1 }), { key: 'cityground', uniforms: { uTex, uG: { value: g } }, vert: ['varying vec3 vP;', '#include <begin_vertex>\n vP = position; vCY = 0.3;'], frag: ['uniform mediump sampler2DArray uTex; uniform sampler2D uG; varying vec3 vP; float gR, gM; vec3 gE;' + COMMON, GROUND], rep: RM }); Object.assign(m.defines, defs); return m; };
     this.sh = new THREE.DataTexture(new Uint8Array(SN * SN * 4).fill(0), SN, SN); this.sh.magFilter = this.sh.minFilter = THREE.LinearFilter; this.sh.needsUpdate = true; U.uBake.value = this.sh; U.uBO.value.set(0, 0, SN * SP);
-    this.wk = new Worker(new URL('./worker.js', import.meta.url), { type: 'module' }); this.wk.onmessage = ({ data }) => this.got(data);
+    this.wk = new Worker(new URL('./worker.js', import.meta.url), { type: 'module' }); this.wk.onmessage = ({ data }) => this.got(data); await loadLandmarks().then((L) => this.wk.postMessage({ lm: L.map(({ x, z, r, h, solids, tops, hide }) => ({ x, z, r, h, solids, tops, hide })) }), (e) => console.warn(e.message));
   }
   // first load: everything near the spawn point before the player sees it
   async around(at, say) { const p = this.c.set(at.x, 0, at.z); let t = 0; while (!this.dead) { this.n = 5; const done = this.stream(p, null, 700); say(Math.min(1, this.live.size / Math.max(1, this.want))); if (done && this.live.size >= this.want) break; if ((t += 50) > 40000) throw new Error('The city did not load'); await new Promise((r) => setTimeout(r, 50)); } const s = U.uSun.value; this.sbusy = true; this.wk.postMessage({ sun: [s.x, s.y, s.z], x: Math.round(at.x / 64) * 64, z: Math.round(at.z / 64) * 64, night: MODE.night }); while (this.sbusy) await new Promise((r) => setTimeout(r, 20)); }
@@ -90,8 +91,8 @@ export class CityView {
   update(p, f) {
     if (this.dead) return; this.n++; if (this.n % 6 === 0) this.stream(p, f); for (const T of this.live.values()) for (let i = 0; i < T.near.length; i += 3) T.near[i].visible = Math.hypot(T.near[i + 1] - p.x, T.near[i + 2] - p.z) < (this.w.q.lod < .5 ? 330 : 480);
     const B = U.uBO.value; if (!this.sbusy && this.live.size && (this.stale && this.n % 20 === 0 || Math.hypot(p.x - B.x, p.z - B.y) > 260)) { this.stale = false; this.sbusy = true; const s = U.uSun.value; this.wk.postMessage({ sun: [s.x, s.y, s.z], x: Math.round(p.x / 64) * 64, z: Math.round(p.z / 64) * 64, night: MODE.night }); }
-    this.trees?.update?.(p, f);
+    addLandmarks(this.scene, p, { shadows: this.w.q.shadow > 1024, scale: this.w.q.lod < .5 ? .75 : 1 }); this.trees?.update?.(p, f);
   }
   free(T) { this.offTile?.(T); this.scene.remove(T.g); T.g.traverse((o) => o.geometry?.dispose()); T.gm.dispose(); T.gt.dispose(); }
-  dispose() { this.dead = true; this.wk?.terminate(); for (const T of this.live.values()) this.free(T); this.live.clear(); this.tex?.dispose(); this.wall?.dispose(); this.street?.dispose(); }
+  dispose() { this.dead = true; clearLandmarks(); this.wk?.terminate(); for (const T of this.live.values()) this.free(T); this.live.clear(); this.tex?.dispose(); this.wall?.dispose(); this.street?.dispose(); }
 }
