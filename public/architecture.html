@@ -99,7 +99,7 @@ footer{margin-top:72px;font-size:13px;color:var(--faint);line-height:1.7}
         <div class="row"><dt>Why</dt><dd>Low latency both ways without polling. HTTP is only used for things that happen once, like posting a time.</dd></div>
         <div class="row"><dt>Limits</dt><dd>600 KB per message, 60 messages a second per sender with bursts of 120.</dd></div></dl></div>
       <div class="card"><h3>D1 <span class="pill on">In use</span></h3><dl>
-        <div class="row"><dt>What</dt><dd>Race results, the daily track board, the daily typing board, and shared drawn tracks behind short links.</dd></div>
+        <div class="row"><dt>What</dt><dd>Race results and lap leaderboards.</dd></div>
         <div class="row"><dt>Why</dt><dd>Small relational data with rankings that have to be computed on the server, never on the client.</dd></div>
         <div class="row"><dt>Free tier</dt><dd>5 million rows read and 100,000 written a day. A finished race writes one row.</dd></div></dl></div>
       <div class="card"><h3>R2 <span class="pill">Not used</span></h3><dl>
@@ -141,7 +141,6 @@ footer{margin-top:72px;font-size:13px;color:var(--faint);line-height:1.7}
       <tr><td>Drive a 3 minute room race</td><td>none</td><td>about 1 request per 20 messages a player sends</td><td>none</td></tr>
       <tr><td>Finish a race</td><td>1 request</td><td>none</td><td>1 row written</td></tr>
       <tr><td>Open a leaderboard</td><td>1 request</td><td>none</td><td>reads that day's rows once</td></tr>
-      <tr><td>Share a drawn track</td><td>1 request</td><td>none</td><td>1 row written (none if already shared)</td></tr>
     </table></div>
     <p class="note">Free plan figures from Cloudflare's own pages, checked on 20 October 2026: Workers limits, Durable Objects, D1, R2, Turnstile, Queues, KV and Workers AI pricing. Re-check them before relying on them.</p>
   </section>
