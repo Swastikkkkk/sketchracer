@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { Track } from './track.js';
 import { trackById } from './tracks.js';
-import { U, freeScene, viewOnly, L_VIEW, L_SHADOW } from './gfx.js';
+import { U, drop, freeScene, viewOnly, L_VIEW, L_SHADOW } from './gfx.js';
 import { buildSky } from './sky.js';
 import { buildTerrain, bakeMaps, buildWater, BIOMES } from './terrain.js';
 import { buildRoad, Skids } from './road.js';
@@ -63,7 +63,7 @@ export class World {
     const S = this.scene, keep = [], show = () => { if (only) { for (const c of S.children) c.visible = !!c.isLight || only.includes(c); for (const c of only) c.traverse((m) => { m.visible = true; m.frustumCulled = false; }); } else S.traverse((m) => { m.visible = true; m.frustumCulled = false; }); }; S.traverse((m) => { keep.push(m, m.visible, m.frustumCulled); }); const back = () => { for (let i = 0; i < keep.length; i += 3) { keep[i].visible = keep[i + 1]; keep[i].frustumCulled = keep[i + 2]; } };
     try { if (!this.R.getContext().isContextLost()) { await Promise.race([this.R.compileAsync(S, this.cam), new Promise((r) => setTimeout(r, 15000))]); if (S !== this.scene) return; show(); const d = this.dyn; this.post.view(.12); this.render(0, { ...o, all: true, cut: true }); this.setDyn(d); } } finally { back(); }
   }
-  unload() { if (!this.scene) return; freeScene(this.scene); this.sky?.dispose(); this.ground?.dispose(); this.cubeRT?.dispose(); this.waterRT?.dispose(); U.uBake.value?.dispose(); U.uCtl.value?.dispose(); U.uCube.value = null; U.uCubeOn.value = 0; this.R.renderLists.dispose(); this.scene = this.sky = this.grass = this.rain = this.water = this.waterRT = null; }
+  unload() { if (!this.scene) return; freeScene(this.scene); this.sky?.dispose(); this.ground?.dispose(); this.cubeRT?.dispose(); this.waterRT?.dispose(); drop(U.uBake.value); drop(U.uCtl.value); U.uCube.value = null; U.uCubeOn.value = 0; this.R.renderLists.dispose(); this.scene = this.sky = this.track = this.road = this.trees = this.props = this.ground = this.skids = this.fx = this.glows = this.grass = this.rain = this.water = this.waterRT = null; }
 }
 // world matrices of the visible part of a branch
 function pose(o, P) { if (o.matrixAutoUpdate) o.updateMatrix(); if (P) o.matrixWorld.multiplyMatrices(P.matrixWorld, o.matrix); else o.matrixWorld.copy(o.matrix); o.matrixWorldNeedsUpdate = false; const C = o.children; for (let i = 0; i < C.length; i++) if (C[i].visible) pose(C[i], o); }

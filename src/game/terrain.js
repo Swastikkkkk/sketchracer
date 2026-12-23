@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { WORLD, GRID } from './track.js';
 import { fbm, ridged, vnoise, smooth, clamp, lerp } from './noise.js';
-import { U, skr, loadArray, loadTex, GLSL_NOISE, Geo } from './gfx.js';
+import { U, drop, skr, loadArray, loadTex, GLSL_NOISE, Geo } from './gfx.js';
 
 export const BIOMES = {
   alpine: { layers: ['grass', 'forest', 'rock', 'gravel'], tint: [[.74, .8, .62], [.8, .9, .7], [1, 1, 1], [1, 1, 1]], albedo: [.085, .115, .045], rock: [.66, .8], snow: 185, trees: [['fir_a', 1.15, 3], ['fir_b', 1.1, 2], ['pine_a', 1.05, 1], ['pine_c', 1, 1]], under: ['small'], grass: [.9, 1.12, .72], card: [0, 1, 2], far: [.055, .085, .04], blade: 1 },
@@ -57,7 +57,7 @@ export async function buildTerrain(track, scene, sky, q) {
     for (let b = 0; b < W - 1; b++) for (let a = 0; a < W - 1; a++) { const i = o + b * W + a; g.i.push(i, i + W, i + 1, i + 1, i + W, i + W + 1); } }
     const me = new THREE.Mesh(g.build(), mat); me.receiveShadow = true; me.renderOrder = 4; group.add(me);
   }
-  buildVerge(track, group, vmat); buildFar(track, group, B, q); return { group, mat, vmat, rockMat: groundMat(def.biome, [gd, gn], false, wet, true), B, dispose() { gd.dispose(); gn.dispose(); } };
+  buildVerge(track, group, vmat); buildFar(track, group, B, q); return { group, mat, vmat, rockMat: groundMat(def.biome, [gd, gn], false, wet, true), B, dispose() { drop(gd); drop(gn); } };
 }
 const tmpO = {};
 function vergeExtra(track, a, b) { const x = a * CELL - HALF, z = b * CELL - HALF, i = track.find(x, z, 80); if (i < 0) return 0; track.locate(x, z, i, tmpO); return track.at(tmpO.d > 0 ? track.bL : track.bR, tmpO) - track.at(track.hw, tmpO); }

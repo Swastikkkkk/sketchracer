@@ -150,4 +150,6 @@ export class Batch {
 }
 const V = new THREE.Vector3(), W = new THREE.Vector3(), NM = new THREE.Matrix3();
 // free what a scene graph holds on the GPU. Materials are left to the garbage collector so their programs stay compiled for the next circuit
-export function freeScene(root) { const T = new Set(), tex = (t) => t?.isTexture && !t.isRenderTargetTexture && T.add(t); root.traverse((o) => { if (o.geometry) o.geometry.dispose(); if (o.isInstancedMesh) o.dispose(); for (const m of o.material ? [o.material].flat() : []) { for (const k in m) tex(m[k]); for (const u of [m.uniforms, m.skrU]) for (const k in u || {}) if (!(k in U)) tex(u[k]?.value); } }); for (const t of T) { t.dispose(); t.image?.close?.(); } }
+export function freeScene(root) { const T = new Set(), tex = (t) => t?.isTexture && !t.isRenderTargetTexture && T.add(t); root.traverse((o) => { if (o.geometry) o.geometry.dispose(); if (o.isInstancedMesh) o.dispose(); for (const m of o.material ? [o.material].flat() : []) { for (const k in m) tex(m[k]); for (const u of [m.uniforms, m.skrU]) for (const k in u || {}) if (!(k in U)) tex(u[k]?.value); } }); for (const t of T) drop(t); }
+// texture and its copy in main memory
+export const drop = (t) => { if (!t) return; t.dispose(); t.image?.close?.(); if (t.isDataTexture || t.isDataArrayTexture) t.source.data = null; };
