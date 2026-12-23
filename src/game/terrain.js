@@ -50,7 +50,7 @@ export async function buildTerrain(track, scene, sky, q) {
   const nrm = (a, b) => { const l = H[b * N + Math.max(0, a - 1)], r = H[b * N + Math.min(GRID, a + 1)], u = H[Math.max(0, b - 1) * N + a], d = H[Math.min(GRID, b + 1) * N + a]; const x = (l - r) / (2 * CELL), z = (u - d) / (2 * CELL), k = 1 / Math.hypot(x, 1, z); return [x * k, k, z * k]; };
   // sink the grid under the verge ribbons
   const Y = (a, b) => { const e = D[b * N + a]; return H[b * N + a] - (e < 400 ? 1.1 * smooth(21, 15.5, e - vergeExtra(track, a, b)) : 0); };
-  const CH = 16, cs = GRID / CH;
+  const CH = 10, cs = GRID / CH;
   for (let cb = 0; cb < CH; cb++) for (let ca = 0; ca < CH; ca++) {
     let near = 1e9; for (let b = 0; b <= cs; b += 5) for (let a = 0; a <= cs; a += 5) near = Math.min(near, D[(cb * cs + b) * N + ca * cs + a]); const st = near < 90 ? 1 : near < 1000 ? 2 : 4, m = cs / st; const g = new Geo(); const W = m + 3;
     for (let b = -1; b <= m + 1; b++) for (let a = -1; a <= m + 1; a++) { const A = ca * cs + clamp(a, 0, m) * st, Bz = cb * cs + clamp(b, 0, m) * st, sk = a < 0 || b < 0 || a > m || b > m; const n = nrm(A, Bz); g.v(A * CELL - HALF, Y(A, Bz) - (sk ? 5 : 0), Bz * CELL - HALF, ...n, 0, 0); }

@@ -12,8 +12,8 @@ import { Particles } from './fx.js';
 import { Post } from './post.js';
 import { loadCar } from './carview.js';
 export const QUALITY = {
-  low: { name: 'Low', msaa: 0, shadow: 1024, shR: 42, cube: 0, ao: 0, mb: 0, trees: .55, treeNear: 62, grass: .3, tex: 512, lod: .6, scale: .8, maxPx: 1.5e6 },
-  medium: { name: 'Medium', msaa: 2, shadow: 2048, shR: 52, cube: 128, ao: 0, mb: 1, trees: .8, treeNear: 72, grass: .55, tex: 1024, lod: .8, scale: 1, maxPx: 1.45e6 },
+  low: { name: 'Low', msaa: 0, shadow: 1024, shR: 42, cube: 0, ao: 0, mb: 0, trees: .55, treeNear: 62, grass: .3, tex: 512, lod: .3, scale: .8, maxPx: 1.5e6 },
+  medium: { name: 'Medium', msaa: 2, shadow: 2048, shR: 52, cube: 128, ao: 0, mb: 1, trees: .8, treeNear: 72, grass: .55, tex: 1024, lod: .4, scale: 1, maxPx: 1.45e6 },
   high: { name: 'High', msaa: 4, shadow: 3072, shR: 62, cube: 192, ao: 1, mb: 1, trees: 1, treeNear: 105, grass: 1, tex: 1024, lod: 1, scale: 1, maxPx: 2.4e6 },
   ultra: { name: 'Ultra', msaa: 4, shadow: 4096, shR: 78, cube: 256, ao: 1, mb: 1, trees: 1.15, treeNear: 125, grass: 1.7, tex: 1024, lod: 1.6, scale: 1, maxPx: 5e6 },
 };
@@ -30,7 +30,7 @@ export class World {
     // reflections
     const size = q.cube || 128; this.cubeRT = new THREE.WebGLCubeRenderTarget(size, { type: THREE.HalfFloatType, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter }); this.cube = new THREE.CubeCamera(.4, 6000, this.cubeRT); scene.add(this.cube); U.uCube.value = null; U.uCubeOn.value = 0;
     if (def.lake || def.sea) { const wrt = this.waterRT = new THREE.WebGLCubeRenderTarget(256, { type: THREE.HalfFloatType, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter }); const wc = new THREE.CubeCamera(1, 8000, wrt); wc.position.set(def.lake ? def.lake.x : 0, t.waterY + 3, def.lake ? def.lake.z : def.sea.d + 60); this.focus(wc.position); this.trees.update(wc.position, true); wc.update(this.R, scene); this.water = buildWater(t, scene, this.sky, wrt.texture); }
-    step('Warming up', .92); await tick(); this.frame = 0; this.lamp = 0; return t;
+    scene.updateMatrixWorld(true); scene.traverse((o) => { if (o !== scene && !o.isLight && !o.isCamera && o !== this.cube && o !== this.sky.light.target) { o.updateMatrix(); o.matrixAutoUpdate = false; } }); step('Warming up', .92); await tick(); this.frame = 0; this.lamp = 0; return t;
   }
   focus(p) { const d = this.sky.dir, L = this.sky.light, r = this.q.shR, tx = r * 2 / this.q.shadow; const a = new THREE.Vector3(0, 1, 0).cross(d).normalize(), b = d.clone().cross(a); const u = Math.round(p.dot(a) / tx) * tx, v = Math.round(p.dot(b) / tx) * tx, w = p.dot(d); const c = a.multiplyScalar(u).addScaledVector(b, v).addScaledVector(d, w); L.target.position.copy(c); L.position.copy(c).addScaledVector(d, 200); L.target.updateMatrixWorld(); L.updateMatrixWorld(); U.uShC.value.set(p.x, p.z, r * .72); }
   // hide: objects left out of the reflection pass
