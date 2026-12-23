@@ -90,7 +90,7 @@ envMapColor.rgb = mix( envMapColor.rgb, textureLod( uCube, vec3( - reflectVec.x,
 // register a material with the shared hooks. o: { car, cube, vert:[pars,begin], frag:[pars, map], uniforms, key }
 export function skr(m, o = {}) {
   m.defines = { ...(m.defines || {}), SKR: '' }; if (MODE.night) m.defines.NIGHT = o.car ? 2 : 4; if (o.car) m.defines.SKR_CAR = ''; if (o.cube) m.defines.SKR_CUBE = '';
-  m.onBeforeCompile = (s) => { Object.assign(s.uniforms, U, o.uniforms || {}); if (o.vert) { s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\n' + o.vert[0]); s.vertexShader = s.vertexShader.replace(o.vert[2] || '#include <begin_vertex>', (o.vert[2] ? '' : '') + o.vert[1]); }
+  m.skrU = o.uniforms; m.onBeforeCompile = (s) => { Object.assign(s.uniforms, U, o.uniforms || {}); if (o.vert) { s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\n' + o.vert[0]); s.vertexShader = s.vertexShader.replace(o.vert[2] || '#include <begin_vertex>', (o.vert[2] ? '' : '') + o.vert[1]); }
     if (o.nvert) s.vertexShader = s.vertexShader.replace('#include <beginnormal_vertex>', o.nvert);
     if (o.frag) { s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\n' + o.frag[0]); s.fragmentShader = s.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\n' + o.frag[1]); }
     for (const [a, b] of o.rep || []) { if (!s.fragmentShader.includes(a)) console.warn('missing', a); s.fragmentShader = s.fragmentShader.replace(a, b); } };
@@ -122,5 +122,27 @@ export class Geo { // tiny indexed mesh builder
   build(normals) { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(this.p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(this.n, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(this.u, 2)); this.names.forEach((n, k) => g.setAttribute(n, new THREE.Float32BufferAttribute(this.x[k], this.x[k].length / (this.p.length / 3)))); g.setIndex(this.i); if (normals) g.computeVertexNormals(); return g; }
 }
 
+// layers: 0 is seen by everything, 1 is left out of the reflection probe, 2 is drawn into shadows only
+export const L_VIEW = 1, L_SHADOW = 2;
+export const viewOnly = (o) => { o.traverse((m) => m.layers.set(L_VIEW)); return o; };
 // a mesh that exists only for the shadow pass
-export function shadowOnly(mesh) { const g = mesh.geometry; if (g.isInstancedBufferGeometry) { mesh.onBeforeRender = () => { g.instanceCount = 0; }; mesh.onBeforeShadow = () => { g.instanceCount = mesh.live || 0; }; mesh.onAfterRender = mesh.onAfterShadow = () => { g.instanceCount = mesh.live || 0; }; } else { const c = g.clone(); c.index = g.index; for (const k in g.attributes) c.setAttribute(k, g.attributes[k]); const n = c.index ? c.index.count : c.attributes.position.count; mesh.geometry = c; mesh.onBeforeRender = () => c.setDrawRange(0, 0); mesh.onBeforeShadow = () => c.setDrawRange(0, n); } mesh.castShadow = true; mesh.receiveShadow = false; return mesh; }
+export function shadowOnly(mesh) { mesh.layers.set(L_SHADOW); mesh.castShadow = true; mesh.receiveShadow = false; return mesh; }
+// instanced casters get their own depth material: sharing three's with plain meshes makes it look the program up again at every switch
+const DM = [0, 1].map(() => new THREE.MeshDepthMaterial()); export const instDepth = (m) => { m.customDepthMaterial = DM[m.instanceColor ? 1 : 0]; return m; };
+
+// static geometry collector: everything added lands in one mesh per square of the map, so a sector is one draw call
+export class Batch {
+  constructor(cell, names = []) { this.cell = cell; this.names = names; this.b = new Map(); }
+  at(x, z) { const k = Math.floor(x / this.cell) + ',' + Math.floor(z / this.cell); let s = this.b.get(k); if (!s) this.b.set(k, (s = { p: [], n: [], i: [], x: this.names.map(() => []) })); return s; }
+  // g: indexed or plain geometry, m: optional matrix, ex: per-attribute constant arrays, key: [x, z] deciding the sector
+  add(g, m, ex, key) {
+    const P = g.attributes.position, N = g.attributes.normal, I = g.index, n = P.count, S = this.at(key[0], key[1]), o = S.p.length / 3; if (m) NM.getNormalMatrix(m);
+    for (let i = 0; i < n; i++) { V.fromBufferAttribute(P, i); W.fromBufferAttribute(N, i); if (m) { V.applyMatrix4(m); W.applyMatrix3(NM).normalize(); } S.p.push(V.x, V.y, V.z); S.n.push(W.x, W.y, W.z); }
+    ex?.forEach((e, k) => { const A = S.x[k]; for (let i = 0; i < n; i++) for (const q of e) A.push(q); }); if (I) for (let i = 0; i < I.count; i++) S.i.push(o + I.getX(i)); else for (let i = 0; i < n; i++) S.i.push(o + i);
+  }
+  // sizes: components of each extra attribute, stored as normalised bytes
+  build(mat, sizes = []) { const out = []; for (const S of this.b.values()) { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(S.p), 3)); const q = new Int8Array(S.n.length / 3 * 4); for (let i = 0, j = 0; i < S.n.length; i += 3, j += 4) for (let k = 0; k < 3; k++) q[j + k] = Math.round(S.n[i + k] * 127); g.setAttribute('normal', new THREE.BufferAttribute(q, 4, true)); this.names.forEach((nm, k) => g.setAttribute(nm, new THREE.BufferAttribute(Uint8Array.from(S.x[k], (v) => Math.round(v * 255)), sizes[k], true))); g.setIndex(new THREE.BufferAttribute(S.p.length / 3 > 65535 ? new Uint32Array(S.i) : new Uint16Array(S.i), 1)); g.computeBoundingSphere(); const m = new THREE.Mesh(g, mat); m.receiveShadow = true; out.push(m); } this.b.clear(); return out; }
+}
+const V = new THREE.Vector3(), W = new THREE.Vector3(), NM = new THREE.Matrix3();
+// free what a scene graph holds on the GPU. Materials are left to the garbage collector so their programs stay compiled for the next circuit
+export function freeScene(root) { const T = new Set(), tex = (t) => t?.isTexture && !t.isRenderTargetTexture && T.add(t); root.traverse((o) => { if (o.geometry) o.geometry.dispose(); if (o.isInstancedMesh) o.dispose(); for (const m of o.material ? [o.material].flat() : []) { for (const k in m) tex(m[k]); for (const u of [m.uniforms, m.skrU]) for (const k in u || {}) if (!(k in U)) tex(u[k]?.value); } }); for (const t of T) { t.dispose(); t.image?.close?.(); } }

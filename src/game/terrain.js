@@ -41,7 +41,7 @@ const FRAG_MAP = /* glsl */`
 function groundMat(b, tex, verge, wet, rock) {
   const T = BIOMES[b]; const m = new THREE.MeshStandardMaterial({ roughness: 1, metalness: 0 }); if (verge) m.defines = { VERGE: '' };
   return skr(m, { key: 'ground' + (verge ? 'V' : '') + (rock ? 'R' : ''), uniforms: { uGD: { value: tex[0] }, uGN: { value: tex[1] }, uTint: { value: T.tint.map((c) => new THREE.Vector3(...c)) }, uRock: { value: rock ? new THREE.Vector2(1.1, 1.3) : new THREE.Vector2(...T.rock) }, uSnow: { value: T.snow }, uWet: { value: wet } },
-    vert: ['varying vec3 vNW;' + (verge ? 'attribute float aE; varying float vE;' : ''), '#include <begin_vertex>\n vNW = ' + (rock ? 'normalize( mat3( instanceMatrix ) * normal )' : 'normal') + ';' + (verge ? 'vE = aE;' : '')], frag: [FRAG_PARS, FRAG_MAP], rep: [['#include <roughnessmap_fragment>', 'float roughnessFactor = skrR;'], ['#include <normal_fragment_maps>', 'normal = normalize( ( viewMatrix * vec4( skrN, 0.0 ) ).xyz );']] });
+    vert: ['varying vec3 vNW;' + (verge ? 'attribute float aE; varying float vE;' : ''), '#include <begin_vertex>\n vNW = ' + 'normal' + ';' + (verge ? 'vE = aE;' : '')], frag: [FRAG_PARS, FRAG_MAP], rep: [['#include <roughnessmap_fragment>', 'float roughnessFactor = skrR;'], ['#include <normal_fragment_maps>', 'normal = normalize( ( viewMatrix * vec4( skrN, 0.0 ) ).xyz );']] });
 }
 
 export async function buildTerrain(track, scene, sky, q) {
@@ -51,11 +51,11 @@ export async function buildTerrain(track, scene, sky, q) {
   // sink the grid under the verge ribbons
   const Y = (a, b) => { const e = D[b * N + a]; return H[b * N + a] - (e < 400 ? 1.1 * smooth(21, 15.5, e - vergeExtra(track, a, b)) : 0); };
   const CH = 10, cs = GRID / CH;
-  for (let cb = 0; cb < CH; cb++) for (let ca = 0; ca < CH; ca++) {
-    let near = 1e9; for (let b = 0; b <= cs; b += 5) for (let a = 0; a <= cs; a += 5) near = Math.min(near, D[(cb * cs + b) * N + ca * cs + a]); const st = near < 90 ? 1 : near < 1000 ? 2 : 4, m = cs / st; const g = new Geo(); const W = m + 3;
+  for (let gb = 0; gb < CH; gb += 2) for (let ga = 0; ga < CH; ga += 2) { const g = new Geo(); for (let cb = gb; cb < gb + 2; cb++) for (let ca = ga; ca < ga + 2; ca++) {
+    let near = 1e9; for (let b = 0; b <= cs; b += 5) for (let a = 0; a <= cs; a += 5) near = Math.min(near, D[(cb * cs + b) * N + ca * cs + a]); const st = near < 90 ? 1 : near < 1000 ? 2 : 4, m = cs / st, W = m + 3, o = g.p.length / 3;
     for (let b = -1; b <= m + 1; b++) for (let a = -1; a <= m + 1; a++) { const A = ca * cs + clamp(a, 0, m) * st, Bz = cb * cs + clamp(b, 0, m) * st, sk = a < 0 || b < 0 || a > m || b > m; const n = nrm(A, Bz); g.v(A * CELL - HALF, Y(A, Bz) - (sk ? (st > 1 ? 45 : 5) : 0), Bz * CELL - HALF, ...n, 0, 0); }
-    for (let b = 0; b < W - 1; b++) for (let a = 0; a < W - 1; a++) { const i = b * W + a; g.i.push(i, i + W, i + 1, i + 1, i + W, i + W + 1); }
-    const me = new THREE.Mesh(g.build(), mat); me.receiveShadow = true; me.matrixAutoUpdate = false; group.add(me);
+    for (let b = 0; b < W - 1; b++) for (let a = 0; a < W - 1; a++) { const i = o + b * W + a; g.i.push(i, i + W, i + 1, i + 1, i + W, i + W + 1); } }
+    const me = new THREE.Mesh(g.build(), mat); me.receiveShadow = true; me.renderOrder = 4; group.add(me);
   }
   buildVerge(track, group, vmat); buildFar(track, group, B, q); return { group, mat, vmat, rockMat: groundMat(def.biome, [gd, gn], false, wet, true), B, dispose() { gd.dispose(); gn.dispose(); } };
 }
@@ -63,13 +63,13 @@ const tmpO = {};
 function vergeExtra(track, a, b) { const x = a * CELL - HALF, z = b * CELL - HALF, i = track.find(x, z, 80); if (i < 0) return 0; track.locate(x, z, i, tmpO); return track.at(tmpO.d > 0 ? track.bL : track.bR, tmpO) - track.at(track.hw, tmpO); }
 function buildVerge(track, group, mat) {
   const n = track.n, SEG = 120, o = {}; const E = [0, .5, 1.3, 2.6, 4.6, 7.5, 11, 15.5, 20, 25];
-  for (const side of [1, -1]) for (let c = 0; c < n; c += SEG) { const g = new Geo('aE'); const m = Math.min(SEG, n - c), W = E.length;
+  for (let c = 0; c < n; c += SEG) { const g = new Geo('aE'), m = Math.min(SEG, n - c), W = E.length; for (const side of [1, -1]) { const q0 = g.p.length / 3;
     for (let k = 0; k <= m; k++) { const i = (c + k) % n, hw = track.hw[i], lim = (side > 0 ? track.bL : track.bR)[i] - hw; for (let e = 0; e < W; e++) {
       const inv = -side * track.k[i]; const f = Math.min(1, (lim + 16) / 25); let ee = E[e] * f; const mx = side * track.k[i] > 0 ? Math.max(4, .92 / Math.abs(track.k[i]) - hw) : 1e9; ee = Math.min(ee, mx); const d = (hw + ee) * side, x = track.x[i] + track.tz[i] * d, z = track.z[i] - track.tx[i] * d; o.i = i; o.q = (i + 1) % n; o.u = 0; o.d = d; let y = ee < lim + 1 ? track.corridorY(o) : 0; if (ee >= lim - 1) { const gy = track.grid(track.H, x, z); y = ee < lim + 1 ? lerp(y, gy, (ee - lim + 1) / 2) : gy; } if (e === 0) y -= .012; if (e === W - 1) y -= .35; if (e === W - 2) y += .0; g.v(x, y, z, 0, 1, 0, 0, 0, ee); } }
-    for (let k = 0; k < m; k++) for (let e = 0; e < W - 1; e++) { const a = k * W + e; if (side < 0) g.i.push(a, a + W, a + 1, a + 1, a + W, a + W + 1); else g.i.push(a, a + 1, a + W, a + 1, a + W + 1, a + W); }
-    const geo = g.build(true); // soften seams between segments
-    const nn = geo.attributes.normal; for (const k of [0, m]) for (let e = 0; e < W; e++) { const a = k * W + e, b = Math.abs(k - (k ? 1 : -1)) * W + e; nn.setXYZ(a, nn.getX(b), nn.getY(b), nn.getZ(b)); }
-    const me = new THREE.Mesh(geo, mat); me.receiveShadow = true; me.matrixAutoUpdate = false; group.add(me); }
+    for (let k = 0; k < m; k++) for (let e = 0; e < W - 1; e++) { const a = q0 + k * W + e; if (side < 0) g.i.push(a, a + W, a + 1, a + 1, a + W, a + W + 1); else g.i.push(a, a + 1, a + W, a + 1, a + W + 1, a + W); }
+    } const geo = g.build(true); // soften seams between segments
+    const nn = geo.attributes.normal; for (const q0 of [0, (m + 1) * W]) for (const k of [0, m]) for (let e = 0; e < W; e++) { const a = q0 + k * W + e, b = q0 + Math.abs(k - (k ? 1 : -1)) * W + e; nn.setXYZ(a, nn.getX(b), nn.getY(b), nn.getZ(b)); }
+    const me = new THREE.Mesh(geo, mat); me.receiveShadow = true; me.renderOrder = 4; group.add(me); }
 }
 function buildFar(track, group, B, q) {
   const d = track.def, g = new Geo(), A = 260, R = 56, col = []; const far = (x, z, r) => { if (d.sea && z > d.sea.d + 40) return -40; const t = smooth(1300, 2700, Math.max(Math.abs(x), Math.abs(z))); if (d.biome === 'alpine') return track.natural(x, z) * (1 - t) + t * (60 + (1000 * ridged(x / 2100 + 3, z / 2100, 7, d.seed + 31) + 90 * fbm(x / 420, z / 420, 4, 77)) * smooth(1200, 3800, r)); if (d.biome === 'desert') { const m = smooth(.02, .1, fbm(x / 900, z / 900, 4, d.seed + 40)); return lerp(track.natural(x, z), m * 190 + 14 * vnoise(x / 160, z / 160, 5), t); } return lerp(track.natural(x, z), (60 + 420 * ridged(x / 1900, z / 1900, 5, d.seed + 31)) * smooth(d.sea.d + 40, d.sea.d - 200, z), t); };
@@ -78,7 +78,7 @@ function buildFar(track, group, B, q) {
   const geo = g.build(true); const m = new THREE.MeshStandardMaterial({ roughness: .95 });
   skr(m, { key: 'far', uniforms: { uFar: { value: new THREE.Vector3(...B.far) }, uGD: { value: null }, uRockC: { value: d.biome === 'desert' ? new THREE.Vector3(.36, .15, .08) : new THREE.Vector3(.17, .165, .16) }, uSnow: { value: d.biome === 'alpine' ? 400 : 1e6 } }, vert: ['varying vec3 vNW;', '#include <begin_vertex>\n vNW = normal;'],
     frag: [GLSL_NOISE + 'varying vec3 vNW; uniform vec3 uFar, uRockC; uniform float uSnow; vec3 fN; float fb( vec2 p ) { return vn( p ) * 0.5 + vn( p * 2.1 + 3.0 ) * 0.27 + vn( p * 4.3 ) * 0.15 + vn( p * 8.7 ) * 0.08; }', `{ vec3 n = normalize( vNW ); float a = fb( vW.xz * 0.011 + vW.y * 0.004 ), b = fb( vec2( vW.x + vW.z, vW.y * 2.4 ) * 0.02 ); vec2 e = vec2( 14.0, 0.0 ); float h0 = fb( vW.xz * 0.0065 ), hx = fb( ( vW.xz + e.xy ) * 0.0065 ), hz = fb( ( vW.xz + e.yx ) * 0.0065 ); n = normalize( n + vec3( h0 - hx, 0.0, h0 - hz ) * 3.4 ); fN = n; float rock = smoothstep( 0.86, 0.62, n.y + ( a - 0.5 ) * 0.35 ) ; float tl = smoothstep( uSnow - 40.0, uSnow - 170.0, vW.y + ( a - 0.5 ) * 160.0 ); vec3 c = mix( uRockC * 1.1, uFar * ( 0.6 + 0.8 * a ), tl * ( 1.0 - rock * 0.8 ) ); c = mix( c, uRockC * ( 0.5 + b ), rock ); float s = smoothstep( uSnow, uSnow + 130.0, vW.y + ( a - 0.5 ) * 260.0 ) * smoothstep( 0.55, 0.8, n.y + ( b - 0.5 ) * 0.4 ); diffuseColor.rgb = mix( c, vec3( 0.82, 0.86, 0.93 ), s ); }`], rep: [['#include <normal_fragment_maps>', 'normal = normalize( ( viewMatrix * vec4( fN, 0.0 ) ).xyz );'], ['vec2 b = texture2D( uBake', 'if ( max( abs( vW.x ), abs( vW.z ) ) > 1275.0 ) return 1.0; vec2 b = texture2D( uBake'].slice(0, 0)].filter((r) => r.length) });
-  const me = new THREE.Mesh(geo, m); me.receiveShadow = true; me.frustumCulled = false; group.add(me);
+  const me = new THREE.Mesh(geo, m); me.receiveShadow = true; me.renderOrder = 5; me.frustumCulled = false; group.add(me);
 }
 
 // sun visibility (terrain self-shadow + tree shade) and control map
