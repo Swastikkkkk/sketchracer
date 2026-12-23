@@ -4,10 +4,13 @@ GT racing in the browser. Free, nothing to install: **[sketchracer.com](https://
 
 ![SketchRacer](public/og.jpg)
 
-- **Race** a field of up to nine AI rivals. They drive the same car physics you do.
-- **Time attack** against your own ghost, with a global leaderboard per circuit.
+- **Career** of twelve events with bronze, silver and gold.
+- **Quick race** against up to nine rivals. They drive the same physics you do.
+- **Knockout**, where the last car is out every 30 seconds, and **drift**, scored on angle, speed and links.
+- **Time attack** against your own ghost, with a leaderboard per circuit.
 - **Race friends** in a private room of up to 8.
-- Three circuits (Valdorna, Porto Salina, Red Mesa), each in day, late sun, sunset, floodlit night or rain.
+- Six fictional cars, from a V12 wedge to a 1970 big block, each with its own engine, gearbox, tyres, suspension and sound.
+- Three circuits (Valdorna, Porto Salina, Red Mesa) in day, late sun, sunset, night or rain.
 - Keyboard, gamepad (with rumble) and touch.
 
 | Key | Action |
@@ -22,7 +25,10 @@ GT racing in the browser. Free, nothing to install: **[sketchracer.com](https://
 
 ## How it works
 
-- `src/game/vehicle.js`: 6-DOF car at 240 Hz. Ray-cast suspension, combined-slip tyres with load sensitivity, 7-speed gearbox, aero, ABS, traction and stability control.
+- `src/game/vehicle.js`, `specs.js`: 6-DOF car at 240 Hz. Engine, turbo, gearbox and differentials per car; load-sensitive tyres with heat, relaxation and combined slip; springs, anti-roll bars, aero and slipstream; ABS, traction and stability control.
+- `src/game/carview.js`, `cockpit.js`, `showroom.js`: car rendering, the dashboard view and the menu showroom.
+- `src/game/career.js`: events, medals, drift scoring.
+- `src/game/perf.js`: frame pacing and the governor that keeps the frame rate. Add `?fps` to the address to see it.
 - `src/game/track.js`: circuits are corner points with radii. Elevation, banking, barriers, the minimum-curvature racing line and speed profile are generated from them.
 - `src/game/post.js`, `gfx.js`, `terrain.js`, `veg.js`: HDR pipeline on three.js with live car reflections, sun shadows that hand over to a baked light map, ambient occlusion, screen-space reflections on wet asphalt, sun shafts, depth of field, bloom, camera motion blur, layered ground and wind-blown grass.
 - `src/game/audio.js`: the engine is synthesised in an AudioWorklet, one firing pulse at a time.
@@ -32,9 +38,9 @@ GT racing in the browser. Free, nothing to install: **[sketchracer.com](https://
 ```
 npm install
 npm run dev
-npm test        # an AI driver laps every circuit with the real physics
+npm test        # physics figures, AI laps and races, barriers, drifting, frame pacing
 ```
 
 ## Credits
 
-Car body: "Car Concept" by Eric Chadwick, © Darmstadt Graphics Group GmbH, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), modified. Skies, ground scans, grass and trees: [Poly Haven](https://polyhaven.com), CC0. Some UI motion follows [React Bits](https://reactbits.dev).
+Cars are fictional and based on ["Fictional supercar - V12 Goblin"](https://sketchfab.com/3d-models/0a20e49ad5774d778567cb5c3f345786) by ollitei, ["Selva Hypercar concept"](https://sketchfab.com/3d-models/e426a6e57b364b3fa6c29775c72cac05) by Max Hordin, ["Exotic Car"](https://sketchfab.com/3d-models/9249fde0ec3045d4a6e9eaf3fa42dd12) by Jonathan Geoffroy, ["ZX-R"](https://sketchfab.com/3d-models/8367a42e1e064740bcd4d17b37149e55) by Render Blue, ["Muscle car n°1"](https://sketchfab.com/3d-models/28f4c220763242cf9cd41206f703953c) by Jonathan Geoffroy, ["Car Design Model"](https://sketchfab.com/3d-models/df242b048c41425aa227857c7a2f0528) by MotionReel, all [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), modified. Skies, ground scans, grass and trees: [Poly Haven](https://polyhaven.com), CC0. Some UI motion follows [React Bits](https://reactbits.dev).
