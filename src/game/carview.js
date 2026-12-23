@@ -1,7 +1,7 @@
 // The car: scanned-quality concept body with paint, livery, lights and three levels of detail.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { loadGLB, skr, canvasTex, U } from './gfx.js';
+import { shadowOnly, loadGLB, skr, canvasTex, U } from './gfx.js';
 export const PAINTS = [['Rosso', 0x9c0a08, .9], ['Pearl', 0xd9dad6, .25], ['Graphite', 0x23262a, .85], ['Azure', 0x0b3f9e, .9], ['Racing Green', 0x06382a, .9], ['Solar', 0xe08a00, .55], ['Mint', 0x59b89a, .5], ['Violet', 0x3d1a78, .9], ['Papaya', 0xe04a08, .6], ['Sky', 0x6fa9d6, .5]];
 let src; export const loadCar = async () => (src ||= (await Promise.all([0, 1, 2].map((i) => loadGLB(`mdl/car${i}.glb`)))).map(prep));
 const GROUPS = ['wf', 'wr', 'pf', 'pr', 'body', 'steer'], KEEP = /^(Paint 1 Carmine|Glass|Brakelight|Headlight)$/;
@@ -25,9 +25,11 @@ export class CarView {
     const glass = skr(new THREE.MeshStandardMaterial({ color: 0x04060a, roughness: .02, metalness: .25, transparent: true, opacity: .68, envMapIntensity: 1.25, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, premultipliedAlpha: true, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor }), { cube, key: 'glass' + cube });
     const head = c({ color: 0x222222, emissive: 0xfff2dc, emissiveIntensity: 9 }), brake = mats.brake = c({ color: 0x220000, emissive: 0xff1106, emissiveIntensity: 1.2 }), paintM = mats.paint = P1(0);
     src.forEach((S, lod) => { if (hero && lod) return; const root = new THREE.Group(), L = { root, wheels: [], spin: [] }; const side = S.mTireside && c({ color: 0xffffff, roughness: .6 }), disc = S.mDisc && c({ color: 0xffffff, map: S.mDisc.map, roughness: .4, metalness: .9 }, { key: 'cardisc' + cube }); if (side) side.color.setHex(0x101011);
-      const M = { 'Paint 1 Carmine': paintM, trim, Glass: glass, Headlight: head, Brakelight: brake, Tireside: side, Disc: disc }; const put = (set, parent) => { for (const k in set || {}) { const me = new THREE.Mesh(set[k], M[k]); me.castShadow = !/Glass|light/.test(k); me.receiveShadow = k !== 'Glass'; if (k === 'Glass') me.renderOrder = 3; parent.add(me); } };
+      const M = { 'Paint 1 Carmine': paintM, trim, Glass: glass, Headlight: head, Brakelight: brake, Tireside: side, Disc: disc }; const put = (set, parent) => { for (const k in set || {}) { const me = new THREE.Mesh(set[k], M[k]); me.castShadow = lod > 0 && !/Glass|light/.test(k); me.receiveShadow = k !== 'Glass'; if (k === 'Glass') me.renderOrder = 3; parent.add(me); } };
       put(S.body, root); for (let i = 0; i < 4; i++) { const h = new THREE.Group(), sp = new THREE.Group(), fl = new THREE.Group(); if (i % 2) fl.rotation.y = Math.PI; put(i < 2 ? S.wf : S.wr, sp); fl.add(sp); put(i < 2 ? S.pf : S.pr, fl); h.add(fl); root.add(h); L.wheels.push(h); L.spin.push(sp); }
       root.visible = lod === (hero ? 0 : 2); this.g.add(root); this.lods.push(L); });
+    // the detailed model casts through the simplified one
+    { const S = src[1], L = this.lods[0]; const sm = new THREE.MeshBasicMaterial(); const cast = (set, parent) => { for (const k of ['Paint 1 Carmine', 'trim']) if (set?.[k]) parent.add(shadowOnly(new THREE.Mesh(set[k], sm))); }; cast(S.body, L.root); for (let i = 0; i < 4; i++) cast(i < 2 ? S.wf : S.wr, L.spin[i]); }
     if (hero) { const pl = canvasTex(256, 80, (x) => { x.fillStyle = '#f3f3ef'; x.beginPath(); x.roundRect(0, 0, 256, 80, 12); x.fill(); x.fillStyle = '#111'; x.font = '800 44px Poppins, Arial'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('SKTCH 01', 128, 43); }); const m = new THREE.Mesh(new THREE.PlaneGeometry(.36, .11), c({ map: pl, roughness: .5 }, { key: 'plate' + cube })); m.position.set(0, .317, -1.925); m.rotation.set(-.08, Math.PI, 0); this.lods[0].root.add(m); }
     // contact shadow
     const st = CarView.blob ||= canvasTex(128, 256, (x) => { const im = x.createImageData(128, 256); for (let j = 0; j < 256; j++) for (let i = 0; i < 128; i++) { const u = Math.abs(i - 63.5) / 64, v = Math.abs(j - 127.5) / 128; const dx = Math.max(0, u - .56) / .44, dy = Math.max(0, v - .68) / .32; const a = Math.max(0, 1 - Math.hypot(dx, dy)); im.data[(j * 128 + i) * 4 + 3] = 255 * a * a * .7; } x.putImageData(im, 0, 0); });

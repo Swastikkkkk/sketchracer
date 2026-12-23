@@ -102,3 +102,6 @@ export class Geo { // tiny indexed mesh builder
   q(a, b, c, d) { this.i.push(a, b, c, a, c, d); }
   build(normals) { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(this.p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(this.n, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(this.u, 2)); this.names.forEach((n, k) => g.setAttribute(n, new THREE.Float32BufferAttribute(this.x[k], this.x[k].length / (this.p.length / 3)))); g.setIndex(this.i); if (normals) g.computeVertexNormals(); return g; }
 }
+
+// a mesh that exists only for the shadow pass
+export function shadowOnly(mesh) { const g = mesh.geometry; if (g.isInstancedBufferGeometry) { mesh.onBeforeRender = () => { g.instanceCount = 0; }; mesh.onBeforeShadow = () => { g.instanceCount = mesh.live || 0; }; mesh.onAfterRender = mesh.onAfterShadow = () => { g.instanceCount = mesh.live || 0; }; } else { const c = g.clone(); c.index = g.index; for (const k in g.attributes) c.setAttribute(k, g.attributes[k]); const n = c.index ? c.index.count : c.attributes.position.count; mesh.geometry = c; mesh.onBeforeRender = () => c.setDrawRange(0, 0); mesh.onBeforeShadow = () => c.setDrawRange(0, n); } mesh.castShadow = true; mesh.receiveShadow = false; return mesh; }
