@@ -1,12 +1,15 @@
 // Fetches and meshes tiles, and sweeps the sun shadow of the whole neighbourhood.
-import { fetchTile, TS } from './decode.js'; import { build, buffers } from './mesh.js'; import { index } from './city.js'; import { place } from './lmtile.js';
-let LM = []; const HM = new Map(), N = 1024, S = 2;
+import { fetchTile, TS } from './decode.js'; import { build, buffers, nearCell } from './mesh.js'; import { index } from './city.js'; import { place } from './lmtile.js';
+let LM = []; const HM = new Map(), NEAR = new Map(), N = 1024, S = 2;
 self.onmessage = async ({ data }) => {
   if (data.lm) { LM = data.lm; return; }
-  if (data.drop) { HM.delete(data.drop); return; }
+  if (data.drop) { HM.delete(data.drop); NEAR.delete(data.drop); return; }
+  if (data.cell != null) { const B = NEAR.get(data.key)?.[data.cell], g = B?.length ? nearCell(B) : null; self.postMessage({ near: g, key: data.key, cell: data.cell }, g ? buffers(g) : []); return; }
   if (data.sun) { const o = shadow(data); self.postMessage({ shadow: o, x: data.x, z: data.z }, [o.buffer]); return; }
-  try { const t = index(place(await fetchTile(data.url), LM)), m = build(t); HM.set(data.key, { h: m.hm, cx: t.cx, cz: t.cz, l: m.lamps.slice() }); delete m.hm; self.postMessage({ key: data.key, t, m }, buffers([t, m])); } catch (e) { self.postMessage({ key: data.key, err: String(e.stack || e) }); }
+  try { const [raw, sat] = await Promise.all([fetchTile(data.url), satellite(data.sat)]), t = index(place(raw, LM)), m = build(t); m.sat = sat; NEAR.set(data.key, m.near); delete m.near; HM.set(data.key, { h: m.hm, cx: t.cx, cz: t.cz, l: m.lamps.slice() }); delete m.hm; self.postMessage({ key: data.key, t, m }, buffers([t, m])); } catch (e) { self.postMessage({ key: data.key, err: String(e.stack || e) }); }
 };
+// true ground and roof colours of a tile, 8 m to the pixel
+async function satellite(url) { try { const r = await fetch(url); if (!r.ok) return null; const b = await createImageBitmap(await r.blob(), { colorSpaceConversion: 'none' }), c = new OffscreenCanvas(128, 128).getContext('2d'); c.drawImage(b, 0, 0); return new Uint8Array(c.getImageData(0, 0, 128, 128).data.buffer); } catch { return null; } }
 // r: height above the ground up to which the shadow of something taller reaches, half metres. b: light from street lamps
 function shadow({ sun, x, z, night }) {
   const H = new Float32Array(N * N), out = new Uint8Array(N * N * 4), x0 = x - N * S / 2, z0 = z - N * S / 2;
