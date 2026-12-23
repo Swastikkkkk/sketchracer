@@ -37,8 +37,8 @@ function turns(g, R, segs) {
   for (let i = 0; i < N - 1; i++) {
     const a = segs[i], b = segs[i + 1], d = b.d, node = g.end(a.h);
     if (b.f & RING && !(a.f & RING)) { let k = i + 1, out = 0; while (k < N && segs[k].f & RING) { if (k + 1 < N) { const x = exits(g.end(segs[k].h), segs[k].h).filter((h) => !(g.f[h >> 1] & RING) && (g.f[h >> 1] & CLS) <= 7).length; if (x || !(segs[k + 1].f & RING)) out++; } k++; } if (k < N) { const e = segs[k].d; O.push({ d, end: e, type: 'roundabout', exit: Math.max(1, out), ang: wrap(head(R, e + 4, e + 24) - head(R, d - 24, d - 4)), i: k, name: nameAfter(k) }); i = k - 1; continue; } }
-    if (a.f & RING) continue; const X = exits(node, a.h); if (X.length < 2) continue;
-    const ang = wrap(head(R, d + 1, d + 17) - head(R, d - 17, d - 1)), raw = wrap(g.out(b.h) - g.into(a.h)), A = Math.abs(ang), side = ang > 0 ? 'right' : 'left', ca = a.f & CLS, cb = b.f & CLS; let type = null, ex = null;
+    if (a.f & RING) continue; const X = exits(node, a.h), lone = X.length < 2;
+    const ang = wrap(head(R, d + 1, d + 17) - head(R, d - 17, d - 1)), raw = wrap(g.out(b.h) - g.into(a.h)), A = Math.abs(ang), side = ang > 0 ? 'right' : 'left', ca = a.f & CLS, cb = b.f & CLS; if (lone && A < .75) continue; /* the only legal way on still deserves a word when it is round a corner */ let type = null, ex = null;
     if (a.h === (b.h ^ 1) || A > 2.75) type = 'uturn'; else if (A > 2.1) type = 'sharp-' + side; else if (A > .75) type = side;
     else { // nearly straight on: worth a word only where the road splits
       let alt = null, am = 9; for (const k of X) { if (k === b.h) continue; const w = wrap(g.out(k) - g.into(a.h)); if (Math.abs(w) < Math.abs(am)) { am = w; alt = k; } } const fa = alt === null ? 0 : g.f[alt >> 1], fc = fa & CLS, fork = alt !== null && Math.abs(am) < .85 && Math.abs(am - raw) < 1.1; const dir = raw < am ? 'left' : 'right', leave = b.f & LINK && !(a.f & LINK), up = b.f & BRIDGE && !(a.f & BRIDGE), upAlt = fa & BRIDGE && !(a.f & BRIDGE);
