@@ -12,10 +12,10 @@ export class Input {
     const T = this.t; thr = Math.max(thr, T.gas); br = Math.max(br, T.brake); hand = Math.max(hand, T.hand); if (T.steer) st = T.steer;
     // keys ramp toward full lock and snap back faster, softer at speed
     const rate = st === 0 || Math.sign(st) !== Math.sign(this.steer) ? 9 : 3.7 - 1.4 * clamp(speed / 70, 0, 1); this.steer += clamp(st - this.steer, -rate * dt, rate * dt); let s = this.steer;
-    if (!this.pad && (this.pn = (this.pn || 0) + 1) % 30) { out.throttle = thr; out.brake = br; out.hand = hand; out.steer = clamp(s, -1, 1); out.analog = analog; return; } // look for a new pad twice a second
+    if (!this.pad && (this.pn = (this.pn || 0) + 1) % 30) { out.throttle = thr; out.brake = br; out.hand = hand; out.steer = clamp(s, -1, 1); out.analog = analog; out.key = analog ? null : st; return; } // look for a new pad twice a second
     let seen = false; const pads = navigator.getGamepads?.() || []; for (const p of pads) { if (!p || !p.connected) continue; const dz = (v) => (Math.abs(v) < .08 ? 0 : (v - Math.sign(v) * .08) / .92), ax = dz(p.axes[0] || 0), b = (i) => p.buttons[i]?.value || 0; const act = Math.abs(ax) + b(7) + b(6) + b(0); if (act > .05) this.padOn = true; if (this.padOn && !st) { analog = true; s = -Math.sign(ax) * Math.abs(ax) ** 1.35; } thr = Math.max(thr, b(7)); br = Math.max(br, b(6)); hand = Math.max(hand, b(0) > .5 || b(1) > .5 ? 1 : 0); if ((p.axes[3] || 0) > .6) this.look = -1;
       const map = { 3: 'camera', 9: 'pause', 5: 'up', 4: 'down', 2: 'reset' }; for (const i in map) { const v = b(+i) > .5; if (v && !this.prev[i]) this.on[map[i]]?.(true); this.prev[i] = v; } this.pad = p; seen = true; break; } if (!seen) { this.pad = null; this.padOn = false; }
-    out.throttle = thr; out.brake = br; out.hand = hand; out.steer = clamp(s, -1, 1); out.analog = analog;
+    out.throttle = thr; out.brake = br; out.hand = hand; out.steer = clamp(s, -1, 1); out.analog = analog; out.key = analog ? null : st;
   }
   rumble(strong, weak, ms = 60) { const a = this.padOn && this.pad?.vibrationActuator; if (a) a.playEffect?.('dual-rumble', { duration: ms, strongMagnitude: clamp(strong, 0, 1), weakMagnitude: clamp(weak, 0, 1) }).catch?.(() => {}); }
 }
