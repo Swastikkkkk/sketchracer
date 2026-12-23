@@ -26,7 +26,7 @@ export class Vehicle {
       om: 0, comp: comp0, cv: 0, ang: 0, steer: 0, slip: 0, sr: 0, sa: 0, Fz: Fz0, type: 0, ground: true, gy: 0, hint: 0, load: Fz0, d: 0, uk: 0, ut: 0, fl: 0, ft: 0, bp: 1, T: S.tyre.opt - 12, bT: 150, wear: 0, gh: 0, pcv: comp0, pang: 0, pst: 0, vl: 0, vt: 0, ff: 0, D: 1, b: 0, brk: 0, esc: 0, dx: 0, dy: 0, dz: 0, sx: 0, sy: 0, sz: 0, nx: 0, ny: 1, nz: 0, cx: 0, cy: 0, cz: 0, up: 0, fk: 0, kp: .1, tp: .1 }; });
     this.Iy = m * D.front * D.rear * S.yawK; this.Ix = this.Iy * .94; this.Iz = m * (D.track * D.track * .42 + D.height * D.height * .05);
     this.TQ = table(S.eng.tq, S.eng.red * 1.1); this.tqK = 128 / (S.eng.red * 1.1); this.f = magic(S.tyre.C); this.peak = Math.max(...S.eng.tq.map((a) => a[1])); this.redline = S.eng.red; this.idle = S.eng.idle; this.top = S.gears.length;
-    this.auto = true; this.abs = true; this.tc = 1; this.sc = 1; this.gripMul = 1; this.powerMul = 1; this.wear = true;  this.hint = 0; this.ghost = false;
+    this.auto = true; this.abs = true; this.tc = 1; this.sc = 1; this.gripMul = 1; this.hs = this.bh = 0; this.gX = 1; /* driver help: extra grip that comes in with speed, and with the brake pedal */ this.powerMul = 1; this.wear = true;  this.hint = 0; this.ghost = false;
     this.input = { throttle: 0, brake: 0, steer: 0, hand: 0, up: false, down: false }; this.clear(); this.rot();
   }
   clear() { this.steer = 0; this.gear = 1; this.rpm = this.idle; this.shiftT = 0; this.sinceS = 9; this.lastS = 0; this.throttle = 0; this.brakeIn = 0; this.thrS = 0; this.brkS = 0; this.tcf = 1; this.tcx = 1; this.boost = 0; this.locked = false; this.speed = this.vf = this.vs = 0; this.off = 0; this.bump = 0; this.hit = 0; this.scrape = 0; this.cut = 0; this.flip = 0; this.revT = 0; this.wake = this.wkT = 0; this.aeroA = 0; this.grounded = 4; this.slipMax = 0; this.absOn = this.escOn = this.tcOn = false; this.latG = this.lonG = 0; this.bad = 0; }
@@ -44,7 +44,7 @@ export class Vehicle {
   save() { const { p, q, pp, pq, wh } = this; pp[0] = p[0]; pp[1] = p[1]; pp[2] = p[2]; pq[0] = q[0]; pq[1] = q[1]; pq[2] = q[2]; pq[3] = q[3]; for (let i = 0; i < 4; i++) { const w = wh[i]; w.pcv = w.comp; w.pang = w.ang; w.pst = w.steer; } }
   shift(d) { const g = this.gear < 0 && d > 0 ? 1 : this.gear + d < 1 ? -1 : Math.min(this.top, this.gear + d); if (g === this.gear || this.shiftT > 0) return; if (g < 0 && this.vf > 2.5) return; if (g > 0 && this.gear < 0 && this.vf < -2.5) return; if (d < 0 && g > 0 && this.rpmFor(g) > this.redline * 1.02) return; this.gear = g; this.shiftT = this.spec.shift * (d > 0 ? 1 : 1.2); this.sinceS = 0; this.lastS = d; this.shifted = d; this.locked = false; }
   // largest useful road-wheel angle at speed v: tyre peak plus what the corner itself needs
-  maxSteer(v) { const S = this.spec; return Math.min(S.lock, S.tyre.ap[0] * 1.1 + this.wb * (S.grip * 11 * this.gripMul + v * v * S.aero.cla * .5 / S.mass) / Math.max(18, v * v)); }
+  maxSteer(v) { const S = this.spec; return Math.min(S.lock, S.tyre.ap[0] * 1.1 + this.wb * (S.grip * 11 * this.gripMul * this.gX + v * v * S.aero.cla * .5 / S.mass) / Math.max(18, v * v)); }
   steerWant(I, maxS) { return I.steer * maxS; }
 
   step(dt = DT) {
@@ -55,7 +55,7 @@ export class Vehicle {
     // ---- steering: demand is a share of the useful angle; past the rear tyres' peak the wheels are helped into the slide
     const maxS = this.maxSteer(a); let tgt = I.steer * maxS; const slideR = a > 5 && vf > 0 ? Math.atan2(vs - wy * this.dim.rear, a) : 0, dz = wh[2].ap * .75, over = slideR > dz ? slideR - dz : slideR < -dz ? slideR + dz : 0, help = I.analog ? .85 * this.sc : lerp(.62, .9, this.sc); 
     // hands: a yaw rate beyond what the tyres can sustain is met with less lock, as a driver's hands would
-    const ySus = a > 6 && vf > 0 ? S.grip * 11 * this.gripMul / a : 9, yEx = Math.abs(wy) > ySus ? wy - Math.sign(wy) * ySus : 0; tgt -= yEx * .1 * (I.analog ? this.sc : 1); tgt = clamp(tgt + over * help, -S.lock, S.lock);
+    const ySus = a > 6 && vf > 0 ? S.grip * 11 * this.gripMul * this.gX / a : 9, yEx = Math.abs(wy) > ySus ? wy - Math.sign(wy) * ySus : 0; tgt -= yEx * .1 * (I.analog ? this.sc : 1); tgt = clamp(tgt + over * help, -S.lock, S.lock);
     const rate = (I.analog ? 5.6 : 3.2) / (1 + a * .010) + Math.abs(over) * 6 * help; this.steer += clamp(tgt - this.steer, -rate * dt, rate * dt);
     // ---- pedals: keys are squeezed on, analog goes straight through
     let it = clamp(I.throttle, 0, 1), ib = clamp(I.brake, 0, 1), rev = this.gear < 0; const hand = clamp(I.hand || 0, 0, 1);
@@ -63,7 +63,7 @@ export class Vehicle {
       if (!rev) { if (vf < .8 && sp < 2.5 && ib > .1 && it < .1) { if ((this.revT += dt) > .3) { this.gear = -1; rev = true; this.locked = false; this.thrS = 0; } } else this.revT = 0; } else if (vf > -1.2 && (it > .1 || (ib < .05 && sp < .4))) { this.gear = 1; rev = false; this.locked = false; this.revT = 0; this.thrS = 0; }
       if (rev) { const x = it; it = ib; ib = x; } }
     if (I.analog) { this.thrS = it; this.brkS = ib; } else { this.thrS += clamp(it - this.thrS, -14 * dt, 4.6 * dt); this.brkS += clamp(ib - this.brkS, -16 * dt, 6.5 * dt); }
-    let thr = this.thrS * (rev ? clamp((15 + vf) / 4, 0, 1) : 1); const brk = this.brkS;
+    let thr = this.thrS * (rev ? clamp((15 + vf) / 4, 0, 1) : 1); const brk = this.brkS, gX = this.gX = (1 + this.hs * smooth(10, 45, a)) * (1 + this.bh * brk);
     // ---- automatic gearbox
     this.sinceS += dt; if (this.shiftT > 0) this.shiftT -= dt;
     else if (this.auto && !rev) { const g = this.gear, rd = E.red, road = this.rpmFor(g), lat = Math.abs(this.latG), up = rd * lerp(.5, .982, Math.pow(thr, 1.5)), hold = this.lastS < 0 ? .7 : .25;
@@ -87,7 +87,7 @@ export class Vehicle {
     const J = this.locked ? E.inertia * gr * gr : 0, Tw = (this.locked ? Te : Tc) * gr * ((this.locked ? Te : Tc) > 0 ? S.eff : 1);
     // ---- stability control: compare yaw rate with what the front wheels ask for, brake one wheel
     for (let i = 0; i < 4; i++) wh[i].esc = 0; this.escOn = false;
-    if (this.sc && a > 7 && vf > 0 && this.grounded > 2) { const lim = S.grip * 11.5 * this.gripMul / a, ref = clamp(vf * (this.steer - over * help) / (this.wb * (1 + a * a / 1300)), -lim, lim), err = wy - ref, sl = slideR, room = wh[2].ap * .9 + (1 - Math.min(1, this.sc)) * .9, bad = Math.abs(sl) > room ? sl - Math.sign(sl) * (this.sc < .95 ? room - .1 : 0) : 0; /* part-way settings allow a proper slide first */ let M = 0; // M > 0 turns left
+    if (this.sc && a > 7 && vf > 0 && this.grounded > 2) { const lim = S.grip * 11.5 * this.gripMul * this.gX / a, ref = clamp(vf * (this.steer - over * help) / (this.wb * (1 + a * a / 1300)), -lim, lim), err = wy - ref, sl = slideR, room = wh[2].ap * .9 + (1 - Math.min(1, this.sc)) * .9, bad = Math.abs(sl) > room ? sl - Math.sign(sl) * (this.sc < .95 ? room - .1 : 0) : 0; /* part-way settings allow a proper slide first */ let M = 0; // M > 0 turns left
       if (Math.abs(wy) > Math.abs(ref) || wy * ref < 0) { const e = Math.abs(err) - .10 - (1 - Math.min(1, this.sc)) * 1.2; if (e > 0) M = -Math.sign(err) * e * 14000; } M += bad * 16000; M = clamp(M, -9000, 9000) * this.sc * (hand > .1 ? 0 : 1);
       if (Math.abs(M) > 400) { const L = M > 0 ? 0 : 1; wh[L].esc = Math.abs(M) / this.dim.track * wh[L].R * .75; wh[L + 2].esc = wh[L].esc * .25; this.escOn = Math.abs(M) > 1800; } }
     // ---- corners: height, load, contact frame, slip
@@ -113,13 +113,13 @@ export class Vehicle {
       const cs = fr ? Math.cos(W.steer) : 1, sn = fr ? Math.sin(W.steer) : 0; let dx = fx * cs + lx * sn, dy = fy * cs + ly * sn, dz_ = fz * cs + lz * sn; const dn = dx * nx + dy * ny + dz_ * nz; dx -= nx * dn; dy -= ny * dn; dz_ -= nz * dn; const dl = 1 / Math.sqrt(dx * dx + dy * dy + dz_ * dz_); dx *= dl; dy *= dl; dz_ *= dl; const sx = ny * dz_ - nz * dy, sy = nz * dx - nx * dz_, sz = nx * dy - ny * dx; // side = n x heading, points left
       W.dx = dx; W.dy = dy; W.dz = dz_; W.sx = sx; W.sy = sy; W.sz = sz; const vx = v[0] + w[1] * cz - w[2] * cy, vy = v[1] + w[2] * cx - w[0] * cz, vz = v[2] + w[0] * cy - w[1] * cx, vl = W.vl = vx * dx + vy * dy + vz * dz_, vt = W.vt = vx * sx + vy * sy + vz * sz;
       // friction: load, surface, temperature, wear, camber lost to body roll; peaks shift with load and surface
-      const lr = Ft / W.Fz0 - 1, tt = clamp((W.T - S.tyre.opt) / 75, -1, 1); const mu = Math.max(.35, W.mu0 * (1 - S.tyre.ls * Math.min(lr, 2.6)) * SMU[ty] * this.gripMul * (1 - .07 * tt * tt - .03 * W.wear) * camb); const lim = W.fk = mu * Ft; const pk = SPK[ty] * (1 + .12 * clamp(lr, -.8, 1.5)); W.kp = kp0 * pk; W.tp = W.ap * pk;
+      const lr = Ft / W.Fz0 - 1, tt = clamp((W.T - S.tyre.opt) / 75, -1, 1); const mu = Math.max(.35, W.mu0 * (1 - S.tyre.ls * Math.min(lr, 2.6)) * SMU[ty] * this.gripMul * gX * (1 - .07 * tt * tt - .03 * W.wear) * camb); const lim = W.fk = mu * Ft; const pk = SPK[ty] * (1 + .12 * clamp(lr, -.8, 1.5)); W.kp = kp0 * pk; W.tp = W.ap * pk;
       // carcass deflection: integrates sliding, bleeds off as fresh rubber rolls in
       const rl = S.tyre.relax * .45, rt = S.tyre.relax, Vr = Math.max(Math.abs(vl), .3 * Math.abs(W.om * W.R)), Dk = 1 + dt * Vr / rl, Dt = 1 + dt * Vr / rt; W.ut = (W.ut + dt * vt) / Dt; const uk = (W.uk + dt * (W.om * W.R - vl)) / Dk;
       const sX = uk / rl / W.kp, sY = W.ut / rt / W.tp, rho = Math.sqrt(sX * sX + sY * sY), ri = Math.min(rho, SMAX) * (NC / SMAX), rj = ri | 0, g = (this.f[rj] + (this.f[rj + 1] - this.f[rj]) * (ri - rj)) * lim / rl / W.kp * .98; // N per m of stretch
       W.ff = g * uk; const imp = dt * W.R / Dk; W.D = W.inertia + imp * imp * g * Dk; // implicit in wheel speed, so stiff tyres stay stable
       // brakes
-      const hot = 1 - S.brakes.fade * smooth(450, 800, W.bT); let Tb = brk * S.brakes.max * m * G * .5 * (fr ? S.brakes.bias : 1 - S.brakes.bias) * W.R * hot; if (!fr && hand) Tb = Math.max(Tb, hand * 1.5 * lim * W.R);
+      const hot = 1 - S.brakes.fade * smooth(450, 800, W.bT); let Tb = brk * S.brakes.max * gX * m * G * .5 * (fr ? S.brakes.bias : 1 - S.brakes.bias) * W.R * hot; if (!fr && hand) Tb = Math.max(Tb, hand * 1.5 * lim * W.R);
       if (this.abs && brk > .02 && a > 1.8 && !(hand && !fr)) { const k = -(W.om * W.R - vl) * Math.sign(vl) / Math.max(1.5, Math.abs(vl)), kk = W.kp * (fr ? 1 : .72) * Math.sqrt(Math.max(.15, 1 - Math.min(1, sY * sY * .85))); /* rear held back so the tail stays put */ if (k > kk * 1.15) { W.bp = Math.max(.08, W.bp - dt * 30 * Math.min(2, k / kk)); abs = true; } else if (k < kk * .9) W.bp = Math.min(1, W.bp + dt * 9); if (W.bp * Tb > lim * W.R * 1.25) W.bp = lim * W.R * 1.25 / Tb; Tb *= W.bp; } else W.bp = 1; // pulsing slip control
       if (W.esc) { const k = (vl - W.om * W.R) / Math.max(2, Math.abs(vl)); Tb = Math.max(Tb, W.esc * clamp(2 - k / W.kp, 0, 1)); } if (hold) Tb = Math.max(Tb, 900);
       W.brk = Tb + SRR[ty] * Ft * W.R; W.bh = Tb;
@@ -142,7 +142,7 @@ export class Vehicle {
       const rl = S.tyre.relax * .45, rt = S.tyre.relax, { vl, vt } = W, vs_ = W.om * W.R - vl, Vr = Math.max(Math.abs(vl), .3 * Math.abs(W.om * W.R)); W.uk = (W.uk + dt * vs_) / (1 + dt * Vr / rl); let sX = W.uk / rl / W.kp, sY = W.ut / rt / W.tp, rho = Math.sqrt(sX * sX + sY * sY); if (rho > SMAX) { const k = SMAX / rho; W.uk *= k; W.ut *= k; sX *= k; sY *= k; rho = SMAX; }
       const ri = rho * (NC / SMAX), rj = ri | 0, g = (this.f[rj] + (this.f[Math.min(NC + 1, rj + 1)] - this.f[rj]) * (ri - rj)) * W.fk; let fl = g * sX * .98, ft = -g * sY; if (sp < 3) { const c = (3 - sp) / 3 * 4200; ft -= c * vt; if (W.om === 0) fl -= c * 4.5 * vl; const q = hyp(fl, ft); if (q > W.fk) { fl *= W.fk / q; ft *= W.fk / q; } } // carcass damping stops a parked car rocking
       W.fl = fl; W.ft = ft; W.sr = sX * W.kp; W.sa = sY * W.tp; W.slip = clamp(rho - 1.05, 0, 3) * clamp(sp / 6 + Math.abs(vs_) / 8, 0, 1); if (W.slip > slipMax) slipMax = W.slip;
-      const trail = .032 * Math.max(0, 1 - rho * .8), cx = W.cx - W.dx * trail, cy = W.cy - W.dy * trail, cz = W.cz - W.dz * trail, qx = W.dx * fl + W.sx * ft, qy = W.dy * fl + W.sy * ft, qz = W.dz * fl + W.sz * ft; Fx += qx; Fy += qy; Fz += qz; Mx += cy * qz - cz * qy; My += cz * qx - cx * qz; Mz += cx * qy - cy * qx;
+      const trail = .032 * Math.max(0, 1 - rho * .8), cx = W.cx - W.dx * trail, cy = W.cy / gX - W.dy * trail, cz = W.cz - W.dz * trail, qx = W.dx * fl + W.sx * ft, qy = W.dy * fl + W.sy * ft, qz = W.dz * fl + W.sz * ft; Fx += qx; Fy += qy; Fz += qz; Mx += cy * qz - cz * qy; My += cz * qx - cx * qz; Mz += cx * qy - cy * qx;
       const heat = Math.abs(fl * vs_) + Math.abs(ft * vt); W.T += dt * (heat / 5200 - (W.T - 28) * (.012 + .00035 * sp)); if (W.type === 2 || this.gripMul < .95) W.T -= dt * (W.T - 60) * .02; if (this.wear) W.wear = Math.min(1, W.wear + heat * dt * 2e-8);
     }
     this.off = off; this.grounded = nG; this.slipMax = slipMax;
