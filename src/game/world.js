@@ -12,7 +12,7 @@ import { Particles } from './fx.js';
 import { Post } from './post.js';
 import { loadCar } from './carview.js';
 export const QUALITY = {
-  low: { name: 'Low', msaa: 0, shadow: 1024, shR: 42, cube: 0, ao: 0, mb: 0, trees: .55, treeNear: 62, grass: .3, tex: 512, lod: .3, scale: .8, maxPx: 1.5e6 },
+  low: { name: 'Low', msaa: 2, shadow: 1024, shR: 42, cube: 0, ao: 0, mb: 0, trees: .55, treeNear: 62, grass: .3, tex: 512, lod: .3, scale: .8, maxPx: 1.5e6 },
   medium: { name: 'Medium', msaa: 2, shadow: 2048, shR: 52, cube: 128, ao: 0, mb: 1, trees: .8, treeNear: 72, grass: .55, tex: 1024, lod: .4, scale: 1, maxPx: 1.45e6 },
   high: { name: 'High', msaa: 4, shadow: 3072, shR: 62, cube: 192, ao: 1, mb: 1, trees: 1, treeNear: 105, grass: 1, tex: 1024, lod: 1, scale: 1, maxPx: 2.4e6 },
   ultra: { name: 'Ultra', msaa: 4, shadow: 4096, shR: 78, cube: 256, ao: 1, mb: 1, trees: 1.15, treeNear: 125, grass: 1.7, tex: 1024, lod: 1.6, scale: 1, maxPx: 5e6 },
