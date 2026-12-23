@@ -1,0 +1,42 @@
+// Navigation while driving: follows the car along the route, counts down to the next turn and finds a new way when the driver leaves the old one. No three.js in here.
+import { pointAt } from './route.js';
+let wk, seq = 0; const open = new Map(), BASE = () => new URL((import.meta.env?.BASE_URL || '/') + 'ncr/', location.href).href;
+// ask the worker for a route. Resolves to null when a newer question came first (late) or no road leads there
+export function findRoute(from, to) {
+  if (!wk) { wk = new Worker(new URL('./navworker.js', import.meta.url), { type: 'module' }); wk.onmessage = ({ data }) => { const q = open.get(data.id); open.delete(data.id); if (data.err) q?.[1](new Error(data.err)); else q?.[0](data.late ? undefined : data.r); }; }
+  const id = ++seq, p = (o) => o && { x: o.x, z: o.z, a: o.a ?? null, roomy: !!o.roomy }; return new Promise((ok, no) => { open.set(id, [ok, no]); wk.postMessage({ id, base: BASE(), from: p(from), to: p(to) }); });
+}
+const OFF = 45, wrap = (a) => a - Math.PI * 2 * Math.round(a / (Math.PI * 2));
+export class Nav {
+  constructor(find = findRoute) { this.find = find; this.end(); }
+  end() { this.dest = this.route = this.step = null; this.ver = (this.ver || 0) + 1; this.busy = false; this.s = 0; this.d = 0; this.left = 0; this.secs = 0; this.toStep = 0; this.lost = this.back = 0; this.pace = 1; this.failed = false; this.k = 0; }
+  // dest: { name, x, z, roomy }. route: one the map screen already found, or nothing to look for it from the car
+  go(dest, route, car) { this.end(); this.dest = dest; if (route) this.take(route); else if (car) this.reroute(car); }
+  take(r) { this.route = r; this.ver++; this.s = 0; this.i = 0; this.k = 0; this.lost = this.back = 0; this.left = r.len; this.secs = r.secs; this.step = r.steps[0]; this.toStep = this.step.d; this.failed = false; }
+  get on() { return !!this.route; }
+  reroute(car) {
+    if (this.busy || !this.dest) return; this.busy = true; this.wait = 3; const v = this.ver, l = Math.hypot(car.v[0], car.v[2]), a = l > 3 && car.vf > 0 ? Math.atan2(car.v[2], car.v[0]) : Math.atan2(car.R[8], car.R[2]); this.find({ x: car.p[0], z: car.p[2], a }, this.dest).then((r) => { if (v !== this.ver) return; this.busy = false; if (r) this.take(r); else if (r === null) { this.failed = true; this.wait = 8; } }, (e) => { console.warn('route', e.message); if (v === this.ver) { this.busy = false; this.failed = true; this.wait = 6; } });
+  }
+  // where the car is on the line. Looks around the last place first, so a road that comes back beside itself does not confuse it
+  locate(x, z, tx, tz, all) {
+    const R = this.route, P = R.pts, C = R.cum, n = C.length, s0 = this.s; let i = all ? 1 : Math.max(1, this.i - 6), best = 1e9; while (!all && i > 1 && C[i] > s0 - 50) i--; const to = all ? 1e9 : s0 + 320;
+    for (; i < n && C[i - 1] <= to; i++) { const ax = P[i * 2 - 2], az = P[i * 2 - 1], ux = P[i * 2] - ax, uz = P[i * 2 + 1] - az, L = Math.hypot(ux, uz) || 1e-3, f = Math.max(0, Math.min(1, ((x - ax) * ux + (z - az) * uz) / (L * L))), ex = x - ax - ux * f, ez = z - az - uz * f, d = Math.hypot(ex, ez), s = C[i - 1] + (C[i] - C[i - 1]) * f, c = (ux * tx + uz * tz) / L, q = d + (1 - c) * 7 + (all ? 0 : Math.abs(s - s0) * .03); if (q < best) { best = q; this.i = i; this._s = s; this._d = d; this._c = c; this._g = ex * uz - ez * ux > 0 ? -1 : 1; } }
+    this.s = this._s; this.d = this._d; this.along = this._c; this.side = this._g; // side: 1 when the car is right of the line
+  }
+  // called every frame, works ten times a second. Returns 'arrived' once
+  update(car, dt) {
+    if (!this.dest) return; this.t = (this.t || 0) + dt; if (this.wait > 0) this.wait -= dt; if (this.t < .1) return; const h = this.t; this.t = 0; if (!this.route) { if (!this.busy && !(this.wait > 0)) this.reroute(car); return; }
+    const R = this.route, x = car.p[0], z = car.p[2], v = Math.hypot(car.v[0], car.v[2]), l = Math.hypot(car.R[2], car.R[8]) || 1, m = v > 3, tx = m ? car.v[0] / v : car.R[2] / l, tz = m ? car.v[2] / v : car.R[8] / l, was = this.s; this.locate(x, z, tx, tz, false); if (this.d > OFF && (this.k = (this.k + 1) % 5) === 0) { const s = this.s, i = this.i, d = this.d; this.locate(x, z, tx, tz, true); if (this.d > 22 || this.along < .5) { this.s = s; this.i = i; this.d = d; } }
+    const S = R.steps; let k = 0; while (k < S.length - 1 && S[k].end < this.s - 2) k++; this.step = S[k]; this.next = S[k + 1] || null; this.toStep = Math.max(0, this.step.d - this.s); this.left = Math.max(0, R.len - this.s);
+    { const C = R.cum, T = R.time, i = this.i, f = (this.s - C[i - 1]) / Math.max(.01, C[i] - C[i - 1]), t = T[i - 1] + (T[i] - T[i - 1]) * f; if (this.s > was && this.s - was < 40 && this._t != null && v > 4) { const e = t - this._t; if (e > 0) this.pace += (Math.max(.4, Math.min(2.2, e / h)) - this.pace) * Math.min(1, h / 45); } this._t = t; this.secs = Math.max(0, R.secs - t) / this.pace; }
+    const e = R.pts.length; if (this.left < 25 && this.d < OFF || Math.hypot(R.pts[e - 2] - x, R.pts[e - 1] - z) < 25 && this.left < 150) return 'arrived';
+    this.lost = this.d > OFF ? this.lost + h : 0; this.back = this.along < -.35 && v > 4 && this.toStep > 12 ? this.back + h : 0; if ((this.lost > 2 || this.back > 2) && !this.busy && !(this.wait > 0)) this.reroute(car);
+  }
+}
+// What the route wants from the driver some metres ahead of the car: tx, tz the direction it runs there, x, z the point itself,
+// turn the angle from the car's nose to that point (right is positive), d how far the car is off the line and side which way (1 = it is to the right). Null without a route.
+const A = {}; export function lookAhead(nav, car, metres, o = A) {
+  const R = nav.route; if (!R || nav.d > OFF) return null; const s = Math.min(R.len, nav.s + metres), C = R.cum, P = R.pts; let i = nav.i; while (i < C.length - 1 && C[i] < s) i++; while (i > 1 && C[i - 1] > s) i--; const ux = P[i * 2] - P[i * 2 - 2], uz = P[i * 2 + 1] - P[i * 2 - 1], L = Math.hypot(ux, uz) || 1, f = Math.max(0, Math.min(1, (s - C[i - 1]) / (C[i] - C[i - 1] || 1)));
+  o.tx = ux / L; o.tz = uz / L; o.x = P[i * 2 - 2] + ux * f; o.z = P[i * 2 - 1] + uz * f; o.turn = wrap(Math.atan2(o.z - car.p[2], o.x - car.p[0]) - Math.atan2(car.R[8], car.R[2])); o.d = nav.d; o.side = nav.side; o.left = R.len - nav.s; return o;
+}
+export { pointAt };
