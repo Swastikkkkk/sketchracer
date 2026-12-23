@@ -385,7 +385,7 @@ def connaught(b): # white colonnaded blocks of the inner and outer circle
 @lm('hanuman', 'Hanuman statue, Jhandewalan', 3600)
 def hanuman(b): # 33 m figure from a smooth blend of ellipsoids and capsules
     from skimage.measure import marching_cubes; import fast_simplification
-    S = Site(-3143, -3487, 150); s = .30 if not b.lod else .55; X, Y, Z = np.meshgrid(np.arange(-9, 9, s), np.arange(-.6, 31, s), np.arange(-6, 6.6, s), indexing='ij'); f = np.full(X.shape, 9.); mat = np.zeros(X.shape + (3,)); org = np.array((.55, .115, .03)); gold = np.array((.62, .40, .10)); red = np.array((.45, .03, .03))
+    S = Site(-3143, -3487, 70); s = .30 if not b.lod else .55; X, Y, Z = np.meshgrid(np.arange(-9, 9, s), np.arange(-.6, 31, s), np.arange(-6, 6.6, s), indexing='ij'); f = np.full(X.shape, 9.); mat = np.zeros(X.shape + (3,)); org = np.array((.55, .115, .03)); gold = np.array((.62, .40, .10)); red = np.array((.45, .03, .03))
     def add(d, c, k=.7):
         nonlocal f, mat; h = np.clip(.5 + .5 * (f - d) / k, 0, 1); mat = mat * (1 - h[..., None]) + np.asarray(c) * h[..., None]; f = f * (1 - h) + d * h - k * h * (1 - h)
     def ell(x, y, z, a, c, e, col, k=.7): q = np.sqrt(((X - x) / a) ** 2 + ((Y - y) / c) ** 2 + ((Z - z) / e) ** 2); add((q - 1) * min(a, c, e), col, k)
@@ -467,6 +467,8 @@ def main():
                 g = a[-1] if a[-1].is_valid else a[-1].buffer(0); q = g.representative_point()
                 if g.area > 0 and (shapely.intersection(g, U_.buffer(1)).area > .35 * g.area or a[0][:8] in CPB and id == 'connaught_place'): hide.append([round(q.x, 1), round(q.y, 1)])
         if id == 'connaught_place': hide.append([round(v, 1) for v in ids('bld', 'ab2bc8a7')[0].representative_point().coords[0]])
+        if id == 'qutub_minar': hide += [[round(v, 1) for v in g.representative_point().coords[0]] for g in ids('bld', 'e5e9175b')]
+        if id in ('hanuman', 'safdarjung_tomb'): hide = [[round(v, 1) for v in a[-1].representative_point().coords[0]] for t in ('bld', 'part') for a in near(t, S.x, S.z, 60, 'true', 'id') if a[-1].area > 0 and a[-1].distance(shapely.box(S.x - 14, S.z - 14, S.x + 14, S.z + 14)) < 1]
         if id == 'purana_qila': hide += [[round(v, 1) for v in g.representative_point().coords[0]] for g in ids('bld', '3febe315', '7d37217b', '913ee2c2')]
         if id == 'red_fort': hide += [[round(v, 1) for v in g.representative_point().coords[0]] for g in ids('bld', '8fae9a14', '95d7f53e', 'd8805303', '5acd104a')]
         J['lm'][id] = dict(name=name, x=S.x, z=S.z, y=round(dem(S.x, S.z), 2), ry=round(float(S.r), 3), r=round(r, 1), h=round(float(P[:, 1].max()), 1), far=reach, solids=[[[round(float(v), 1) for v in p] for p in s.simplify(.3).exterior.coords[:-1]] for s in sp if s.geom_type == 'Polygon'], tops=[top(s) for s in sp if s.geom_type == 'Polygon'], hide=hide); print(id, 'tris', tri, kb // 1024, 'KB', 'r', round(r), 'h', round(float(P[:, 1].max()), 1), 'solids', len(sp), 'hide', len(hide), flush=True)

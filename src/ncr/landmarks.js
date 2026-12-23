@@ -32,11 +32,12 @@ function material(tint) { const key = (tint ?? 'x') + (MODE.night ? 'n' : ''); i
   #endif
   diffuseColor.rgb = c * mix( 0.62, 1.0, vC.a ); }`],
     rep: [['#include <roughnessmap_fragment>', 'float roughnessFactor = lR;'], ['#include <metalnessmap_fragment>', 'float metalnessFactor = lM;'], ['#include <normal_fragment_maps>', 'normal = normalize( normal + ( viewMatrix * vec4( lN, 0.0 ) ).xyz );'], ['#include <emissivemap_fragment>', 'totalEmissiveRadiance += lE;'], ['#include <lights_fragment_end>', '#include <lights_fragment_end>\n reflectedLight.indirectDiffuse *= mix( 0.50, 1.0, vC.a ); reflectedLight.indirectSpecular *= mix( 0.25, 1.0, vC.a );']] }); }
-const live = new Map(); let lx = 1e9, lz = 1e9, scene_, busy = 0;
+const live = new Map(); let lx = 1e9, lz = 1e9, scene_, busy = 0, more = false;
 // adds, swaps and removes models around the camera. Returns the group once there is one
 export function addLandmarks(scene, cam, { shadows = true, scale = 1 } = {}) {
-  if (scene !== scene_) { clearLandmarks(); scene_ = scene; } if ((cam.x - lx) ** 2 + (cam.z - lz) ** 2 < 100 && !busy) return; lx = cam.x; lz = cam.z;
-  for (const L of LANDMARKS) { const d = Math.hypot(L.x - cam.x, L.z - cam.z), far = L.far * scale, e = live.get(L.id); if (d > far * 1.12) { if (e) drop(L.id, e); continue; } if (!e) { if (d < far && busy < 2) start(scene, L); continue; } if (!e.m) continue; const want = d < L.near * (e.lod ? 1 : 1.12) * scale ? 0 : 1; if (want !== e.lod) { e.lod = want; e.m.geometry = e.g[want]; } e.m.castShadow = shadows && d < L.r + 160; }
+  if (scene !== scene_) { clearLandmarks(); scene_ = scene; } if ((cam.x - lx) ** 2 + (cam.z - lz) ** 2 < 100 && !more) return; lx = cam.x; lz = cam.z; if (busy > 1) return; let next = null, nd = 1e9; more = false;
+  for (const L of LANDMARKS) { const d = Math.hypot(L.x - cam.x, L.z - cam.z), far = L.far * scale, e = live.get(L.id); if (d > far * 1.12) { if (e) drop(L.id, e); continue; } if (!e) { if (d < far) { more = true; if (d - L.r < nd) { nd = d - L.r; next = L; } } continue; } if (!e.m) continue; const want = d < L.near * (e.lod ? 1 : 1.12) * scale ? 0 : 1; if (want !== e.lod) { e.lod = want; e.m.geometry = e.g[want]; } e.m.castShadow = shadows && d < L.r + 160; }
+  if (next) start(scene, next); // nearest first, two at a time
 }
 function start(scene, L) { const e = { lod: 1 }; live.set(L.id, e); busy++; model(L.model).then((g) => { busy--; if (live.get(L.id) !== e || scene !== scene_) return; e.g = g; const d = Math.hypot(L.x - lx, L.z - lz); e.lod = d < L.near ? 0 : 1; const m = e.m = new THREE.Mesh(g[e.lod], material(L.line !== undefined ? LINES[L.line] ?? 0x0f56a8 : undefined)); m.position.set(L.x, L.y, L.z); m.rotation.y = L.ry * D2; m.updateMatrix(); m.updateMatrixWorld(true); m.matrixAutoUpdate = false; m.still = true; m.receiveShadow = true; m.castShadow = d < L.r + 160; m.renderOrder = 1; m.name = L.id; scene.add(m); }, (err) => { busy--; live.delete(L.id); console.warn(err.message); }); }
 function drop(id, e) { live.delete(id); if (e.m) e.m.removeFromParent(); }
