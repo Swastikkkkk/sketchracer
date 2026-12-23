@@ -4,16 +4,16 @@ const ev = (id, tier, name, mode, track, light, car, goals, blurb, x = {}) => ({
 export const TIERS = [['Rookie', 0], ['Club', 4], ['Pro', 9], ['Master', 15]];
 export const EVENTS = [
   ev('e1', 0, 'First light', 'race', 'valdorna', 'day', 'falcata', [1, 2, 3], 'Two laps against five others in light, mid-engine cars.', { laps: 2, field: 6, diff: 'easy', cars: ['falcata', 'kaida'] }),
-  ev('e2', 0, 'Coast road', 'time', 'costa', 'late', 'kaida', [96, 100, 107], 'Three laps to set a time around Porto Salina.', { laps: 3 }),
-  ev('e3', 0, 'Rubber tax', 'drift', 'redrock', 'day', 'rampart', [6000, 3200, 1400], 'Seventy-five seconds. Hang the tail out and link the corners.', { limit: 75 }),
+  ev('e2', 0, 'Coast road', 'time', 'costa', 'late', 'kaida', [100.5, 104, 110], 'Three laps to set a time around Porto Salina.', { laps: 3 }),
+  ev('e3', 0, 'Rubber tax', 'drift', 'redrock', 'day', 'rampart', [3000, 1600, 700], 'Seventy-five seconds. Hang the tail out and link the corners.', { limit: 75 }),
   ev('e4', 1, 'Harbour sprint', 'race', 'costa', 'sunset', 'kaida', [1, 2, 3], 'A full grid of turbo coupes and lightweights.', { laps: 2, field: 8, diff: 'medium', cars: ['kaida', 'falcata'] }),
   ev('e5', 1, 'Last one out', 'knockout', 'valdorna', 'overcast', 'kaida', [1, 2, 3], 'Wet road. Every 35 seconds the last car is out.', { field: 6, diff: 'easy', every: 35, cars: ['kaida', 'corsaro'] }),
-  ev('e6', 1, 'Seventy and sideways', 'drift', 'costa', 'sunset', 'brute', [6500, 3600, 1600], 'A 1970 big block on skinny tyres. You know what to do.', { limit: 75 }),
-  ev('e7', 2, 'Red Mesa record', 'time', 'redrock', 'late', 'corsaro', [103, 107, 114], 'The V12, an empty circuit and three laps.', { laps: 3 }),
+  ev('e6', 1, 'Seventy and sideways', 'drift', 'costa', 'sunset', 'brute', [2400, 1200, 500], 'A 1970 big block on skinny tyres. You know what to do.', { limit: 75 }),
+  ev('e7', 2, 'Red Mesa record', 'time', 'redrock', 'late', 'corsaro', [113, 117, 124], 'The V12, an empty circuit and three laps.', { laps: 3 }),
   ev('e8', 2, 'Muscle memory', 'race', 'redrock', 'sunset', 'rampart', [1, 2, 3], 'Eight V8s, three laps, not much grip.', { laps: 3, field: 8, diff: 'medium', cars: ['rampart', 'brute'] }),
   ev('e9', 2, 'Night shift', 'knockout', 'costa', 'night', 'corsaro', [1, 2, 3], 'Seven rivals under the lights. Stay off the back.', { field: 8, diff: 'medium', every: 30, cars: ['corsaro', 'nocturne'] }),
-  ev('e10', 3, 'Thousand horses', 'time', 'valdorna', 'sunset', 'nocturne', [112, 116, 123], 'The Nocturne on the fastest circuit here.', { laps: 3 }),
-  ev('e11', 3, 'Ice hands', 'drift', 'valdorna', 'overcast', 'rampart', [8000, 4800, 2200], 'Drift the long circuit in the rain.', { limit: 90 }),
+  ev('e10', 3, 'Thousand horses', 'time', 'valdorna', 'sunset', 'nocturne', [114.5, 119, 127], 'The Nocturne on the fastest circuit here.', { laps: 3 }),
+  ev('e11', 3, 'Ice hands', 'drift', 'valdorna', 'overcast', 'rampart', [3200, 1700, 700], 'Drift the long circuit in the rain.', { limit: 90 }),
   ev('e12', 3, 'Midnight final', 'race', 'valdorna', 'night', 'nocturne', [1, 2, 3], 'Five laps, full grid, no mercy.', { laps: 5, field: 10, diff: 'hard', cars: ['nocturne', 'corsaro'] }),
 ];
 // 3 gold, 2 silver, 1 bronze, 0 nothing
