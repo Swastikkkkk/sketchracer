@@ -4,9 +4,10 @@ const V = () => new THREE.Vector3();
 export const VIEWS = ['Chase', 'Close', 'Bonnet', 'Dash'];
 export class CameraRig {
   constructor(cam, world) { this.c = cam; this.w = world; this.mode = 0; this.p = V(); this.look = V(); this.yaw = 0; this.init = false; this.shake = 0; this.fov = 58; this.lean = 0; this.tv = null; this.tvT = 0; this.a = V(); this.g = V(); }
+  fit() { const w = this.w; if (w.W) this.c.aspect = w.W / w.H; } // the world sizes its canvas before the camera exists
   snap() { this.init = false; this.cut = true; }
   follow(view, car, dt, back) { // view.g holds the interpolated pose
-    const D = view.car.dim, K = view.car.cam; view.dash = this.mode === 3;
+    const D = view.car.dim, K = view.car.cam; view.dash = this.mode === 3; this.fit();
     const G = view.g, q = G.quaternion, c = this.c, sp = car.speed, f = this.a.set(0, 0, 1).applyQuaternion(q); const yaw = Math.atan2(f.x, f.z), k = clamp(sp / 80, 0, 1); let fov;
     const acc = (car.vf - (this.pv ?? car.vf)) / Math.max(dt, .004); this.pv = car.vf; this.g.x = lerp(this.g.x, clamp(acc / 12, -1.4, 1), 1 - Math.exp(-dt * 5)); const lat = car.w[1] * car.vf; this.g.y = lerp(this.g.y, clamp(lat / 14, -1.3, 1.3), 1 - Math.exp(-dt * 5));
     this.shake = Math.max(car.hit || 0, this.shake * Math.exp(-dt * 7)); const t = performance.now() / 1000, bz = (car.bump || 0) * .016 + k * k * .0045 + this.shake * .05, nx = (Math.sin(t * 57) + Math.sin(t * 91.7)) * bz * .5, ny = (Math.sin(t * 68.3 + 1) + Math.sin(t * 113)) * bz * .5;
@@ -18,7 +19,7 @@ export class CameraRig {
   }
   // broadcast cameras for the menu and replays
   broadcast(view, car, dt) {
-    view.dash = false;
+    view.dash = false; this.fit();
     const T = this.w.track, G = view.g.position, c = this.c; this.tvT -= dt; let cut = false; const far = this.tv?.kind === 0 && Math.hypot(this.tv.x - G.x, this.tv.z - G.z) > 125;
     if (!this.tv || this.tvT <= 0 || far) { cut = true; const n = (this.tvN = ((this.tvN ?? -1) + 1) % 7), kind = [0, 1, 0, 2, 0, 3, 1][n]; this.tvT = [9, 5.5, 9, 5, 9, 5.5, 5.5][n]; this.tv = { kind, t: 0, side: Math.random() < .5 ? 1 : -1 }; if (kind === 0) { const s = car.s + 45 + car.speed * 1.1; const o = T.pos(s, 0), sd = T.k[o.i] > 0 ? 1 : -1; const d = sd * (T.hw[o.i] + 3.2 + Math.random() * 1.5), q = T.pos(s, d); this.tv.x = q.x; this.tv.z = q.z; this.tv.y = q.y + [.7, 2.6, 1.3][n % 3]; } }
     const tv = this.tv; tv.t += dt; const q = view.g.quaternion; let fov = 40; c.up.set(0, 1, 0);
@@ -30,8 +31,8 @@ export class CameraRig {
   }
   // showroom orbit for the menu: long lens, low camera, lingers on the front and rear three-quarter views; wide screens keep the car right of the menu
   orbit(view, dt, t) {
-    view.dash = false; const G = view.g.position, c = this.c, D = view.car.dim, wide = c.aspect > 1.2, u = .5 - .5 * Math.cos(t * .11), e = u * u * (3 - 2 * u), Y = view.yaw0 + lerp(.56, 2.52, e), fov = wide ? 30 : 38, hw = Math.tan(fov / 114.6) * c.aspect, cY = Math.abs(Math.cos(Y - view.yaw0)), sY = Math.abs(Math.sin(Y - view.yaw0));
-    const span = D.halfLen * 2 * sY + D.halfWid * 2 * cY, d = clamp(span / (2 * hw * (wide ? .5 : .86)) + D.halfLen * cY * .7, 5.5, 12), h = .62 + .28 * Math.sin(t * .09 + 1); c.up.set(0, 1, 0); c.position.set(G.x + Math.sin(Y) * d, G.y + h, G.z + Math.cos(Y) * d); const o = this.w.track.surface(c.position.x, c.position.z, view.hint || 0, this.o ||= {}); c.position.y = Math.max(c.position.y, o.h + .35);
+    view.dash = false; this.fit(); const G = view.g.position, c = this.c, D = view.car.dim, wide = c.aspect > 1.2, u = .5 - .5 * Math.cos(t * .11), e = u * u * (3 - 2 * u), Y = view.yaw0 + lerp(.56, 2.52, e), fov = wide ? 30 : 38, hw = Math.tan(fov / 114.6) * c.aspect, cY = Math.abs(Math.cos(Y - view.yaw0)), sY = Math.abs(Math.sin(Y - view.yaw0));
+    const span = D.halfLen * 2 * sY + D.halfWid * 2 * cY, d = clamp(span / (2 * hw * (wide ? .56 : .86)) + D.halfLen * cY * .35, 5.2, 12), h = .62 + .28 * Math.sin(t * .09 + 1); c.up.set(0, 1, 0); c.position.set(G.x + Math.sin(Y) * d, G.y + h, G.z + Math.cos(Y) * d); const o = this.w.track.surface(c.position.x, c.position.z, view.hint || 0, this.o ||= {}); c.position.y = Math.max(c.position.y, o.h + .35);
     this.look.set(G.x, G.y + D.height * .42, G.z); c.lookAt(this.look); c.fov = fov; c.updateProjectionMatrix(); if (wide) c.rotateY(Math.atan(.42 * hw)); this.init = false; const cut = this.cut; this.cut = false; return cut;
   }
 }

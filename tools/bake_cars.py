@@ -97,11 +97,9 @@ def cabin(x, y, z, w, dash, belt, floor=.18): # seats, dash and a dark tub below
 def glaze(X, ax=None, n=(56, 7), mat='glass'): # curved pane filling a closed window frame
     from scipy.interpolate import RBFInterpolator; X = np.unique(np.round(X, 3), axis=0); c = X.mean(0); e = np.linalg.svd(X - c, full_matrices=False)[2]; Y = (X - c) @ e.T; a = np.arctan2(Y[:, 1] / np.ptp(Y[:, 1]), Y[:, 0] / np.ptp(Y[:, 0])); b = np.floor((a + np.pi) / (2 * np.pi) * n[0]).astype(int) % n[0]; O = []
     for i in range(n[0]): k = np.where(b == i)[0]; O.append(Y[k].mean(0) if len(k) else [np.nan] * 3)
-    O = np.array(O); ok = ~np.isnan(O[:, 0]); i = np.arange(n[0]); O = np.stack([np.interp(i, i[ok], O[ok, j], period=n[0]) for j in range(3)], 1); f = RBFInterpolator(O[:, :2] + np.random.default_rng(1).normal(0, 1e-5, (n[0], 2)), O[:, 2], smoothing=1e-4); s = np.linspace(0, 1, n[1] + 1)[1:]; P = O[:, None, :2] * s[None, :, None]; z = f(P.reshape(-1, 2)).reshape(P.shape[:2]); z0 = f(np.zeros((1, 2)))[0]; P = np.dstack([P, z]); T = np.concatenate([grid(P, True), np.stack([np.broadcast_to([0, 0, z0], (n[0], 3)), P[:, 0], np.roll(P[:, 0], -1, 0)], 1)]); return smooth(T @ e + c, M[mat], 80)
+    O = np.array(O); ok = ~np.isnan(O[:, 0]); i = np.arange(n[0]); O = np.stack([np.interp(i, i[ok], O[ok, j], period=n[0]) for j in range(3)], 1); f = RBFInterpolator(O[:, :2] + np.random.default_rng(1).normal(0, 1e-5, (n[0], 2)), O[:, 2], smoothing=1e-4); s = np.linspace(0, 1, n[1] + 1)[1:]; P = O[:, None, :2] * s[None, :, None]; z = f(P.reshape(-1, 2)).reshape(P.shape[:2]); z0 = f(np.zeros((1, 2)))[0]; P = np.dstack([P, z]); T = np.concatenate([grid(P, True), np.stack([np.broadcast_to([0, 0, z0], (n[0], 3)), np.roll(P[:, 0], -1, 0), P[:, 0]], 1)]); return smooth(T @ e + c, M[mat], 80)
 def back(T, ax, pad, lo, hi, n=(28, 14), mat='void', sm=9): # dark panel behind slats, following their outer edge
     u, v = [i for i in range(3) if i != ax]; X = T.reshape(-1, 3); a = np.linspace(lo[0], hi[0], n[0] + 1); b = np.linspace(lo[1], hi[1], n[1] + 1); A, B = np.meshgrid(a, b, indexing='ij'); i = cKDTree(X[:, [u, v]] * [1, .15]).query(np.stack([A, B * .15], -1).reshape(-1, 2), k=sm)[1]; z = X[i, ax]; P = np.zeros(A.shape + (3,)); P[..., u], P[..., v], P[..., ax] = A, B, ((z.min(1) if pad > 0 else z.max(1)) + pad).reshape(A.shape); return smooth(grid(P), M[mat], 80)
-def patch(T, lo, hi, grow): # closes a small hole in the paint (where an emblem sat) flush with its rim
-    v = ids(T.reshape(-1, 3), 1e-5); e = np.sort(np.stack([v.reshape(-1, 3), np.roll(v.reshape(-1, 3), -1, 1)], 2).reshape(-1, 2), axis=1); u, n = np.unique(e, axis=0, return_counts=True); P = np.zeros((v.max() + 1, 3)); P[v] = T.reshape(-1, 3); X = P[np.unique(u[n == 1])]; X = X[((X > lo) & (X < hi)).all(1)]; c = X.mean(0); S = glaze(c + (X - c) * grow, n=(48, 3), mat='paint'); S.T[..., 2] += .0008; return S
 def under(S, T): g = tracer(T); O = S.T.reshape(-1, 3); return S[(g(O, np.tile([0, 1., 0], (len(O), 1))) < .5).reshape(-1, 3).all(1)] # keeps what the bodywork covers
 def liner(w, x0, gap=.035, seg=20): # wheel arch liner: half tube plus inner wall
     a = np.linspace(-.25, np.pi + .25, seg + 1); r = w['R'] + gap; P = np.stack([np.stack([np.full(seg + 1, x), w['y'] + w['R'] + r * k * np.sin(a), w['z'] + r * k * np.cos(a)], 1) for x, k in ((w['x1'] - .02, 1), (x0, 1), (x0, .02))], 1); S = smooth(grid(P), M['void'], 50); return cat(S, S.move(np.diag([-1, 1, 1])))
@@ -138,7 +136,7 @@ def nocturne(c):
         t = T[k == i]; lo, hi = t.min((0, 1)), t.max((0, 1)); w = hi - lo
         if abs(lo[0] + hi[0]) < .01 and (w[0] < .06 and w.max() < .1 or w[0] < .34 and lo[2] < -2.05 and w[1] < .17 and len(t) == 300): c.S.m[g[k == i]] = -1
     W = np.array([(.76, .955), (.80, .60), (.80, .20), (.775, -.215), (.93, -.235), (1.08, -.25), (1.11, -.10), (1.12, .15), (1.09, .42), (1.03, .58), (.92, .78), (.83, .90)]) # side windows (y, z), missing in the source
-    xs = np.interp(W[:, 0], [.76, 1.12], [.775, .53]); w = glaze(np.concatenate([np.linspace(a, b, 8) for a, b in zip(np.c_[xs, W], np.roll(np.c_[xs, W], -1, 0))])); o += [w, w.move(np.diag([-1, 1, 1]))]; o.append(patch(c.S.T[c.S.m == 0], (-.04, .60, -2.4), (.04, .74, -2.1), 1.04)); c.extra = cat(*o)
+    xs = np.interp(W[:, 0], [.76, 1.12], [.775, .53]); w = glaze(np.concatenate([np.linspace(a, b, 8) for a, b in zip(np.c_[xs, W], np.roll(np.c_[xs, W], -1, 0))])); o += [w, w.move(np.diag([-1, 1, 1]))]; c.extra = cat(*o)
 def falcata(c):
     named(c, [('seat', 'pCube6_.*phong28'), ('plast', 'pPipe42|pCylinder[56]_.*phong26'), (None, 'pasted.*(pCube10_|pCylinder(12|22)_|pPipe[2345]_)|pCylinder15_|pCylinder([1236789]|10|11)_phong1[34]|pCube(17|18|3)_'), ('void', 'pCylinder(2[4-9]|3[01])_|pPipe1_|pCube16|phong2[05]_0\\|'), ('plast', 'pCube([5-9]|10)_phong4|pCube15|phong26|phong18|pCylinder23'), ('carbon', 'pCube11_|phong16|phong23'), ('brake', 'phong21'), ('gloss', 'phong22|pCube14_phong4'), ('lens', 'phong3$'), ('mirror', 'phong15'), ('paint', 'phong1$'), ('chrome', 'phong9|lambert1'), ('head', 'phong10'), ('glass', 'phong2$'), ('mesh', 'phong(17|27)')], 'plast')
 def kaida(c):
@@ -154,18 +152,19 @@ def brute(c):
         if (x < .2 and z < -2.52 and w[1] < .2) or (x < .06 and z > 2.40) or re.search('F3FFDE|D2E3BD', c.names[i]) and abs(z) > 2.3: m[k] = -1
         elif 'Cartoon_BD262A' in c.names[i] and z < -2.4: m[k] = M['brake']
         elif 'Reflective_BD262A' in c.names[i] and z < -2.4 and k.sum() < 2000: m[k] = M['red']
-    F = '122B37'; o = []; f = [i for i in g if F in c.names[i]]
+    m[part(c, 'Cartoon_0F1111') & (np.abs(q[:, 0]) < .47) & (q[:, 2] > 2.2)] = M['mesh']; F = '122B37'; o = []; f = [i for i in g if F in c.names[i]]
     for i in f: X = T[c.G == i].reshape(-1, 3); w = np.ptp(X, axis=0); o.append(glaze(X, 0 if w[0] < .3 else None))
     c.extra = cat(*o)
 
 def fin_kaida(c):
     f = part(c, r'^Line0(1\d|2[0-2])_'); r = part(c, '^Plane0(0[5-9]|1|2)'); F, B = c.S.T[f], c.S.T[r]
-    pt = c.S.T[c.S.m == 0]; c.add += [under(back(F, 2, -.15, (-.93, .12), (.93, .64)), pt), under(back(B, 2, .14, (-.95, .28), (.95, .93)), pt), *[liner(w, .62) for w in c.w], cabin(.36, .30, -.55, .66, .55, .78)]
+    pt = c.S.T[c.S.m == 0]; g = under(back(F, 2, -.15, (-.93, .12), (.93, .64), n=(40, 18)), pt); q = g.T.mean(1); g = g[(np.abs(q[:, 0]) > .42) | (q[:, 1] > .285)]; c.add += [g, under(back(B, 2, .14, (-.95, .28), (.95, .93)), pt), *[liner(w, .62) for w in c.w], cabin(.36, .30, -.55, .66, .55, .78)]
+def fin_nocturne(c): c.add += [box((-.035, .653, -2.054), (.035, .741, -2.015), 'gloss', .008), box((-.025, .663, -2.059), (.025, .731, -2.04), 'brake', .004)] # rain light where the emblem sat
 def fin_falcata(c): s = part(c, 'pCube11_', 'pCylinder1[36]_phong9'); c.S.T[s] += [0, .085, .10]; c.add += [liner(c.w[0], .50)]
 def fin_rampart(c): c.add += [liner(w, .50) for w in c.w]
 CARS = dict(
     corsaro=dict(src='goblin', ax=BY, fn=corsaro, L=4.62, wb=.56, rim='yfork', tyres='car_tire'),
-    nocturne=dict(src='selva', ax=FY, fn=nocturne, L=4.50, wb=.547, rim='turbine', x1=(.985, 1.03), tyres='tyre'),
+    nocturne=dict(src='selva', ax=FY, fn=nocturne, fin=fin_nocturne, n2=(4300, .02), L=4.50, wb=.547, rim='turbine', x1=(.985, 1.03), tyres='tyre'),
     falcata=dict(src='exotic', ax=FY, fn=falcata, fin=fin_falcata, R=(.646, .664), L=4.44, wb=.558, rim='fine', tyres='pPipe5_'),
     kaida=dict(src='zxr', ax=FY, fn=kaida, fin=fin_kaida, L=4.60, wb=.511, rim='pairs', tyres='Rueda'),
     rampart=dict(src='muscle1', ax=FY, fn=rampart, fin=fin_rampart, R=(.684, .694), L=4.74, wb=.511, rim='twin', tyres='pPipe4?5_'),
@@ -190,8 +189,8 @@ def orient(S): # winding follows the side that sees more sky; normals follow the
     g = tracer(S.T); D = dirs(48); k = comps(S.T); fn = nz(np.cross(S.T[:, 1] - S.T[:, 0], S.T[:, 2] - S.T[:, 0])); ar = np.linalg.norm(np.cross(S.T[:, 1] - S.T[:, 0], S.T[:, 2] - S.T[:, 0]), axis=1) + 1e-12; pick = _r.permutation(len(S)); c = S.T.mean(1); sc = np.zeros((k.max() + 1, 2)); cnt = np.zeros(k.max() + 1, int); o = np.argsort(k[pick], kind='stable'); pk = pick[o]; st = np.r_[0, np.cumsum(np.bincount(k, minlength=k.max() + 1))]; use = np.concatenate([pk[a:min(b, a + 260)] for a, b in zip(st[:-1], st[1:])])
     for f, sg in ((0, 1), (1, -1)): n = fn[use] * sg; O = np.repeat(c[use] + n * 1e-3, len(D), 0); Q = np.tile(D, (len(use), 1)); h = (Q * np.repeat(n, len(D), 0)).sum(1) > .05; v = np.zeros(len(Q)); v[h] = np.minimum(g(O[h], Q[h]), 3); np.add.at(sc[:, f], k[use], v.reshape(len(use), -1).sum(1) * ar[use])
     fl = (sc[:, 1] > sc[:, 0] * 1.05)[k]; T, N = S.T.copy(), S.N.copy(); T[fl] = T[fl][:, ::-1]; N[fl] = N[fl][:, ::-1]; fn[fl] *= -1; b = (N.mean(1) * fn).sum(1) < 0; N[b] *= -1; return Soup(T, N, S.m, S.p)
-def visible(S, wheels, n=40): # faces that some camera above the road can see, looking through glass
-    gl = np.isin(S.m, [M['glass'], M['lens']]); g = tracer(np.concatenate([S.T[~gl], wheels.T])); D = dirs(n * 2); D = D[D[:, 1] > -.22]; c = S.T.mean(1); fn = nz(np.cross(S.T[:, 1] - S.T[:, 0], S.T[:, 2] - S.T[:, 0])); vis = gl.copy(); pts = [c] + [c * .15 + S.T[:, i] * .85 for i in range(3)]
+def visible(S, wheels, n=40, clear=True): # faces that some camera above the road can see, looking through glass
+    gl = np.isin(S.m, [M['glass'], M['lens']]); g = tracer(np.concatenate([S.T[~gl | (not clear)], wheels.T])); D = dirs(n * 2); D = D[D[:, 1] > -.22]; c = S.T.mean(1); fn = nz(np.cross(S.T[:, 1] - S.T[:, 0], S.T[:, 2] - S.T[:, 0])); vis = gl.copy(); pts = [c] + [c * .15 + S.T[:, i] * .85 for i in range(3)]
     for f in (1, -1):
         for p in pts:
             t = np.where(~vis & ((f > 0) | (S.m != 0)))[0]
@@ -243,7 +242,10 @@ def bake(id, src):
     import time; t0 = time.time(); K = CARS[id]; c = prepare(id, src); c.wc = []
     for i, w in enumerate(c.w): W = min(w['x1'] - w['x0'], K.get('W', (.275, .325))[i]); w['x1'] = K.get('x1', (w['x1'],) * 2)[i]; c.wc.append(dict(R=w['R'], W=W, rr=w['R'] * K.get('rr', .765), rim=K['rim'], x=w['x1'] - W / 2))
     wh = wheelset(c, 1); S = orient(dense(c.S, K.get('cap', {}))); S = S[visible(S, wh)]; print(id, 'visible faces', len(S), '%.0fs' % (time.time() - t0)); pr = []; V = index(S); L = []; lm = lampmap(S)
-    for q, (n, e, wn) in enumerate(((K.get('n0', 62000), .0012, .30), (10500, .008, .16), (2300, .03, .06))): V = simplify(V, n, e, wn, 8 if q else 0); L.append(V)
+    for q, (n, e, wn) in enumerate(((K.get('n0', 62000), .0012, .30), (10500, .008, .16), (*K.get('n2', (2300, .045)), .05))):
+        if q == 1: S1 = soup(V); k = np.isin(S1.m, [M[i] for i in ('seat', 'seat2', 'void', 'alum', 'plast', 'mirror')]); V = index(cat(S1[~k], soup(simplify(index(S1[k]), int(k.sum() * .16), .02, .1, 8))))
+        if q == 2: S2 = soup(V); V = index(S2[visible(S2, wh, clear=False)])
+        V = simplify(V, n, e, wn, 8 if q else 0); L.append(V)
     for q, V in enumerate(L):
         P, N, m, p, I = V; so = soup(V); gl = np.isin(so.m, [M['glass'], M['lens']]); ao = occlusion(P, N, np.concatenate([so.T[~gl], wh.T]), m != 0, (160, 96, 64)[q]); f = m[I.reshape(-1, 3)[:, 0]]; grp = [('p', f == 0), ('t', (f != 0) & ~np.isin(f, [M['glass'], M['lens']])), ('g', np.isin(f, [M['glass'], M['lens']]))] if q < 2 else [('t', f >= 0)]
         for k, s in grp:
