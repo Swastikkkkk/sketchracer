@@ -18,7 +18,7 @@ export async function buildRoad(track, scene, sky) {
   float g = d - ln; float w1 = exp( - pow( ( g - 0.85 ) / 0.55, 2.0 ) ) + exp( - pow( ( g + 0.85 ) / 0.55, 2.0 ) ) + 0.55 * exp( - pow( g / 2.0, 2.0 ) ); float rub = clamp( w1, 0.0, 1.0 ) * ( 0.55 + 0.45 * vn( vec2( s * 0.05, d * 1.6 ) ) ); al *= 1.0 - 0.46 * rub;
   // locked wheels before the corners, sealed cracks, bleached and oil-dark stretches
   float sk = smoothstep( 0.60, 0.80, vn( vec2( d * 5.5, s * 0.016 + 9.0 ) ) ) * smoothstep( 0.35, 0.75, vn( vec2( d * 1.1, s * 0.03 ) ) ) * vB; al *= 1.0 - 0.52 * sk;
-  float cv = vn( p * 0.31 ) + 0.10 * vn( p * 1.9 ), px = max( fwidth( p.x ), fwidth( p.y ) ), cd = abs( cv - 0.55 ) / max( fwidth( cv ) / max( px, 1e-4 ), 0.14 ); al *= 1.0 - 0.34 * smoothstep( 0.022 + px, 0.012, cd ) * clamp( 0.03 / max( px, 1e-4 ), 0.0, 1.0 ) * smoothstep( 0.58, 0.72, vn( p * 0.027 + 5.0 ) ) * ( 1.0 - 0.8 * far );
+  float cv = vn( p * 0.31 ) + 0.10 * vn( p * 1.9 ), px = max( fwidth( p.x ), fwidth( p.y ) ), cd = abs( cv - 0.55 ) / max( fwidth( cv ) / max( px, 1e-4 ), 0.14 ); al *= 1.0 - 0.20 * smoothstep( 0.022 + px, 0.012, cd ) * clamp( 0.03 / max( px, 1e-4 ), 0.0, 1.0 ) * smoothstep( 0.58, 0.72, vn( p * 0.027 + 5.0 ) ) * ( 1.0 - 0.8 * far );
   vec3 c = vec3( al ) * mix( vec3( 0.98, 1.0, 1.03 ), vec3( 1.06, 1.0, 0.93 ), t3.g * 0.6 + uKind * 0.4 );
   float rough = mix( 0.90, 0.70, rub ) - 0.12 * ( t1.g - 0.5 );
   // dust pulled in from the verge
