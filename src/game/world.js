@@ -20,7 +20,7 @@ export const QUALITY = {
 const AZ = { valdorna: 2.45, costa: 0.34, redrock: 3.55 };
 export class World {
   constructor(canvas, qname) {
-    this.R = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance', stencil: false, depth: false }); this.R.shadowMap.enabled = true; this.R.shadowMap.type = THREE.PCFShadowMap; this.R.toneMapping = THREE.NoToneMapping; this.R.outputColorSpace = THREE.LinearSRGBColorSpace; this.R.info.autoReset = false; this.dyn = 1; this.canvas = canvas; this.setQuality(qname); this.cam = new THREE.PerspectiveCamera(55, 1, .12, 9000);
+    this.R = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance', stencil: false, depth: false }); this.R.shadowMap.enabled = true; this.R.shadowMap.type = THREE.PCFShadowMap; this.R.toneMapping = THREE.NoToneMapping; this.R.outputColorSpace = THREE.LinearSRGBColorSpace; this.R.info.autoReset = false; this.dyn = 1; this.canvas = canvas; this.setQuality(qname); this.cam = new THREE.PerspectiveCamera(55, 1, .22, 9000);
   }
   setQuality(n) { this.qn = n; this.q = QUALITY[n]; this.post?.dispose(); this.post = new Post(this.R, this.q); this.resize(true); }
   resize(force) { const w = Math.max(2, innerWidth), h = Math.max(2, innerHeight); let pr = Math.min(devicePixelRatio || 1, 2) * this.q.scale; const px = w * h * pr * pr; if (px > this.q.maxPx) pr *= Math.sqrt(this.q.maxPx / px); pr *= this.dyn; const W = Math.round(w * pr) & ~1, H = Math.round(h * pr) & ~1; if (!force && W === this.W && H === this.H) return; this.W = W; this.H = H; this.R.setPixelRatio(1); this.R.setSize(W, H, false); this.post.size(W, H); if (this.cam) { this.cam.aspect = w / h; this.cam.updateProjectionMatrix(); } }
