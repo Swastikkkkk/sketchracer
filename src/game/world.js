@@ -25,6 +25,7 @@ export class World {
     this.R = new THREE.WebGLRenderer({ canvas, context: gl, ...o }); this.R.shadowMap.enabled = true; this.R.shadowMap.type = THREE.PCFShadowMap; this.R.toneMapping = THREE.NoToneMapping; this.R.outputColorSpace = THREE.LinearSRGBColorSpace; this.R.info.autoReset = false; this.dyn = 1; this.relief = 0; this.canvas = canvas; this.clock = new GpuClock(gl);
     const bf = gl.blitFramebuffer.bind(gl); gl.blitFramebuffer = (a, b, c, d, e, f, g, h, m, k) => { const P = this.post, on = P && c === P.W && d === P.H; bf(a, b, on ? P.w : c, on ? P.h : d, e, f, on ? P.w : g, on ? P.h : h, m, k); }; // resolve only the used corner
     this.setQuality(qname); this.cam = new THREE.PerspectiveCamera(55, 1, .22, 9000); this.cam.layers.enable(L_VIEW); this.resize(true);
+    canvas.addEventListener('webglcontextlost', () => this.onLost?.());
     canvas.addEventListener('webglcontextrestored', () => { this.clock.lost(); this.onRestore?.(); });
   }
   setQuality(n) { this.qn = n; this.q = QUALITY[n]; this.post?.free(); this.post = new Post(this.R, this.q); this.relief = 0; if (this.sky) this.post.setWet(this.sky.L.wet); this.shadows(); this.resize(true); }
