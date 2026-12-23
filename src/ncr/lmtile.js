@@ -1,0 +1,11 @@
+// Makes room for the landmarks in a decoded tile: drops the plain buildings and trees they replace and adds their footprints as solid, undrawn ones (type 99)
+import { TS } from './decode.js';
+export const SOLID = 99; const inside = (R, x, z) => { let c = false; for (let i = 0, j = R.length - 1; i < R.length; j = i++) { const a = R[i], b = R[j]; if (a[1] > z !== b[1] > z && x < (b[0] - a[0]) * (z - a[1]) / (b[1] - a[1]) + a[0]) c = !c; } return c; };
+// L: [{ x, z, r, solids, tops, hide }]
+export function place(t, L) {
+  const b = t.b, H = TS / 2, N = L.filter((l) => Math.abs(l.x - t.cx) < H + l.r + 60 && Math.abs(l.z - t.cz) < H + l.r + 60); if (!N.length) return t; const keep = [], hide = N.flatMap((l) => l.hide), S = N.flatMap((l) => l.solids.map((s, i) => [s, l.tops?.[i] ?? l.h ?? 8]));
+  for (let i = 0; i < b.n; i++) { const R = []; let cx = 0, cz = 0; for (let k = b.start[i]; k < b.start[i + 1]; k++) { R.push([b.p[k * 2], b.p[k * 2 + 1]]); cx += b.p[k * 2]; cz += b.p[k * 2 + 1]; } cx /= R.length; cz /= R.length; if (!hide.some(([x, z]) => Math.abs(x - cx) < 700 && Math.abs(z - cz) < 700 && inside(R, x, z)) && !S.some(([s]) => inside(s, cx, cz))) keep.push([R, b.h[i], b.type[i], b.name[i]]); }
+  for (const [s, h] of S) { let a = 0, x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; s.forEach((p, i) => { const q = s[(i + 1) % s.length]; a += p[0] * q[1] - q[0] * p[1]; x0 = Math.min(x0, p[0]); x1 = Math.max(x1, p[0]); z0 = Math.min(z0, p[1]); z1 = Math.max(z1, p[1]); }); if (x1 < t.cx - H || x0 > t.cx + H || z1 < t.cz - H || z0 > t.cz + H) continue; keep.push([a > 0 ? s : s.slice().reverse(), h, SOLID, 0]); }
+  const n = keep.length, start = new Uint32Array(n + 1); keep.forEach((q, i) => { start[i + 1] = start[i] + q[0].length; }); const p = new Float32Array(start[n] * 2); keep.forEach((q, i) => q[0].forEach((v, k) => { p[(start[i] + k) * 2] = v[0]; p[(start[i] + k) * 2 + 1] = v[1]; }));
+  t.b = { n, start, p, h: Float32Array.from(keep, (q) => q[1]), type: Uint8Array.from(keep, (q) => q[2]), name: Uint16Array.from(keep, (q) => q[3]) }; const T = t.t, k = []; for (let i = 0; i < T.n; i++) if (!S.some(([s]) => inside(s, T.p[i * 3], T.p[i * 3 + 2]))) k.push(T.p[i * 3], T.p[i * 3 + 1], T.p[i * 3 + 2]); t.t = { ...T, n: k.length / 3, p: Float32Array.from(k) }; return t;
+}
