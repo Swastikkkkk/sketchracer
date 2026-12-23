@@ -2,7 +2,7 @@
 import * as THREE from 'three'; import { U, TW, viewOnly } from '../game/gfx.js';
 const STEP = 3, ROWS = 88, HALF = 1.15, LIFT = .13, NONE = -1e9; // a row every 3 m, 264 m in all
 const BLEND = { transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.SrcAlphaFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor };
-const VS = 'attribute vec2 aS; varying vec2 vS; varying float vD; void main(){ vS = aS; vec4 v = modelViewMatrix * vec4( position, 1.0 ); vD = - v.z; gl_Position = projectionMatrix * v; }';
+const VS = 'attribute vec2 aS; varying vec2 vS; varying float vD; void main(){ vS = aS; vec4 v = modelViewMatrix * vec4( position, 1.0 ); v.xyz *= 0.9925; /* a little closer than the street, which view.js also pulls towards the eye */ vD = - v.z; gl_Position = projectionMatrix * v; }';
 const FS = TW + `varying vec2 vS; varying float vD; uniform float uTime, s0, end, gain; void main(){
   float x = abs( vS.x ), w = fwidth( vS.x ) + 0.02, a = 1.0 - smoothstep( 1.0 - max( 0.16, w * 1.5 ), 1.0, x ); // soft edge
   float rim = smoothstep( 0.62, 0.86, x ), q = fract( ( vS.y - x * 2.1 - uTime * 2.2 ) / 9.0 ), fw = fwidth( vS.y ) / 9.0 + 0.004, ch = smoothstep( 0.0, fw + 0.012, q ) * ( 1.0 - smoothstep( 0.17, 0.182 + fw, q ) ) * ( 1.0 - smoothstep( 0.60, 0.70, x ) ) * smoothstep( 0.45, 0.10, fw );
