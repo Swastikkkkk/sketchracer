@@ -4,9 +4,9 @@ import { kerbY } from './track.js';
 import { skr, loadTex, GLSL_NOISE, Geo } from './gfx.js';
 export async function buildRoad(track, scene, sky) {
   const [ad, an] = await Promise.all([loadTex('tex/asphalt_d.webp', { srgb: false, repeat: true, aniso: 16 }), loadTex('tex/asphalt_n.webp', { srgb: false, repeat: true, aniso: 8 })]); const n = track.n, group = new THREE.Group(); scene.add(group);
-  const wet = sky.L.wet ? 1 : 0, m = new THREE.MeshStandardMaterial({ roughness: .9, metalness: 0 });
+  const wet = sky.L.wet ? 1 : 0, m = new THREE.MeshStandardMaterial({ roughness: .9, metalness: 0 }); if (wet) m.defines = { SKR_WETA: '' };
   skr(m, { key: 'road', uniforms: { uAD: { value: ad }, uAN: { value: an }, uWet: { value: wet }, uLen: { value: track.length }, uKind: { value: track.def.biome === 'desert' ? 1 : 0 } }, vert: ['attribute vec4 aR; varying vec4 vR; varying vec3 vNW;', '#include <begin_vertex>\n vR = aR; vNW = normal;'],
-    frag: [GLSL_NOISE + 'uniform sampler2D uAD, uAN; uniform float uWet, uLen, uKind; varying vec4 vR; varying vec3 vNW; vec3 rN; float rR;', /* glsl */`{
+    frag: [GLSL_NOISE + 'uniform sampler2D uAD, uAN; uniform float uWet, uLen, uKind; varying vec4 vR; varying vec3 vNW; vec3 rN; float rR; float skrWetA = 0.0;', /* glsl */`{
   float d = vR.x, s = vR.y, hw = vR.z, ln = vR.w; float dist = distance( vW, uCam ), far = smoothstep( 8.0, 70.0, dist ); vec2 p = vW.xz;
   vec3 t1 = texture2D( uAD, p * 0.42 ).rgb, t2 = texture2D( uAD, p * 0.047 ).rgb, t3 = texture2D( uAD, p.yx * 0.0113 ).rgb; vec3 nn = texture2D( uAN, p * 0.42 ).xyz * 2.0 - 1.0;
   float lane = vn( vec2( d * 0.55 + 3.0, s * 0.012 ) ); float grain = mix( t1.b, t1.r, 0.45 );
@@ -26,8 +26,8 @@ export async function buildRoad(track, scene, sky) {
   if ( sL > -0.2 && sL < 1.4 ) { vec2 q = floor( vec2( d / 0.6, sL / 0.6 ) ); float ck = mod( q.x + q.y, 2.0 ); float in_ = step( 0.0, sL ) * step( sL, 1.2 ) * step( abs( d ), hw - 0.35 ); c = mix( c, mix( vec3( 0.03 ), vec3( 0.72 ), ck ), in_ * 0.93 ); line *= 1.0 - in_; }
   float gs = - sL - 6.0; if ( gs > 0.0 && gs < 100.0 ) { float id = floor( gs / 9.0 ), f = gs - id * 9.0; float side = mod( id, 2.0 ) < 0.5 ? 1.0 : -1.0; float cx = d - side * 2.9; float bar = smoothstep( as, -as, abs( f - 0.5 ) - 0.07 ) * step( abs( cx ), 1.45 ); float arm = smoothstep( aw, -aw, abs( abs( cx ) - 1.38 ) - 0.07 ) * step( 0.43, f ) * step( f, 1.6 ); line = max( line, max( bar, arm ) ); }
   c = mix( c, vec3( 0.70, 0.70, 0.67 ), line * wear * 0.92 ); rough = mix( rough, 0.55, line * wear );
-  float pud = uWet * smoothstep( 0.46, 0.72, vn( p * 0.16 ) * 0.65 + 0.35 * vn( p * 0.6 ) + 0.10 * rub + smoothstep( 1.8, 0.2, e ) * 0.2 ); c *= mix( 1.0, 0.55, uWet ); rough = mix( rough, 0.34, uWet * 0.8 ); rough = mix( rough, 0.05, pud ); c *= 1.0 - 0.4 * pud;
-  vec3 gN = normalize( vNW ); rN = normalize( gN + vec3( nn.x, 0.0, - nn.y ) * 0.55 * ( 1.0 - far ) * ( 1.0 - 0.95 * pud ) ); rR = clamp( rough, 0.04, 1.0 ); diffuseColor.rgb = c; }`], rep: [['#include <roughnessmap_fragment>', 'float roughnessFactor = rR;'], ['#include <normal_fragment_maps>', 'normal = normalize( ( viewMatrix * vec4( rN, 0.0 ) ).xyz );']] });
+  float pud = uWet * smoothstep( 0.46, 0.72, vn( p * 0.16 ) * 0.65 + 0.35 * vn( p * 0.6 ) + 0.10 * rub + smoothstep( 1.8, 0.2, e ) * 0.2 ); c *= mix( 1.0, 0.55, uWet ); rough = mix( rough, 0.24, uWet * 0.85 ); rough = mix( rough, 0.05, pud ); c *= 1.0 - 0.4 * pud;
+  vec3 gN = normalize( vNW ); rN = normalize( gN + vec3( nn.x, 0.0, - nn.y ) * 0.55 * ( 1.0 - far ) * ( 1.0 - 0.95 * pud ) ); skrWetA = uWet * clamp( 0.42 + 0.58 * pud, 0.0, 1.0 ); rR = clamp( rough, 0.04, 1.0 ); diffuseColor.rgb = c; }`], rep: [['#include <roughnessmap_fragment>', 'float roughnessFactor = rR;'], ['#include <normal_fragment_maps>', 'normal = normalize( ( viewMatrix * vec4( rN, 0.0 ) ).xyz );']] });
   const SEG = 150, W = 12, o = {};
   for (let c = 0; c < n; c += SEG) { const g = new Geo('a', 'b', 'c', 'd'); const M = Math.min(SEG, n - c); const R = [];
     for (let k = 0; k <= M; k++) { const i = (c + k) % n, hw = track.hw[i], s = (c + k) * track.step; o.i = i; o.q = (i + 1) % n; o.u = 0; const nx0 = track.grade[i], b = track.bank[i]; let nx = -track.tx[i] * nx0 - track.tz[i] * b, nz = -track.tz[i] * nx0 + track.tx[i] * b; const l = 1 / Math.hypot(nx, 1, nz);

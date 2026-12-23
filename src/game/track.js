@@ -173,6 +173,8 @@ export class Track {
     }
     out.type = 2; out.h = this.H ? this.grid(this.H, x, z) : this.corridorY(out); return out;
   }
+  // floodlight positions, alternating sides
+  lamps() { const out = []; let k = 0; for (let s = 18; s < this.length - 10; s += 38, k++) { const sd = k % 2 ? 1 : -1, i = Math.floor(s / this.step) % this.n, lim = (sd > 0 ? this.bL : this.bR)[i], p = this.pos(s, (lim + (s < 200 && sd < 0 ? 1.4 : 2.4)) * sd); out.push({ x: p.x, z: p.z, y: this.H ? this.grid(this.H, p.x, p.z) : p.y, nx: -p.tz * sd, nz: p.tx * sd, s }); } return out; }
   gravel(o) { return o.lim - o.hw > 14 && o.e > 5.2; }
   pos(s, d, out = {}) { const L = this.length; s = ((s % L) + L) % L; const f = s / this.step, i = Math.floor(f) % this.n, q = (i + 1) % this.n, u = f - Math.floor(f); out.i = i; out.q = q; out.u = u; out.d = d; out.tx = lerp(this.tx[i], this.tx[q], u); out.tz = lerp(this.tz[i], this.tz[q], u); out.x = lerp(this.x[i], this.x[q], u) + out.tz * d; out.z = lerp(this.z[i], this.z[q], u) - out.tx * d; out.y = this.corridorY(out); return out; }
 }

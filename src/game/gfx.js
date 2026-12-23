@@ -5,8 +5,10 @@ import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 
 export const U = { // uniforms shared by every material
   uBake: { value: null }, uCtl: { value: null }, uTime: { value: 0 }, uCube: { value: null }, uCubeOn: { value: 0 }, uSun: { value: new THREE.Vector3(0, 1, 0) }, uHazeA: { value: new THREE.Color() }, uHazeB: { value: new THREE.Color() }, uHaze: { value: new THREE.Vector3(0.0003, 0.01, 0) },
+  uHP: { value: Array.from({ length: 4 }, () => new THREE.Vector3(0, -999, 0)) }, uHD: { value: Array.from({ length: 4 }, () => new THREE.Vector3(0, 0, 1)) }, uFlood: { value: new THREE.Color(0, 0, 0) }, uHead: { value: new THREE.Color(0, 0, 0) },
   uShC: { value: new THREE.Vector3() }, uCam: { value: new THREE.Vector3() }, uWind: { value: 1 },
 };
+export const MODE = { night: false, wet: false };
 const C = THREE.ShaderChunk;
 C.common += /* glsl */`
 #ifdef SKR
@@ -39,12 +41,18 @@ C.fog_fragment = `
   #ifdef SKR_CAR
   gl_FragColor.a = 0.0;
   #endif
+  #ifdef SKR_WETA
+  gl_FragColor.a = 1.0 - 0.5 * skrWetA;
+  #endif
 #endif
 `;
 C.fog_vertex = ''; C.fog_pars_vertex = '';
 C.shadowmap_pars_fragment += /* glsl */`
 #ifdef SKR
 uniform sampler2D uBake; uniform vec3 uShC;
+#ifdef NIGHT
+uniform vec3 uHP[ 4 ], uHD[ 4 ], uFlood, uHead;
+#endif
 float skrSun( float near ) { // r: terrain+trees, g: terrain only
   vec2 b = texture2D( uBake, vW.xz / ${'WORLD'}.0 + 0.5 ).rg; vec2 o = abs( vW.xz + 0.0 - uShC.xy ); float r = max( o.x, o.y );
   return mix( near * smoothstep( 0.0, 0.6, b.g + 0.15 ), b.r, smoothstep( uShC.z * 0.8, uShC.z * 0.97, r ) );
@@ -57,6 +65,17 @@ C.lights_fragment_begin = C.lights_fragment_begin.replace(/(directLight\.color \
   ${a}${b};
 #endif
 `);
+// night: baked floodlight pools plus up to four pairs of headlights, all through the full BRDF
+C.lights_fragment_begin = C.lights_fragment_begin.replace('#if defined( RE_IndirectDiffuse )', /* glsl */`
+#if defined( NIGHT ) && defined( RE_Direct ) && defined( USE_SHADOWMAP )
+{
+  float fl = texture2D( uBake, vW.xz / 2560.0 + 0.5 ).b; vec3 lp = vec3( 0.0, 15.0 - ( vW.y - uCam.y ) * 0.3, 0.0 );
+  if ( fl > 0.004 ) { directLight.visible = true; directLight.direction = normalize( ( viewMatrix * vec4( normalize( vec3( 0.32 * sin( vW.x * 0.05 ), 1.0, 0.32 * cos( vW.z * 0.05 ) ) ), 0.0 ) ).xyz ); directLight.color = uFlood * fl; RE_Direct( directLight, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight ); reflectedLight.directDiffuse += uFlood * fl * 0.07 * material.diffuseColor; }
+  for ( int i = 0; i < NIGHT; i ++ ) { vec3 L = uHP[ i ] - vW; float d2 = dot( L, L ); if ( d2 > 12000.0 ) continue; float d = sqrt( d2 ); L /= d; float c = dot( - L, uHD[ i ] ); float cone = smoothstep( 0.80, 0.985, c ); if ( cone <= 0.0 ) continue; directLight.direction = normalize( ( viewMatrix * vec4( L, 0.0 ) ).xyz ); directLight.color = uHead * cone * cone / ( 14.0 + d2 * 0.55 ) * smoothstep( 110.0, 70.0, d ); RE_Direct( directLight, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight ); }
+}
+#endif
+#if defined( RE_IndirectDiffuse )`);
+if (!C.lights_fragment_begin.includes('uFlood')) console.warn('night hook missing');
 if (!C.lights_fragment_begin.includes('skrSun')) console.warn('shadow hook missing');
 C.envmap_physical_pars_fragment = C.envmap_physical_pars_fragment.replace('vec3 getIBLRadiance(', `
 #ifdef SKR_CUBE
@@ -70,7 +89,7 @@ envMapColor.rgb = mix( envMapColor.rgb, textureLod( uCube, vec3( - reflectVec.x,
 
 // register a material with the shared hooks. o: { car, cube, vert:[pars,begin], frag:[pars, map], uniforms, key }
 export function skr(m, o = {}) {
-  m.defines = { ...(m.defines || {}), SKR: '' }; if (o.car) m.defines.SKR_CAR = ''; if (o.cube) m.defines.SKR_CUBE = '';
+  m.defines = { ...(m.defines || {}), SKR: '' }; if (MODE.night) m.defines.NIGHT = o.car ? 2 : 4; if (o.car) m.defines.SKR_CAR = ''; if (o.cube) m.defines.SKR_CUBE = '';
   m.onBeforeCompile = (s) => { Object.assign(s.uniforms, U, o.uniforms || {}); if (o.vert) { s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\n' + o.vert[0]); s.vertexShader = s.vertexShader.replace(o.vert[2] || '#include <begin_vertex>', (o.vert[2] ? '' : '') + o.vert[1]); }
     if (o.nvert) s.vertexShader = s.vertexShader.replace('#include <beginnormal_vertex>', o.nvert);
     if (o.frag) { s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\n' + o.frag[0]); s.fragmentShader = s.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\n' + o.frag[1]); }
