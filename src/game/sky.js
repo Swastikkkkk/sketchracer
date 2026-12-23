@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { U, MODE, TW, loadTex, loadJSON } from './gfx.js';
 // Look presets. sun: irradiance at normal incidence; haze: density per metre
 export const LIGHTS = {
-  day: { label: 'Day', file: 'day', el: 44, sun: [7.4, 6.7, 5.7], haze: 0.00021, k: [.62, 1, 1.75], exp: 0.92, sky: 1, sat: 1.04 },
+  day: { label: 'Day', file: 'day', el: 44, sun: [7.4, 6.7, 5.7], haze: 0.00016, k: [.68, 1, 1.45], exp: 0.92, sky: 1, sat: 1.04 },
   late: { label: 'Late', file: 'late', el: 19, sun: [8.2, 6.0, 3.7], haze: 0.00027, k: [.72, 1, 1.5], exp: 1.12, sky: 1, sat: 1.05 },
   sunset: { label: 'Sunset', file: 'sunset', el: 7.5, sun: [8.6, 4.3, 1.55], haze: 0.00024, k: [.82, 1, 1.35], exp: 1.26, sky: .95, sat: 1.06 },
   overcast: { label: 'Rain', file: 'overcast', el: 52, sun: [0.75, 0.77, 0.8], haze: 0.0009, k: [.94, 1, 1.08], exp: 1.5, sky: 1.0, sat: .95, wet: 1 },
@@ -21,7 +21,7 @@ export async function buildSky(R, scene, id, sunAz, groundAlbedo) {
   const el = L.el * Math.PI / 180, dir = new THREE.Vector3(Math.cos(sunAz) * Math.cos(el), Math.sin(el), Math.sin(sunAz) * Math.cos(el)); U.uSun.value.copy(dir);
   const tint = new THREE.Color(...(L.tint || [1, 1, 1])); const hor = new THREE.Color(...meta.hor).multiply(tint).multiplyScalar(L.sky), sun = new THREE.Color(...L.sun), skyE = new THREE.Color(...meta.skyE).multiply(tint).multiplyScalar(L.night ? L.sky : 1);
   U.uHazeA.value.copy(hor).lerp(skyE.clone().multiplyScalar(.36), .35); U.uHazeB.value.copy(sun).multiplyScalar(id === 'overcast' ? .3 : .22).add(hor); U.uHaze.value.set(L.haze, 0.006, 0); U.uHazeK.value.set(...(L.k || [1, 1, 1]));
-  const g = new THREE.Color(...groundAlbedo).multiply(sun.clone().multiplyScalar(dir.y).add(skyE)).multiplyScalar(1 / Math.PI);
+  const ga = groundAlbedo[0] * .3 + groundAlbedo[1] * .6 + groundAlbedo[2] * .1, g = new THREE.Color(...groundAlbedo.map((v) => v * .35 + ga * .65)).multiply(sun.clone().multiplyScalar(dir.y).add(skyE)).multiplyScalar(1 / Math.PI);
   const un = { uTW: U.uTW, tSky: { value: tex }, rot: { value: sunAz - meta.az }, gain: { value: L.sky }, disc: { value: id === 'overcast' ? 0 : L.night ? 4 : 1 }, tint: { value: tint }, stars: { value: L.night ? 1 : 0 }, sunD: { value: dir }, sunC: { value: sun }, ground: { value: g }, hazeA: { value: U.uHazeA.value } };
   const mat = new THREE.ShaderMaterial({ vertexShader: VS, fragmentShader: FS, uniforms: un, side: THREE.BackSide, depthWrite: false, toneMapped: false }); const mesh = new THREE.Mesh(new THREE.SphereGeometry(1, 48, 32), mat); mesh.frustumCulled = false; mesh.renderOrder = 6; scene.add(mesh);
   const es = new THREE.Scene(), m2 = mat.clone(); m2.uniforms = { ...un, disc: { value: 0 } }; m2.vertexShader = `varying vec3 vD; void main(){ vD = position; gl_Position = projectionMatrix * modelViewMatrix * vec4( position, 1.0 ); }`; es.add(new THREE.Mesh(new THREE.SphereGeometry(10, 48, 32), m2)); let rt; const relight = (R) => { rt?.dispose(); const pm = new THREE.PMREMGenerator(R); rt = pm.fromScene(es, 0, .1, 100); scene.environment = rt.texture; pm.dispose(); }; relight(R);
