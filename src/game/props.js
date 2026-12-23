@@ -70,9 +70,9 @@ function softBox(w, h, d, r) { const H = [w / 2, h / 2, d / 2], p = [], n = [], 
   for (let a = 0; a < 3; a++) { const b = (a + 1) % 3, c = (a + 2) % 3, at = (ax, sa, sb, sc) => { const s = []; s[a] = sa; s[b] = sb; s[c] = sc; return id(ax, ...s); }; for (const s of [-1, 1]) { quad(at(a, s, -1, -1), at(a, s, 1, -1), at(a, s, -1, 1), at(a, s, 1, 1)); for (const t of [-1, 1]) quad(at(a, s, t, -1), at(a, s, t, 1), at(b, s, t, -1), at(b, s, t, 1)); } }
   for (let c = 0; c < 8; c++) tri(c, 8 + c, 16 + c); const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(n, 3)); g.setIndex(I); return g; }
 function pitLane(track, add, P, std) {
-  const lim = track.bR[20], pv = new Geo(); let yt = -1e9; for (let s = 8; s <= 164; s += 6) yt = Math.max(yt, P(s, -(lim + 13)).y);
+  const lim = track.bR[20], pv = new Geo();
   // pit lane
-  let pr; for (let s = -170; s <= 290; s += 5) { const w = Math.min(1, Math.min(s + 170, 290 - s) / 60); const a = P(s, -(track.bR[Math.floor(((s + track.length) % track.length) / track.step)] + .7)), b = P(s, -(lim + .7 + 12.4 * w)); const A = pv.v(a.x, a.y + .07, a.z, 0, 1, 0, 0, s), B = pv.v(b.x, Math.max(b.y, s > 0 && s < 170 ? yt - .1 : -1e9) + .09, b.z, 0, 1, 0, 1, s); if (pr) pv.q(pr[0], A, B, pr[1]); pr = [A, B]; } const pm = std(0x3a3b3c, .85, 0, { side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2 }); add(pv.build(), pm, false).renderOrder = 3;
+  let pr; for (let s = -170; s <= 290; s += 5) { const w = Math.min(1, Math.min(s + 170, 290 - s) / 60); const a = P(s, -(track.bR[Math.floor(((s + track.length) % track.length) / track.step)] + .7)), b = P(s, -(lim + .7 + 12.4 * w)); const A = pv.v(a.x, a.y + .07, a.z, 0, 1, 0, 0, s), B = pv.v(b.x, b.y + .09, b.z, 0, 1, 0, 1, s); if (pr) pv.q(pr[0], pr[1], B, A); pr = [A, B]; } const pm = std(0x3a3b3c, .85, 0, { side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2 }); add(pv.build(), pm, false).renderOrder = 3;
 }
 // covered grandstand: precast steps, seat rows, stair aisles, raking steel frames, clad back with stair towers
 function stand(track, P, bake, sign, s, side, len, crowd, R) {

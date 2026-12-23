@@ -5,9 +5,9 @@ import { fbm, ridged, vnoise, smooth, clamp, lerp } from './noise.js';
 import { U, drop, skr, loadArray, loadTex, loadImg, loadJSON, GLSL_NOISE, Geo } from './gfx.js';
 
 export const BIOMES = {
-  alpine: { layers: ['grass', 'forest', 'rock', 'gravel'], albedo: [.085, .115, .045], rock: [.70, .82], apron: [.035, .10, .05], mean: [[.085, .125, .032], [.115, .092, .045], [.20, .195, .18], [.30, .275, .23]], trees: [['fir_a', 1.15, 3], ['fir_b', 1.1, 2], ['pine_a', 1.05, 1], ['pine_c', 1, 1]], under: ['small'], grass: [.9, 1.12, .72], card: [0, 1, 2], far: [.055, .085, .04], blade: 1 },
-  coast: { layers: ['drygrass', 'soil', 'cliff', 'gravel'], albedo: [.17, .15, .08], rock: [.72, .85], apron: [.17, .17, .165], mean: [[.27, .215, .105], [.24, .19, .125], [.36, .30, .22], [.30, .275, .23]], trees: [['jac', .52, 2], ['pine_a', .8, 2], ['pine_c', .75, 1], ['small', 1.5, 2]], under: ['island'], grass: [1.25, 1.2, .72], card: [1, 3, 3], far: [.10, .10, .06], blade: .9 },
-  desert: { layers: ['sand', 'dirt', 'redrock', 'gravel'], albedo: [.36, .20, .115], rock: [.76, .90], apron: [.27, .20, .15], mean: [[.44, .235, .125], [.36, .21, .13], [.40, .165, .082], [.30, .275, .23]], trees: [['island', 1.1, 3], ['quiver', 1.7, 1]], under: ['island'], grass: [2.3, 1.7, .9], card: [3, 3, 3], far: [.34, .17, .09], blade: .28 },
+  alpine: { layers: ['grass', 'forest', 'rock', 'gravel'], albedo: [.085, .115, .045], rock: [.70, .82], apron: [.035, .10, .05], grav: [.27, .25, .21], mean: [[.085, .125, .032], [.115, .092, .045], [.20, .195, .18], [.30, .275, .23]], trees: [['fir_a', 1.15, 3], ['fir_b', 1.1, 2], ['pine_a', 1.05, 1], ['pine_c', 1, 1]], under: ['small'], grass: [.9, 1.12, .72], card: [0, 1, 2], far: [.055, .085, .04], blade: 1 },
+  coast: { layers: ['drygrass', 'soil', 'cliff', 'gravel'], albedo: [.17, .15, .08], rock: [.72, .85], apron: [.17, .17, .165], grav: [.36, .295, .205], mean: [[.27, .215, .105], [.24, .19, .125], [.36, .30, .22], [.30, .275, .23]], trees: [['jac', .52, 2], ['pine_a', .8, 2], ['pine_c', .75, 1], ['small', 1.5, 2]], under: ['island'], grass: [1.25, 1.2, .72], card: [1, 3, 3], far: [.10, .10, .06], blade: .9 },
+  desert: { layers: ['sand', 'dirt', 'redrock', 'gravel'], albedo: [.36, .20, .115], rock: [.76, .90], apron: [.27, .20, .15], grav: [.45, .30, .20], mean: [[.44, .235, .125], [.36, .21, .13], [.40, .165, .082], [.30, .275, .23]], trees: [['island', 1.1, 3], ['quiver', 1.7, 1]], under: ['island'], grass: [2.3, 1.7, .9], card: [3, 3, 3], far: [.34, .17, .09], blade: .28 },
 };
 const CELL = WORLD / GRID, HALF = WORLD / 2;
 
@@ -27,7 +27,7 @@ const STRATA = { alpine: [[9, [.20, .19, .175]], [4, [.15, .145, .135]], [12, [.
 function strataTex(b, seed) { const N = 1024, d = new Uint8Array(N * 4), L = STRATA[b]; let i = 0, k = Math.floor(vnoise(seed, 1, 3) * 4 + 4), prev = L[0][1]; while (i < N) { const [t, c] = L[k++ % L.length], n = Math.max(2, Math.round(t * (.6 + .8 * (vnoise(k * 1.7, 2, 4) * .5 + .5)) * 2)), j = 1 + .2 * vnoise(k * 2.3, 5, 6); for (let a = 0; a < n && i < N; a++, i++) { const e = Math.min(1, a / 1.5 + .35), m = 1 + .16 * vnoise(i * .9, 7, 8); for (let q = 0; q < 3; q++) d[i * 4 + q] = 255 * Math.sqrt(clamp(lerp(prev[q], c[q] * j, e) * m, 0, 1)); d[i * 4 + 3] = 255; } prev = c.map((v) => v * j); }
   const t = new THREE.DataTexture(d, 1, N); t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.needsUpdate = true; return t; } // half a metre per texel
 const FRAG_PARS = GLSL_NOISE + /* glsl */`
-uniform highp sampler2DArray uGD, uGN; uniform sampler2D uCtl, uMac, uStr; uniform vec3 uMean[4], uApron; uniform vec2 uRock; uniform float uWet;
+uniform highp sampler2DArray uGD, uGN; uniform sampler2D uCtl, uMac, uStr; uniform vec3 uMean[4], uApron, uGrav; uniform vec2 uRock; uniform float uWet;
 varying vec3 vNW; vec3 skrN; float skrR;
 #ifdef VERGE
 varying vec3 vE;
@@ -55,9 +55,9 @@ const FRAG_MAP = /* glsl */`
   if ( wf > 0.01 ) { vec3 c = texture( uGD, vec3( p * 0.36 + 0.7, 1.0 ) ).rgb; wf = smoothstep( 0.25, 0.75, wf + ( dot( c, vec3( 0.333 ) ) - ha ) * 0.8 ); rt = mix( rt, c / uMean[ 1 ], wf ); col = mix( col, uMean[ 1 ] * ( 0.55 + 0.4 * n1 ), wf * 0.8 ); if ( far < 0.99 ) nn = mix( nn, tapN( p + 2.0, 1.0 ), wf ); }
   float gs = max( grav, soil ); if ( gs > 0.02 ) { vec3 c = texture( uGD, vec3( p * 0.36, 3.0 ) ).rgb; float sw = smoothstep( 0.22, 0.70, soil + ( dot( c, vec3( 0.333 ) ) - ha ) * 0.9 ) * ( 1.0 - 0.0 * grav ); gs = max( grav, sw ); rt = mix( rt, c / uMean[ 3 ], gs );
     #ifdef VERGE
-    col = mix( col, uMean[ 3 ] * vec3( 0.66, 0.62, 0.52 ), sw * smoothstep( L + 1.5, L, e ) * 0.75 );
+    col = mix( col, uGrav * vec3( 0.68, 0.66, 0.60 ), sw * smoothstep( L + 1.5, L, e ) * 0.75 );
     #endif
-    col = mix( col, uMean[ 3 ] * ( 0.86 + 0.28 * n1 ), grav ); if ( far < 0.99 ) nn = mix( nn, tapN( p, 3.0 ), gs ); }
+    col = mix( col, uGrav * ( 0.86 + 0.28 * n1 ), grav ); if ( far < 0.99 ) nn = mix( nn, tapN( p, 3.0 ), gs ); }
   col *= mix( vec3( 1.0 ), clamp( rt, 0.0, 2.6 ), fade );
   #ifdef VERGE
     if ( rake > 0.01 ) col *= 1.0 + 0.24 * rake * sin( e * 21.0 + 1.5 * n1 ) * ( 0.4 + 0.6 * n2 );
@@ -81,7 +81,7 @@ const FRAG_MAP = /* glsl */`
 }`;
 function groundMat(b, tex, verge, wet, rock) {
   const T = BIOMES[b]; const m = new THREE.MeshStandardMaterial({ roughness: 1, metalness: 0 }); m.defines = { ...(verge ? { VERGE: '' } : {}), ...(rock ? { ROCKS: '' } : {}), ...(b === 'desert' ? { DRY: '' } : {}) };
-  return skr(m, { key: 'ground' + (verge ? 'V' : '') + (rock ? 'R' : '') + (b === 'desert' ? 'D' : ''), uniforms: { uGD: { value: tex[0] }, uGN: { value: tex[1] }, uStr: { value: tex[2] }, uMean: { value: T.mean.map((c) => new THREE.Vector3(...c)) }, uApron: { value: new THREE.Vector3(...T.apron) }, uRock: { value: new THREE.Vector2(...T.rock) }, uWet: { value: wet } },
+  return skr(m, { key: 'ground' + (verge ? 'V' : '') + (rock ? 'R' : '') + (b === 'desert' ? 'D' : ''), uniforms: { uGD: { value: tex[0] }, uGN: { value: tex[1] }, uStr: { value: tex[2] }, uMean: { value: T.mean.map((c) => new THREE.Vector3(...c)) }, uGrav: { value: new THREE.Vector3(...T.grav) }, uApron: { value: new THREE.Vector3(...T.apron) }, uRock: { value: new THREE.Vector2(...T.rock) }, uWet: { value: wet } },
     vert: ['varying vec3 vNW;' + (verge ? 'attribute vec3 aE; varying vec3 vE;' : ''), '#include <begin_vertex>\n vNW = normal;' + (verge ? 'vE = aE;' : '')], frag: [FRAG_PARS, FRAG_MAP], rep: [['#include <roughnessmap_fragment>', 'float roughnessFactor = skrR;'], ['#include <normal_fragment_maps>', 'normal = normalize( ( viewMatrix * vec4( skrN, 0.0 ) ).xyz );']] });
 }
 
@@ -139,6 +139,9 @@ export function bakeMaps(track, sky, trees, q) {
 }
 export function buildWater(track, scene, sky, cube) {
   const d = track.def; if (!d.lake && !d.sea) return null; const g = d.lake ? new THREE.PlaneGeometry(d.lake.r * 3.4, d.lake.r * 3.4) : new THREE.PlaneGeometry(16000, 8000); g.rotateX(-Math.PI / 2); const m = new THREE.MeshPhysicalMaterial({ color: d.sea ? 0x04161c : 0x06140f, roughness: .06, metalness: 0, transparent: !d.sea, opacity: .93, ior: 1.33 }); const cu = { value: cube };
-  skr(m, { key: 'water' + (cube ? 'c' : ''), uniforms: { uWC: cu }, frag: [GLSL_NOISE + `uniform float uTime; uniform samplerCube uWC; vec3 wN; float wR; float wv( vec2 p, float t ) { return vn( p + t * vec2( 0.9, 0.35 ) ) + 0.5 * vn( p * 2.3 - t * vec2( 0.5, 0.9 ) ) + 0.25 * vn( p * 5.1 + t ); }`, `{ float D = distance( vW, uCam ); vec2 p = vW.xz * ${d.sea ? '0.16' : '0.42'}; float e = 0.12, t = uTime * ${d.sea ? '0.7' : '0.5'}; float a = wv( p, t ), b = wv( p + vec2( e, 0.0 ), t ), c = wv( p + vec2( 0.0, e ), t ); float amp = ${d.sea ? '0.11' : '0.045'} / ( 1.0 + D * 0.0016 ); vec2 fw = fwidth( p ); float al = clamp( max( fw.x, fw.y ) * 1.3, 0.0, 8.0 ); amp /= 1.0 + al * al * 2.0; wR = mix( 0.06, 0.26, al / ( al + 0.7 ) ); wN = normalize( vec3( ( a - b ) / e * amp, 1.0, ( a - c ) / e * amp ) ); }`], rep: [['#include <roughnessmap_fragment>', 'float roughnessFactor = wR;'], ['#include <normal_fragment_maps>', 'normal = normalize( ( viewMatrix * vec4( wN, 0.0 ) ).xyz );']] });
+  skr(m, { key: 'water' + (cube ? 'c' : ''), uniforms: { uWC: cu }, frag: [GLSL_NOISE + `uniform float uTime; uniform sampler2D uCtl; uniform samplerCube uWC; vec3 wN; float wR; float wv( vec2 p, float t ) { return vn( p + t * vec2( 0.9, 0.35 ) ) + 0.5 * vn( p * 2.3 - t * vec2( 0.5, 0.9 ) ) + 0.25 * vn( p * 5.1 + t ); }`, `{ float D = distance( vW, uCam ); vec2 p = vW.xz * ${d.sea ? '0.16' : '0.42'}; float e = 0.12, t = uTime * ${d.sea ? '0.7' : '0.5'}; float a = wv( p, t ), b = wv( p + vec2( e, 0.0 ), t ), c = wv( p + vec2( 0.0, e ), t ); float amp = ${d.sea ? '0.11' : '0.045'} / ( 1.0 + D * 0.0016 ); vec2 fw = fwidth( p ); float al = clamp( max( fw.x, fw.y ) * 1.3, 0.0, 8.0 ); amp /= 1.0 + al * al * 2.0; wR = mix( 0.06, 0.26, al / ( al + 0.7 ) ); wN = normalize( vec3( ( a - b ) / e * amp, 1.0, ( a - c ) / e * amp ) );
+    // depth from the control map: pale shallows, foam where the swell runs out
+    vec2 q = abs( vW.xz ); float dep = max( q.x, q.y ) < 1270.0 ? ( 1.0 - texture2D( uCtl, vW.xz / 2560.0 + 0.5 ).a ) * 12.75 : 12.0; diffuseColor.rgb = mix( ${d.sea ? 'vec3( 0.035, 0.105, 0.10 )' : 'vec3( 0.045, 0.060, 0.035 )'}, diffuse, smoothstep( 0.2, 7.0, dep ) );
+    ${d.sea ? 'if ( dep < 5.0 ) { float n = vn( vW.xz * 0.22 + t * 0.12 ), m = vn( vW.xz * 1.7 - t * 0.4 ) * 0.6 + vn( vW.xz * 4.1 + t * 0.3 ) * 0.4; float run = 0.5 + 0.5 * sin( uTime * 0.55 + n * 6.0 - dep * 2.6 ); float fo = smoothstep( 1.5, 0.1, dep + ( n - 0.5 ) * 1.2 ) * smoothstep( 0.30, 0.62, m ) + smoothstep( 0.90, 1.0, run ) * smoothstep( 4.0, 0.8, dep ) * smoothstep( 0.42, 0.6, m ); fo = clamp( fo, 0.0, 0.9 ); diffuseColor.rgb = mix( diffuseColor.rgb, vec3( 0.72, 0.76, 0.77 ), fo ); wR = mix( wR, 0.8, fo ); }' : ''} }`], rep: [['#include <roughnessmap_fragment>', 'float roughnessFactor = wR;'], ['#include <normal_fragment_maps>', 'normal = normalize( ( viewMatrix * vec4( wN, 0.0 ) ).xyz );']] });
   const me = new THREE.Mesh(g, m); me.position.set(d.lake ? d.lake.x * (d.scale || .84) * 0 + d.lake.x : 0, track.waterY, d.lake ? d.lake.z : d.sea.d + 3900); me.receiveShadow = true; scene.add(me); return me;
 }
