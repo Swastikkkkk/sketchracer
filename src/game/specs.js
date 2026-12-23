@@ -53,17 +53,17 @@ const S = {
     tyre: { mu: [1.235, 1.28], kp: .105, ap: [.125, .116], C: 1.36, ls: .10, relax: .38, opt: 82 },
     brakes: { max: 1.5, bias: .62, fade: .09 },
     susp: { hz: [1.75, 1.8], bump: .42, reb: .68, arb: [24000, 13500], stop: .07, rc: [.06, .11], anti: [.2, .25] },
-    aero: { cda: .93, cla: .35, front: .45 }, lock: .60,
+    aero: { cda: .93, cla: .35, front: .45 }, lock: .70,
   },
   brute: {
     mass: 1700, cg: .54, yawK: 1.02,
     eng: { cyl: 8, litres: 7.2, idle: 750, red: 6000, launch: 2000, inertia: .38, tq: [[0, 430], [1000, 540], [2000, 620], [3200, 655], [4200, 640], [5000, 602], [5600, 520], [6000, 440], [6600, 200]] },
     gears: [2.52, 1.88, 1.46, 1.0], final: 3.35, rev: 2.6, shift: .32, eff: .82, // four on the floor
     rwd: 1, diffF: [0, 0], diffR: [120, .38], centre: 0, live: 1, // solid axle: prop-shaft torque loads one side
-    tyre: { mu: [.985, 1.01], kp: .12, ap: [.165, .145], C: 1.28, ls: .11, relax: .55, opt: 75 }, // tall bias-ply style
+    tyre: { mu: [1.05, 1.08], kp: .12, ap: [.165, .145], C: 1.28, ls: .11, relax: .55, opt: 75 }, // tall bias-ply style
     brakes: { max: 1.05, bias: .64, fade: .22 },
     susp: { hz: [1.35, 1.4], bump: .30, reb: .48, arb: [18000, 0], stop: .085, rc: [.05, .20], anti: [.05, .3] },
-    aero: { cda: 1.02, cla: -.12, front: .7 }, lock: .62,
+    aero: { cda: 1.02, cla: -.12, front: .7 }, lock: .72,
   },
 };
 // one-number summaries used for AI speed profiles: grip = sustained lateral g / 1.12, power relative to
