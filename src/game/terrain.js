@@ -9,6 +9,13 @@ export const BIOMES = {
   coast: { layers: ['drygrass', 'soil', 'cliff', 'gravel'], albedo: [.17, .15, .08], rock: [.72, .85], apron: [.17, .17, .165], grav: [.36, .295, .205], mean: [[.27, .215, .105], [.24, .19, .125], [.36, .30, .22], [.30, .275, .23]], trees: [['jac', .52, 2], ['pine_a', .8, 2], ['pine_c', .75, 1], ['small', 1.5, 2]], under: ['island'], grass: [1.25, 1.2, .72], card: [1, 3, 3], far: [.10, .10, .06], blade: .9 },
   desert: { layers: ['sand', 'dirt', 'redrock', 'gravel'], albedo: [.36, .20, .115], rock: [.76, .90], apron: [.27, .20, .15], grav: [.45, .30, .20], mean: [[.44, .235, .125], [.36, .21, .13], [.40, .165, .082], [.30, .275, .23]], trees: [['island', 1.1, 3], ['quiver', 1.7, 1]], under: ['island'], grass: [2.3, 1.7, .9], card: [3, 3, 3], far: [.34, .17, .09], blade: .28 },
 };
+// other faces of the alpine country: same relief and rock, different season or latitude. floor: what lies under the trees
+Object.assign(BIOMES, {
+  autumn: { ...BIOMES.alpine, albedo: [.15, .10, .04], floor: [.17, .075, .025], apron: [.10, .10, .095], far: [.13, .08, .03], grass: [1.1, 1.0, .6] },
+  snow: { ...BIOMES.alpine, layers: ['sand', 'forest', 'rock', 'gravel'], mean: [[.44, .235, .125], ...BIOMES.alpine.mean.slice(1)], albedo: [.62, .66, .72], floor: [.60, .63, .68], apron: [.34, .36, .39], grav: [.60, .62, .66], far: [.6, .64, .7] },
+  moor: { ...BIOMES.alpine, albedo: [.11, .09, .045], floor: [.085, .055, .05], apron: [.10, .10, .095], grav: [.24, .23, .21], far: [.10, .08, .04] },
+});
+export const lookOf = (d) => d.look || d.biome;
 const CELL = WORLD / GRID, HALF = WORLD / 2;
 
 // ---- baked landscape (tools/bake_land.*): eroded heights, painted ground colour, distant ranges
@@ -24,10 +31,10 @@ export async function loadLand(track) {
 }
 // rock strata by altitude: [thickness, colour] from the bottom up, repeated with jitter
 const STRATA = { alpine: [[9, [.20, .19, .175]], [4, [.15, .145, .135]], [12, [.225, .215, .195]], [3, [.12, .118, .11]], [7, [.21, .20, .18]]], coast: [[6, [.38, .325, .24]], [2, [.25, .20, .14]], [8, [.42, .365, .28]], [3, [.31, .25, .175]], [5, [.40, .34, .25]]], desert: [[7, [.40, .155, .075]], [2, [.27, .10, .055]], [9, [.46, .20, .10]], [2.5, [.56, .33, .20]], [5, [.36, .135, .07]], [1.5, [.22, .085, .05]], [8, [.44, .18, .088]], [3, [.52, .27, .15]]] };
-function strataTex(b, seed) { const N = 1024, d = new Uint8Array(N * 4), L = STRATA[b]; let i = 0, k = Math.floor(vnoise(seed, 1, 3) * 4 + 4), prev = L[0][1]; while (i < N) { const [t, c] = L[k++ % L.length], n = Math.max(2, Math.round(t * (.6 + .8 * (vnoise(k * 1.7, 2, 4) * .5 + .5)) * 2)), j = 1 + .2 * vnoise(k * 2.3, 5, 6); for (let a = 0; a < n && i < N; a++, i++) { const e = Math.min(1, a / 1.5 + .35), m = 1 + .16 * vnoise(i * .9, 7, 8); for (let q = 0; q < 3; q++) d[i * 4 + q] = 255 * Math.sqrt(clamp(lerp(prev[q], c[q] * j, e) * m, 0, 1)); d[i * 4 + 3] = 255; } prev = c.map((v) => v * j); }
+function strataTex(b, seed) { const N = 1024, d = new Uint8Array(N * 4), L = STRATA[b] || STRATA.alpine; let i = 0, k = Math.floor(vnoise(seed, 1, 3) * 4 + 4), prev = L[0][1]; while (i < N) { const [t, c] = L[k++ % L.length], n = Math.max(2, Math.round(t * (.6 + .8 * (vnoise(k * 1.7, 2, 4) * .5 + .5)) * 2)), j = 1 + .2 * vnoise(k * 2.3, 5, 6); for (let a = 0; a < n && i < N; a++, i++) { const e = Math.min(1, a / 1.5 + .35), m = 1 + .16 * vnoise(i * .9, 7, 8); for (let q = 0; q < 3; q++) d[i * 4 + q] = 255 * Math.sqrt(clamp(lerp(prev[q], c[q] * j, e) * m, 0, 1)); d[i * 4 + 3] = 255; } prev = c.map((v) => v * j); }
   const t = new THREE.DataTexture(d, 1, N); t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.needsUpdate = true; return t; } // half a metre per texel
 const FRAG_PARS = GLSL_NOISE + /* glsl */`
-uniform highp sampler2DArray uGD, uGN; uniform sampler2D uCtl, uMac, uStr; uniform vec3 uMean[4], uApron, uGrav; uniform vec2 uRock; uniform float uWet;
+uniform highp sampler2DArray uGD, uGN; uniform sampler2D uCtl, uMac, uStr; uniform vec3 uFloor, uMean[4], uApron, uGrav; uniform vec2 uRock; uniform float uWet;
 varying vec3 vNW; vec3 skrN; float skrR;
 #ifdef VERGE
 varying vec3 vE;
@@ -52,7 +59,7 @@ const FRAG_MAP = /* glsl */`
     soil = max( soil, smoothstep( 0.75, 0.35, abs( e - L ) + ( n2 - 0.5 ) * 0.4 ) * 0.8 );
   #endif
   vec3 a = texture( uGD, vec3( p * 0.36, 0.0 ) ).rgb, b = texture( uGD, vec3( p.yx * 0.053 + 0.37, 0.0 ) ).rgb; vec3 rt = mix( a, b, 0.32 + 0.45 * far ) / uMean[ 0 ]; vec3 nn = far < 0.99 ? tapN( p, 0.0 ) : vec3( 0.0, 0.0, 1.0 ); float ha = dot( a, vec3( 0.333 ) );
-  if ( wf > 0.01 ) { vec3 c = texture( uGD, vec3( p * 0.36 + 0.7, 1.0 ) ).rgb; wf = smoothstep( 0.25, 0.75, wf + ( dot( c, vec3( 0.333 ) ) - ha ) * 0.8 ); rt = mix( rt, c / uMean[ 1 ], wf ); col = mix( col, uMean[ 1 ] * ( 0.55 + 0.4 * n1 ), wf * 0.8 ); if ( far < 0.99 ) nn = mix( nn, tapN( p + 2.0, 1.0 ), wf ); }
+  if ( wf > 0.01 ) { vec3 c = texture( uGD, vec3( p * 0.36 + 0.7, 1.0 ) ).rgb; wf = smoothstep( 0.25, 0.75, wf + ( dot( c, vec3( 0.333 ) ) - ha ) * 0.8 ); rt = mix( rt, c / uMean[ 1 ], wf ); col = mix( col, uFloor * ( 0.55 + 0.4 * n1 ), wf * 0.8 ); if ( far < 0.99 ) nn = mix( nn, tapN( p + 2.0, 1.0 ), wf ); }
   float gs = max( grav, soil ); if ( gs > 0.02 ) { vec3 c = texture( uGD, vec3( p * 0.36, 3.0 ) ).rgb; float sw = smoothstep( 0.22, 0.70, soil + ( dot( c, vec3( 0.333 ) ) - ha ) * 0.9 ) * ( 1.0 - 0.0 * grav ); gs = max( grav, sw ); rt = mix( rt, c / uMean[ 3 ], gs );
     #ifdef VERGE
     col = mix( col, uGrav * vec3( 0.68, 0.66, 0.60 ), sw * smoothstep( L + 1.5, L, e ) * 0.75 );
@@ -81,13 +88,13 @@ const FRAG_MAP = /* glsl */`
 }`;
 function groundMat(b, tex, verge, wet, rock) {
   const T = BIOMES[b]; const m = new THREE.MeshStandardMaterial({ roughness: 1, metalness: 0 }); m.defines = { ...(verge ? { VERGE: '' } : {}), ...(rock ? { ROCKS: '' } : {}), ...(b === 'desert' ? { DRY: '' } : {}) };
-  return skr(m, { key: 'ground' + (verge ? 'V' : '') + (rock ? 'R' : '') + (b === 'desert' ? 'D' : ''), uniforms: { uGD: { value: tex[0] }, uGN: { value: tex[1] }, uStr: { value: tex[2] }, uMean: { value: T.mean.map((c) => new THREE.Vector3(...c)) }, uGrav: { value: new THREE.Vector3(...T.grav) }, uApron: { value: new THREE.Vector3(...T.apron) }, uRock: { value: new THREE.Vector2(...T.rock) }, uWet: { value: wet } },
+  return skr(m, { key: 'ground' + (verge ? 'V' : '') + (rock ? 'R' : '') + (b === 'desert' ? 'D' : ''), uniforms: { uGD: { value: tex[0] }, uGN: { value: tex[1] }, uStr: { value: tex[2] }, uFloor: { value: new THREE.Vector3(...(T.floor || T.mean[1])) }, uMean: { value: T.mean.map((c) => new THREE.Vector3(...c)) }, uGrav: { value: new THREE.Vector3(...T.grav) }, uApron: { value: new THREE.Vector3(...T.apron) }, uRock: { value: new THREE.Vector2(...T.rock) }, uWet: { value: wet } },
     vert: ['varying vec3 vNW;' + (verge ? 'attribute vec3 aE; varying vec3 vE;' : ''), '#include <begin_vertex>\n vNW = normal;' + (verge ? 'vE = aE;' : '')], frag: [FRAG_PARS, FRAG_MAP], rep: [['#include <roughnessmap_fragment>', 'float roughnessFactor = skrR;'], ['#include <normal_fragment_maps>', 'normal = normalize( ( viewMatrix * vec4( skrN, 0.0 ) ).xyz );']] });
 }
 
 export async function buildTerrain(track, scene, sky, q) {
-  const def = track.def, B = BIOMES[def.biome], H = track.H, D = track.D, N = GRID + 1; const [gd, gn] = await Promise.all([loadArray(B.layers.map((l) => `tex/${l}_d.webp`), q.tex, true), loadArray(B.layers.map((l) => `tex/${l}_n.webp`), q.tex, false)]);
-  const st = strataTex(def.biome, def.seed), wet = sky.L.wet || 0, mat = groundMat(def.biome, [gd, gn, st], false, wet), vmat = groundMat(def.biome, [gd, gn, st], true, wet); const group = new THREE.Group(); scene.add(group);
+  const def = track.def, B = BIOMES[lookOf(def)], H = track.H, D = track.D, N = GRID + 1; const [gd, gn] = await Promise.all([loadArray(B.layers.map((l) => `tex/${l}_d.webp`), q.tex, true), loadArray(B.layers.map((l) => `tex/${l}_n.webp`), q.tex, false)]);
+  const st = strataTex(def.biome, def.seed), wet = sky.L.wet || 0, mat = groundMat(lookOf(def), [gd, gn, st], false, wet), vmat = groundMat(lookOf(def), [gd, gn, st], true, wet); const group = new THREE.Group(); scene.add(group);
   const nrm = (a, b) => { const l = H[b * N + Math.max(0, a - 1)], r = H[b * N + Math.min(GRID, a + 1)], u = H[Math.max(0, b - 1) * N + a], d = H[Math.min(GRID, b + 1) * N + a]; const x = (l - r) / (2 * CELL), z = (u - d) / (2 * CELL), k = 1 / Math.hypot(x, 1, z); return [x * k, k, z * k]; };
   // sink the grid under the verge ribbons
   const Y = (a, b) => { const e = D[b * N + a]; return H[b * N + a] - (e < 400 ? 1.1 * smooth(21, 15.5, e - vergeExtra(track, a, b)) : 0); };
@@ -98,7 +105,7 @@ export async function buildTerrain(track, scene, sky, q) {
     for (let b = 0; b < W - 1; b++) for (let a = 0; a < W - 1; a++) { const i = o + b * W + a; g.i.push(i, i + W, i + 1, i + 1, i + W, i + W + 1); } }
     const me = new THREE.Mesh(g.build(), mat); me.receiveShadow = true; me.renderOrder = 4; group.add(me);
   }
-  buildVerge(track, group, vmat); buildFar(track, group, st, sky); return { group, mat, vmat, rockMat: groundMat(def.biome, [gd, gn, st], false, wet, true), B, dispose() { for (const t of [gd, gn, st, U.uMac.value, track.land.fc, track.land.fs]) drop(t); U.uMac.value = null; track.land = null; } };
+  buildVerge(track, group, vmat); buildFar(track, group, st, sky); return { group, mat, vmat, rockMat: groundMat(lookOf(def), [gd, gn, st], false, wet, true), B, dispose() { for (const t of [gd, gn, st, U.uMac.value, track.land.fc, track.land.fs]) drop(t); U.uMac.value = null; track.land = null; } };
 }
 const tmpO = {};
 function vergeExtra(track, a, b) { const x = a * CELL - HALF, z = b * CELL - HALF, i = track.find(x, z, 80); if (i < 0) return 0; track.locate(x, z, i, tmpO); return track.at(tmpO.d > 0 ? track.bL : track.bR, tmpO) - track.at(track.hw, tmpO); }

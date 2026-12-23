@@ -60,11 +60,11 @@ export class Track {
     this.hw.set(blurLoop(Array.from({ length: n }, (_, i) => (i * this.step < 330 || i * this.step > p.L - 230 ? 7.4 : 6.1)), 25, 2));
     this.buildHash(); this.buildBarriers(); this.buildLine(); this.buildCorners();
   }
-  get waterY() { const d = this.def; return d.lake ? this._wy ?? (this._wy = this.base(d.lake.x, d.lake.z) - 7) : d.sea ? -14 : -999; }
+  get waterY() { const d = this.def; return d.lake ? this._wy ?? (this._wy = this.base(d.lake.x, d.lake.z) - (d.lake.drop ?? 7)) : d.sea ? -14 : -999; }
   base(x, z) {
     const d = this.def, s = d.hillScale; let h = fbm(x / s + 3.1, z / s - 1.7, 5, d.seed) * d.hill;
     const r = Math.hypot(x, z * 1.08);
-    if (d.biome === 'alpine') h += smooth(760, 1500, r) * (70 + 190 * ridged(x / 760, z / 760, 5, d.seed + 5));
+    if (d.biome === 'alpine') h += smooth(760, 1500, r) * (70 + 190 * ridged(x / 760, z / 760, 5, d.seed + 5)) * (d.rise ?? 1);
     if (d.biome === 'desert') { const m = smooth(-0.05, 0.12, fbm(x / 300, z / 300, 4, d.seed + 9) + smooth(700, 1100, r) * 0.45 - 0.16); h += m * (48 + 14 * vnoise(x / 90, z / 90, 4)) + 7 * smooth(.2, .8, vnoise(x / 120, z / 120, 8)); }
     if (d.biome === 'coast') h += smooth(-250, -1000, z) * (40 + 130 * ridged(x / 700, z / 700, 5, d.seed + 5)) + smooth(700, 1300, Math.abs(x)) * smooth(300, 100, z) * 60;
     return h;

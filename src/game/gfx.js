@@ -5,7 +5,7 @@ import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 
 export const U = { // uniforms shared by every material
   uBake: { value: null }, uBO: { value: new THREE.Vector3(0, 0, 2560) }, // uBO: centre and size of the baked map in the city
-  uCtl: { value: null }, uMac: { value: null }, // uMac: painted ground colour, rgb linear albedo, a = bare soil, uv = xz / 2560 + .5
+  uSnow: { value: 0 }, uCtl: { value: null }, uMac: { value: null }, // uMac: painted ground colour, rgb linear albedo, a = bare soil, uv = xz / 2560 + .5
   uTime: { value: 0 }, uHazeK: { value: new THREE.Vector3(1, 1, 1) }, uCube: { value: null }, uCubeOn: { value: 0 }, uSun: { value: new THREE.Vector3(0, 1, 0) }, uHazeA: { value: new THREE.Color() }, uHazeB: { value: new THREE.Color() }, uHaze: { value: new THREE.Vector3(0.0003, 0.01, 0) },
   uHP: { value: Array.from({ length: 4 }, () => new THREE.Vector3(0, -999, 0)) }, uHD: { value: Array.from({ length: 4 }, () => new THREE.Vector3(0, 0, 1)) }, uFlood: { value: new THREE.Color(0, 0, 0) }, uHead: { value: new THREE.Color(0, 0, 0) },
   uTW: { value: 0 }, uShC: { value: new THREE.Vector3() }, uCam: { value: new THREE.Vector3() }, uWind: { value: 1 },
