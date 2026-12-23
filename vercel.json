@@ -33,56 +33,12 @@
       "destination": "/index.html"
     },
     {
-      "source": "/draw",
-      "destination": "/classic/index.html"
-    },
-    {
-      "source": "/draw/",
-      "destination": "/classic/index.html"
-    },
-    {
-      "source": "/type",
-      "destination": "/classic/index.html"
-    },
-    {
-      "source": "/type/",
-      "destination": "/classic/index.html"
-    },
-    {
       "source": "/garage",
       "destination": "/index.html"
     },
     {
       "source": "/garage/",
       "destination": "/index.html"
-    },
-    {
-      "source": "/daily",
-      "destination": "/classic/index.html"
-    },
-    {
-      "source": "/daily/",
-      "destination": "/classic/index.html"
-    },
-    {
-      "source": "/daily/typer",
-      "destination": "/classic/index.html"
-    },
-    {
-      "source": "/daily/typer/",
-      "destination": "/classic/index.html"
-    },
-    {
-      "source": "/track/:code",
-      "destination": "/classic/index.html"
-    },
-    {
-      "source": "/track/:code/",
-      "destination": "/classic/index.html"
-    },
-    {
-      "source": "/classic",
-      "destination": "/classic/index.html"
     }
   ],
   "headers": [
@@ -112,24 +68,6 @@
       ]
     },
     {
-      "source": "/classic/assets/vendor/(.*)",
-      "headers": [
-        {
-          "key": "Cache-Control",
-          "value": "public, max-age=604800, stale-while-revalidate=2592000"
-        }
-      ]
-    },
-    {
-      "source": "/classic/assets/((?!vendor/).*)",
-      "headers": [
-        {
-          "key": "Cache-Control",
-          "value": "public, max-age=0, must-revalidate"
-        }
-      ]
-    },
-    {
       "source": "/a/(.*)",
       "headers": [
         {
@@ -150,5 +88,42 @@
   ],
   "framework": "vite",
   "buildCommand": "npm run build",
-  "outputDirectory": "dist"
+  "outputDirectory": "dist",
+  "redirects": [
+    {
+      "source": "/draw",
+      "destination": "/",
+      "permanent": false
+    },
+    {
+      "source": "/type",
+      "destination": "/",
+      "permanent": false
+    },
+    {
+      "source": "/daily",
+      "destination": "/",
+      "permanent": false
+    },
+    {
+      "source": "/daily/typer",
+      "destination": "/",
+      "permanent": false
+    },
+    {
+      "source": "/track/:code",
+      "destination": "/",
+      "permanent": false
+    },
+    {
+      "source": "/classic",
+      "destination": "/",
+      "permanent": false
+    },
+    {
+      "source": "/classic/:path*",
+      "destination": "/",
+      "permanent": false
+    }
+  ]
 }
