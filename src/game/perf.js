@@ -1,8 +1,9 @@
 // Frame cost: GPU timer, rolling stats, the controller that keeps the frame rate, and the ?fps overlay.
 export class GpuClock { // EXT_disjoint_timer_query: results arrive a few frames late and never stall
   constructor(gl) { this.gl = gl; this.x = gl.getExtension('EXT_disjoint_timer_query_webgl2'); this.free = []; this.wait = []; this.ms = 0; this.on = false; }
-  begin() { const x = this.x, gl = this.gl; if (!x || this.on || this.wait.length > 5) return; const q = this.free.pop() || gl.createQuery(); gl.beginQuery(x.TIME_ELAPSED_EXT, q); this.q = q; this.on = true; }
-  end() { if (!this.on) return; const x = this.x, gl = this.gl; gl.endQuery(x.TIME_ELAPSED_EXT); this.wait.push(this.q); this.on = false; while (this.wait.length && gl.getQueryParameter(this.wait[0], gl.QUERY_RESULT_AVAILABLE)) { const q = this.wait.shift(), bad = gl.getParameter(x.GPU_DISJOINT_EXT), ns = gl.getQueryParameter(q, gl.QUERY_RESULT); this.free.push(q); if (!bad && ns > 0 && ns < 5e8) this.ms = ns / 1e6; } }
+  poll() { const x = this.x, gl = this.gl; while (this.wait.length && gl.getQueryParameter(this.wait[0], gl.QUERY_RESULT_AVAILABLE)) { const q = this.wait.shift(), bad = gl.getParameter(x.GPU_DISJOINT_EXT), ns = gl.getQueryParameter(q, gl.QUERY_RESULT); this.free.push(q); if (!bad && ns > 0 && ns < 5e8) this.ms = ns / 1e6; } }
+  begin() { const x = this.x, gl = this.gl; if (!x || this.on) return; this.poll(); if (this.wait.length > 5) return; /* slow results used to pile up here and stop the clock for good */ const q = this.free.pop() || gl.createQuery(); gl.beginQuery(x.TIME_ELAPSED_EXT, q); this.q = q; this.on = true; }
+  end() { if (!this.on) return; const x = this.x, gl = this.gl; gl.endQuery(x.TIME_ELAPSED_EXT); this.wait.push(this.q); this.on = false; }
   lost() { this.free = []; this.wait = []; this.on = false; this.x = this.gl.getExtension('EXT_disjoint_timer_query_webgl2'); }
 }
 const N = 240; const pct = (A, n, p, T) => { T.set(A.subarray(0, n)); const s = T.subarray(0, n).sort(); return s[Math.min(n - 1, Math.floor(n * p))]; };
@@ -29,10 +30,10 @@ export class Governor {
   // dt, cpu, gpu in seconds, T: refresh interval. Returns true when the picture settings changed
   push(dt, cpu, gpu, T) {
     const B = budget(refresh(T)); this.f++; this.t += dt; this.cs += cpu; if (gpu > 0) { this.gs += gpu; this.gn++; } if (dt > B * 1.3) this.miss++; if (this.t < .5 || this.f < 12) return false;
-    const W = this.w, miss = this.miss / this.f, c = this.cs / this.f, g = this.gn ? this.gs / this.gn : 0, k0 = W.dyn, Bg = W.soft ? B * .64 : B, over = W.soft && g > Bg * 1.06, floor = W.city && !W.soft ? Math.max(W.q.floor, .8) : W.q.floor; /* soft: graphics shared with the rest of the laptop. A game that fills them freezes everything else, sound included, so a third stays free */ this.load = { miss, cpu: c, gpu: g, budget: B }; const span = this.t; this.f = this.miss = this.t = this.cs = this.gs = this.gn = 0; if (this.capT > 0) this.capT -= span; else this.cap = Math.min(1, this.cap + .02 * span);
+    const W = this.w, miss = this.miss / this.f, c = this.cs / this.f, g = this.gn ? this.gs / this.gn : 0, k0 = W.dyn, Bg = W.soft ? B * .76 : B, over = W.soft && g > Bg * 1.05, floor = W.city && !W.soft ? Math.max(W.q.floor, .8) : W.q.floor; /* soft: graphics shared with the rest of the laptop. A game that fills them freezes everything else, sound included, so a quarter stays free */ this.load = { miss, cpu: c, gpu: g, budget: B }; const span = this.t; this.f = this.miss = this.t = this.cs = this.gs = this.gn = 0; if (this.capT > 0) this.capT -= span; else this.cap = Math.min(1, this.cap + .02 * span);
     this.run = miss > .1 ? (this.run || 0) + 1 : 0; const cpuBound = c > B * .8 && (!g || g < B * .75); let k = k0;
     if (over || (miss > .1 && !cpuBound)) { if (!g && this.run < 2 && miss < .3) return false; const want = g ? Math.sqrt(Bg * .88 / Math.max(g, Bg * .4)) : .93; k = k0 * Math.max(.86, Math.min(.97, want)); this.good = 0; if (k0 > floor) { this.cap = Math.max(floor, k * 1.01); this.capT = 12; } }
-    else if (miss < .03 && (!g || g < Bg * .78)) { if ((this.good += span) > 1.5) k = k0 * (g && g < Bg * .55 ? 1.035 : 1.015); } else this.good = 0;
+    else if (miss < .03 && (!g || g < Bg * (W.soft ? .86 : .78))) { if ((this.good += span) > 1.5) k = k0 * (g && g < Bg * .55 ? 1.035 : 1.015); } else this.good = 0;
     // in the city sharp walls matter more than soft extras: those go first
     if (W.city && W.relief < 3 && k < .9 && k < k0) { W.setRelief(W.relief + 1); this.cap = 1; W.setDyn(Math.max(.9, k0)); return true; }
     k = Math.max(floor, Math.min(1, this.cap, k)); if (Math.abs(k - k0) > .004 || (k === 1 && k0 < 1)) W.setDyn(k);

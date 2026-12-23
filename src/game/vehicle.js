@@ -162,7 +162,7 @@ export class Vehicle {
     this.walls(); t.surface(p[0], p[2], this.hint, O); this.hint = O.hint; this.s = O.s; this.d = O.d; this.lim = O.lim; this.edge = O.e; this.gyc = O.h; if (p[1] < O.h + .12) { p[1] = O.h + .12; if (v[1] < 0) v[1] = 0; this.scrape = 1; }
     if (uy < .25) this.flip += dt; else this.flip = 0; if (!(sp < 200 && p[1] > -1e4)) this.rescue(); // never let a bad number spread
   }
-  rescue() { const s = Number.isFinite(this.s) ? this.s : 0; this.bad_ = (this.bad_ || 0) + 1; this.hint = this.hint | 0; for (const W of this.wh) { W.T = this.spec.tyre.opt; W.bT = 200; W.ang = 0; } this.place(s, 0, 0); }
+  rescue() { const s = Number.isFinite(this.s) ? this.s : 0; this.bad_ = (this.bad_ || 0) + 1; this.hint = this.hint | 0; for (const W of this.wh) { W.T = this.spec.tyre.opt; W.bT = 200; W.ang = W.wear = W.fk = W.up = W.D = W.ff = W.b = 0; } this.place(s, 0, 0); }
   spin(dt) { const q = this.q, w = this.w, h = dt / 2, x = q[0], y = q[1], z = q[2], s = q[3]; const a0 = x + h * (w[0] * s + w[1] * z - w[2] * y), a1 = y + h * (w[1] * s + w[2] * x - w[0] * z), a2 = z + h * (w[2] * s + w[0] * y - w[1] * x), a3 = s - h * (w[0] * x + w[1] * y + w[2] * z), l = 1 / Math.sqrt(a0 * a0 + a1 * a1 + a2 * a2 + a3 * a3); q[0] = a0 * l; q[1] = a1 * l; q[2] = a2 * l; q[3] = a3 * l; this.rot(); }
   // barriers: each corner of the body is kept inside the lateral limit; steel, so little bounce and a little scrub
   walls() {
