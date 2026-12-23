@@ -29,10 +29,12 @@ export class Governor {
   // dt, cpu, gpu in seconds, T: refresh interval. Returns true when the picture settings changed
   push(dt, cpu, gpu, T) {
     const B = budget(refresh(T)); this.f++; this.t += dt; this.cs += cpu; if (gpu > 0) { this.gs += gpu; this.gn++; } if (dt > B * 1.3) this.miss++; if (this.t < .5 || this.f < 12) return false;
-    const W = this.w, miss = this.miss / this.f, c = this.cs / this.f, g = this.gn ? this.gs / this.gn : 0, k0 = W.dyn, floor = W.q.floor; this.load = { miss, cpu: c, gpu: g, budget: B }; const span = this.t; this.f = this.miss = this.t = this.cs = this.gs = this.gn = 0; if (this.capT > 0) this.capT -= span; else this.cap = Math.min(1, this.cap + .02 * span);
+    const W = this.w, miss = this.miss / this.f, c = this.cs / this.f, g = this.gn ? this.gs / this.gn : 0, k0 = W.dyn, floor = W.city ? Math.max(W.q.floor, .8) : W.q.floor; this.load = { miss, cpu: c, gpu: g, budget: B }; const span = this.t; this.f = this.miss = this.t = this.cs = this.gs = this.gn = 0; if (this.capT > 0) this.capT -= span; else this.cap = Math.min(1, this.cap + .02 * span);
     this.run = miss > .1 ? (this.run || 0) + 1 : 0; const cpuBound = c > B * .8 && (!g || g < B * .75); let k = k0;
     if (miss > .1 && !cpuBound) { if (!g && this.run < 2 && miss < .3) return false; const want = g ? Math.sqrt(B * .86 / Math.max(g, B * .4)) : .93; k = k0 * Math.max(.86, Math.min(.97, want)); this.good = 0; if (k0 > floor) { this.cap = Math.max(floor, k * 1.01); this.capT = 12; } }
     else if (miss < .03 && (!g || g < B * .78)) { if ((this.good += span) > 1.5) k = k0 * (g && g < B * .55 ? 1.035 : 1.015); } else this.good = 0;
+    // in the city sharp walls matter more than soft extras: those go first
+    if (W.city && W.relief < 3 && k < .9 && k < k0) { W.setRelief(W.relief + 1); this.cap = 1; W.setDyn(Math.max(.9, k0)); return true; }
     k = Math.max(floor, Math.min(1, this.cap, k)); if (Math.abs(k - k0) > .004 || (k === 1 && k0 < 1)) W.setDyn(k);
     if (miss > .18 && (k <= floor + .001 || cpuBound)) { if ((this.bad += span) > 2 && W.relief < 3) { W.setRelief(W.relief + 1); this.bad = 0; return true; } } else this.bad = Math.max(0, this.bad - span * .5); return false;
   }

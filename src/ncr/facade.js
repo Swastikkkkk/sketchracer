@@ -8,7 +8,7 @@ const vec3 PAL[ 24 ] = vec3[ 24 ]( vec3( 0.66, 0.65, 0.62 ), vec3( 0.61, 0.53, 0
 bool bal_( int p, float k, float n ) { return p == 1 ? true : p == 2 ? mod( k, 2.0 ) < 0.5 : p == 3 ? mod( k, 2.0 ) > 0.5 : p == 4 ? k < n * 0.5 : p == 5 ? ( k < 0.5 || k > n - 1.5 ) : false; }
 vec3 hue_( float h ) { return 0.5 + 0.5 * cos( 6.2832 * ( h + vec3( 0.0, 0.33, 0.67 ) ) ); }
 `;
-export const WALL = /* glsl */`{ int k0 = int( vB.x + 0.5 ), id = int( vB.w + 0.5 ), m0 = int( vC.y + 0.5 ), ws = int( vC.z + 0.5 ), c0 = int( vC.w + 0.5 ); float sd = floor( vB.y + 0.5 ), n = max( floor( vB.z + 0.5 ), 1.0 ), nb = max( floor( vC.x + 0.5 ), 1.0 ), u = vA.x, v = vA.y, L = max( vA.z, 0.05 ), H = max( vA.w, 0.05 ), fw = max( fwidth( u ), fwidth( v ) ) * 0.6 + 0.003;
+export const WALL = /* glsl */`{ int k0 = int( vB.x + 0.5 ), id = int( vB.w + 0.5 ), m0 = int( vC.y + 0.5 ), ws = int( vC.z + 0.5 ), c0 = int( vC.w + 0.5 ); float sd = floor( vB.y + 0.5 ), n = max( floor( vB.z + 0.5 ), 1.0 ), nb = max( floor( vC.x + 0.5 ), 1.0 ), u = vA.x, v = vA.y, L = max( vA.z, 0.05 ), H = max( vA.w, 0.05 ), fw = max( fwidth( u ), fwidth( v ) ) * 0.42 + 0.002;
   int gm = m0 & 7, pat = ( m0 >> 3 ) & 7, sty = c0 >> 5; bool old = ( m0 & 64 ) != 0, posh = ( m0 & 128 ) != 0, front = ( id & 32 ) != 0, party = ( id & 64 ) != 0, face = ( id & 128 ) != 0;
   vec3 N = normalize( vN ), V = normalize( vW - uCam ); if ( dot( N, V ) > 0.0 ) N = - N; gWN = N; vec3 T = normalize( vec3( - N.z, 0.0, N.x ) + vec3( 1e-5, 0.0, 0.0 ) ), c, base = PAL[ c0 & 31 ], S = uSun; gR = 0.86; gM = 0.0; gE = vec3( 0.0 ); float far = 1.0 - smoothstep( 0.10, 0.42, fw ), gn = vn( vW.xz * 0.35 + vW.y * 0.2 );
   if ( k0 >= 32 && k0 < 48 ) { // roofs: the colour the satellite sees, with the grain of concrete
