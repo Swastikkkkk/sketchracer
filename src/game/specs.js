@@ -19,7 +19,7 @@ const S = {
     mass: 1400, cg: .46, yawK: .90,
     eng: { cyl: 8, litres: 3.8, idle: 1000, red: 8250, launch: 4000, inertia: .20, turbo: .30, spool: .28, ev: 1, tq: [[0, 700], [1500, 860], [3000, 960], [4500, 990], [6000, 985], [7300, 962], [8250, 850], [8900, 450]] }, // motor fills most of the lag
     gears: [3.15, 2.2, 1.68, 1.34, 1.10, .93, .80], final: 3.32, rev: 3.4, shift: .045, eff: .88,
-    rwd: .75, diffF: [20, .08], diffR: [80, .32], centre: 0, // front axle is electric: no shaft between the ends
+    rwd: .71, diffF: [20, .08], diffR: [80, .32], centre: 0, // front axle is electric: no shaft between the ends
     tyre: { mu: [1.39, 1.481], kp: .095, ap: [.112, 0.086], C: 1.45, ls: .10, relax: .30, opt: 92 },
     brakes: { max: 1.75, bias: .59, fade: .05 },
     susp: { hz: [2.5, 2.65], bump: .5, reb: .78, arb: [30000, 20000], stop: .05, rc: [.04, .06], anti: [.3, .35] },
@@ -28,7 +28,7 @@ const S = {
   falcata: {
     mass: 1200, cg: .46, yawK: .86,
     eng: { cyl: 8, litres: 4.3, idle: 1000, red: 8600, launch: 4600, inertia: .16, flat: 1, tq: [[0, 200], [1500, 290], [3000, 375], [4500, 432], [6000, 452], [7000, 440], [8000, 422], [8600, 398], [9200, 240]] },
-    gears: [3.1, 2.2, 1.67, 1.33, 1.09, .92, .80], final: 4.30, rev: 3.1, shift: .06, eff: .89,
+    gears: [3.1, 2.2, 1.67, 1.33, 1.09, .92, .80], final: 4.30, rev: 3.1, shift: .08, eff: .86,
     rwd: 1, diffF: [0, 0], diffR: [70, .32], centre: 0,
     tyre: { mu: [1.33, 1.445], kp: .095, ap: [.120, 0.092], C: 1.40, ls: .09, relax: .30, opt: 85 },
     brakes: { max: 1.6, bias: .58, fade: .06 },
@@ -58,7 +58,7 @@ const S = {
   brute: {
     mass: 1700, cg: .54, yawK: 1.02,
     eng: { cyl: 8, litres: 7.2, idle: 750, red: 6000, launch: 2000, inertia: .38, tq: [[0, 430], [1000, 540], [2000, 620], [3200, 655], [4200, 640], [5000, 602], [5600, 520], [6000, 440], [6600, 200]] },
-    gears: [2.52, 1.88, 1.46, 1.0], final: 3.35, rev: 2.6, shift: .32, eff: .82, // four on the floor
+    gears: [2.52, 1.88, 1.46, 1.0], final: 3.35, rev: 2.6, shift: .34, eff: .80, // four on the floor
     rwd: 1, diffF: [0, 0], diffR: [120, .38], centre: 0, live: 1, // solid axle: prop-shaft torque loads one side
     tyre: { mu: [1.05, 1.107], kp: .12, ap: [.165, 0.128], C: 1.28, ls: .11, relax: .55, opt: 75 }, // tall bias-ply style
     brakes: { max: 1.05, bias: .64, fade: .22 },
