@@ -1,0 +1,2 @@
+// Local stand-in for worker/ (same rules: relays to everyone else, stamps the sender id).
+import { WebSocketServer } from 'ws'; const rooms = new Map(); new WebSocketServer({ port: 8787 }).on('connection', (ws, q) => { const u = new URL(q.url, 'http://x'), code = u.pathname.split('/')[2], id = u.searchParams.get('pid'); const r = rooms.get(code) || rooms.set(code, new Set()).get(code); r.add(ws); ws.on('message', (d) => { const m = JSON.parse(d); const o = JSON.stringify({ ...m, id }); for (const s of r) if (s !== ws) s.send(o); }); ws.on('close', () => r.delete(ws)); });

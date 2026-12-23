@@ -1,0 +1,14 @@
+@import "tailwindcss";
+@theme { --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", Poppins, "Helvetica Neue", Arial, sans-serif; --color-ink: #0a0b0d; --color-paper: #f3f3f0; --color-accent: #e8322a; }
+html, body { margin: 0; height: 100%; background: #0a0b0d; color: #f3f3f0; overflow: hidden; font-family: var(--font-sans); -webkit-font-smoothing: antialiased; font-variant-numeric: tabular-nums; overscroll-behavior: none; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
+#gl { position: fixed; inset: 0; width: 100vw; height: 100dvh; display: block; }
+#root { position: fixed; inset: 0; }
+button { cursor: pointer; } input { user-select: text; -webkit-user-select: text; }
+:focus-visible { outline: 2px solid #fff; outline-offset: 3px; border-radius: 6px; }
+.scroll { overflow-y: auto; scrollbar-width: thin; scrollbar-color: rgba(255,255,255,.25) transparent; }
+.seg { background: rgba(255,255,255,.08); border-radius: 10px; padding: 3px; display: flex; gap: 2px; }
+.seg button { flex: 1; min-height: 38px; padding: 0 10px; border-radius: 8px; font-size: 14px; font-weight: 500; color: rgba(243,243,240,.72); transition: background .15s, color .15s; white-space: nowrap; }
+.seg button:hover { color: #fff; } .seg button[aria-pressed="true"] { background: #f3f3f0; color: #0a0b0d; }
+.hudtxt { text-shadow: 0 1px 2px rgba(0,0,0,.55), 0 0 14px rgba(0,0,0,.35); }
+.tbtn { touch-action: none; display: grid; place-items: center; background: rgba(10,11,13,.34); border: 1px solid rgba(255,255,255,.2); color: #fff; } .tbtn[data-on="1"] { background: rgba(255,255,255,.34); }
+@media (prefers-reduced-motion: reduce) { * { animation-duration: .01ms !important; transition-duration: .01ms !important; } }
