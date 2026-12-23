@@ -1,13 +1,7 @@
 // Six-degree-of-freedom car: four ray-cast suspension corners, combined-slip tyres, a geared
 // engine, aero, and driver aids. Fixed 240 Hz step. +z is forward, +x is the driver's left.
-import { clamp, lerp } from './noise.js';
+import { clamp, lerp } from './noise.js'; import { CARS } from './cars.js';
 
-export const SPECS = {
-  balanced: { label: 'Touring', mass: 1240, power: 1, grip: 1.0, aero: 1.0, drag: 1.0, brake: 1, bias: .52, rwd: .68, desc: 'Neutral balance. The easy one to be quick in.' },
-  grip: { label: 'Downforce', mass: 1210, power: .95, grip: 1.03, aero: 1.7, drag: 1.14, brake: 1.05, bias: .51, rwd: .6, desc: 'Glued to fast corners, gives some speed away on the straights.' },
-  power: { label: 'Muscle', mass: 1290, power: 1.13, grip: .975, aero: .75, drag: .95, brake: .97, bias: .54, rwd: .84, desc: 'Most power, rear-driven, loves to slide.' },
-};
-export const DIM = { front: 1.485, rear: 1.31, track: 0.97, radius: 0.385, halfLen: 2.18, halfWid: 1.12 };
 const GEARS = [0, 3.35, 2.35, 1.78, 1.42, 1.17, 0.985, 0.84], FINAL = 3.75, IDLE = 1100, RED = 8400;
 const TQ = [[0, 300], [1500, 360], [3000, 455], [4500, 520], [6000, 535], [7200, 505], [8400, 440], [9000, 200]];
 const torqueAt = (r) => { for (let i = 1; i < TQ.length; i++) if (r < TQ[i][0]) { const a = TQ[i - 1], b = TQ[i]; return lerp(a[1], b[1], (r - a[0]) / (b[0] - a[0])); } return 0; };
@@ -16,10 +10,10 @@ export const DT = 1 / 240;
 const REST = 0.33, G = 9.81;
 
 export class Vehicle {
-  constructor(track, spec = SPECS.balanced) {
-    this.t = track; this.spec = spec;
+  constructor(track, car = CARS[0]) {
+    this.t = track; this.def = car; this.spec = car.spec; this.dim = car.dim;
     this.p = [0, 0, 0]; this.q = [0, 0, 0, 1]; this.v = [0, 0, 0]; this.w = [0, 0, 0]; this.R = new Float64Array(9);
-    this.wh = [0, 1, 2, 3].map((i) => ({ x: (i % 2 ? -1 : 1) * DIM.track, z: i < 2 ? DIM.front : -DIM.rear, om: 0, comp: 0, pc: 0, ang: 0, steer: 0, slip: 0, sr: 0, sa: 0, Fz: 0, type: 0, ground: false, gy: 0, hint: 0, load: 0 }));
+    this.wh = [0, 1, 2, 3].map((i) => ({ x: (i % 2 ? -1 : 1) * this.dim.track, z: i < 2 ? this.dim.front : -this.dim.rear, om: 0, comp: 0, pc: 0, ang: 0, steer: 0, slip: 0, sr: 0, sa: 0, Fz: 0, type: 0, ground: false, gy: 0, hint: 0, load: 0 }));
     this.steer = 0; this.gear = 1; this.rpm = IDLE; this.shiftT = 0; this.throttle = 0; this.brakeIn = 0; this.o = {}; this.hint = 0; this.speed = 0; this.vf = 0; this.vs = 0; this.auto = true; this.abs = true; this.tc = 1; this.sc = 1; this.off = 0; this.bump = 0; this.hit = 0; this.scrape = 0; this.gripMul = 1; this.powerMul = 1; this.cut = 0;
     this.input = { throttle: 0, brake: 0, steer: 0, hand: 0, up: false, down: false };
     this.pp = [0, 0, 0]; this.pq = [0, 0, 0, 1];
@@ -29,7 +23,7 @@ export class Vehicle {
     const pitch = -Math.atan(t.at(t.grade, o)); // nose follows the road
     const cy = Math.cos(h / 2), sy = Math.sin(h / 2), cp = Math.cos(pitch / 2), sp = Math.sin(pitch / 2); this.q = [cy * sp, sy * cp, -sy * sp, cy * cp];
     this.v = [o.tx * speed, 0, o.tz * speed]; this.w = [0, 0, 0]; this.steer = 0; this.gear = 1; this.shiftT = 0; this.hint = o.i;
-    for (const w of this.wh) { w.om = speed / DIM.radius; w.hint = o.i; w.comp = w.pc = 0.09; w.slip = 0; } this.rot(); this.save(); if (speed > 10) for (let g = 1; g < 8; g++) if (this.rpmFor(g) < 7600) { this.gear = g; break; }
+    for (const w of this.wh) { w.om = speed / this.dim.radius; w.hint = o.i; w.comp = w.pc = 0.09; w.slip = 0; } this.rot(); this.save(); if (speed > 10) for (let g = 1; g < 8; g++) if (this.rpmFor(g) < 7600) { this.gear = g; break; }
   }
   rpmFor(g) { const rear = (this.wh[2].om + this.wh[3].om) / 2; return Math.abs(rear) * GEARS[g] * FINAL * 9.549; }
   rot() { const [x, y, z, w] = this.q, R = this.R; R[0] = 1 - 2 * (y * y + z * z); R[1] = 2 * (x * y - z * w); R[2] = 2 * (x * z + y * w); R[3] = 2 * (x * y + z * w); R[4] = 1 - 2 * (x * x + z * z); R[5] = 2 * (y * z - x * w); R[6] = 2 * (x * z - y * w); R[7] = 2 * (y * z + x * w); R[8] = 1 - 2 * (x * x + y * y); }
@@ -41,7 +35,7 @@ export class Vehicle {
     const vf = this.vf = v[0] * fx + v[1] * fy + v[2] * fz, vs = this.vs = v[0] * lx + v[1] * ly + v[2] * lz; const sp = this.speed = Math.hypot(v[0], v[1], v[2]);
     const wy = w[0] * ux + w[1] * uy + w[2] * uz;
     // --- steering: lock shrinks with speed so full input sits just past peak slip
-    const wheelbase = DIM.front + DIM.rear, a = Math.abs(vf); const maxS = Math.min(0.56, 0.115 + wheelbase * 11.5 * S.grip / Math.max(25, a * a) ); const beta = a > 4 && vf > 0 ? Math.atan2(vs, a) : 0;
+    const wheelbase = this.dim.front + this.dim.rear, a = Math.abs(vf); const maxS = Math.min(0.56, 0.115 + wheelbase * 11.5 * S.grip / Math.max(25, a * a) ); const beta = a > 4 && vf > 0 ? Math.atan2(vs, a) : 0;
     let tgt = I.steer * maxS; if (a > 7) tgt = clamp(tgt + beta * 0.62 * this.sc, -0.62, 0.62);
     const rate = (I.analog ? 9 : 4.6) / (1 + a * 0.012); const ds = tgt - this.steer; this.steer += clamp(ds, -rate * dt * .62, rate * dt * .62) ;
     // --- gearbox
@@ -65,7 +59,7 @@ export class Vehicle {
     for (let i = 0; i < 4; i++) {
       const W = this.wh[i], front = i < 2; const hx = W.x, hy = 0.18, hz = W.z; const rx = lx * hx + ux * hy + fx * hz, ry = ly * hx + uy * hy + fy * hz, rz = lz * hx + uz * hy + fz * hz;
       const wx = p[0] + rx, wyy = p[1] + ry, wz = p[2] + rz, o = this.o; t.surface(wx, wz, W.hint, o); W.hint = o.hint; W.type = o.type; W.gy = o.h; W.d = o.d;
-      const reach = (wyy - o.h) / Math.max(.35, uy); let comp = REST + DIM.radius - reach; W.pc = W.comp; W.comp = Math.max(-0.12, Math.min(comp, .3));
+      const reach = (wyy - o.h) / Math.max(.35, uy); let comp = REST + this.dim.radius - reach; W.pc = W.comp; W.comp = Math.max(-0.12, Math.min(comp, .3));
       if (front) { const ack = W.x > 0 === this.steer > 0 ? 1.06 : .95; W.steer = this.steer * ack; }
       if (comp <= 0) { W.ground = false; W.Fz = 0; W.slip *= .97; W.sr = 0; W.om *= 1 - dt * .4; if (i > 1) W.om += (axle * S.rwd / 2) * dt / 3; W.ang += W.om * dt; continue; }
       // terrain normal from two extra height probes
@@ -81,12 +75,12 @@ export class Vehicle {
       const fric = mu * Fs, den = Math.max(av, 3.2), kp = 0.105, ap = 0.135; // peak slip
       const sigY = (vt / den) / ap; let brakeT = brk * (front ? S.bias : 1 - S.bias) * 0.5 * 7900 * S.brake; if (!front && I.hand) brakeT = Math.max(brakeT, I.hand * 3600);
       const drive = (i > 1 ? S.rwd : 1 - S.rwd) * axle / 2; const lock = (this.wh[i ^ 1].om - W.om) * (i > 1 ? 95 : 30);
-      const I_ = 1.7; const kOf = (om) => (om * DIM.radius - vl) / den; const fOf = (k) => { const sX = k / kp, rho = Math.hypot(sX, sigY) + 1e-6; return fric * curve(rho) * sX / rho; };
+      const I_ = 1.7; const kOf = (om) => (om * this.dim.radius - vl) / den; const fOf = (k) => { const sX = k / kp, rho = Math.hypot(sX, sigY) + 1e-6; return fric * curve(rho) * sX / rho; };
       if (this.abs && brakeT > 0 && av > 4 && !(I.hand && !front)) { const kk = kOf(W.om); if (kk < -0.085) brakeT *= clamp(1 + (kk + 0.085) * 16, .12, 1); }
-      const k0 = kOf(W.om), F0 = fOf(k0), dF = Math.max(0, (fOf(k0 + .004) - F0) / .004) * DIM.radius / den; let Tn = drive + lock - DIM.radius * F0; let om = W.om + dt * Tn / (I_ + dt * DIM.radius * dF);
-      const db = dt * (brakeT + roll * Fs * DIM.radius) / (I_ + dt * DIM.radius * dF); const zero = vl / DIM.radius; if (Math.abs(om) <= db) om = 0; else om -= Math.sign(om) * db; W.om = om; W.ang += om * dt;
+      const k0 = kOf(W.om), F0 = fOf(k0), dF = Math.max(0, (fOf(k0 + .004) - F0) / .004) * this.dim.radius / den; let Tn = drive + lock - this.dim.radius * F0; let om = W.om + dt * Tn / (I_ + dt * this.dim.radius * dF);
+      const db = dt * (brakeT + roll * Fs * this.dim.radius) / (I_ + dt * this.dim.radius * dF); const zero = vl / this.dim.radius; if (Math.abs(om) <= db) om = 0; else om -= Math.sign(om) * db; W.om = om; W.ang += om * dt;
       const kx = kOf(om), sX = kx / kp, rho = Math.hypot(sX, sigY) + 1e-6, F = fric * curve(rho); let fl = F * sX / rho, ft = -F * sigY / rho; if (sp < 1.2 && thr < .05) { fl = clamp(-vl * m * 3, -fric, fric) * (brk > .05 || true ? 1 : 0); ft = clamp(-vt * m * 6, -fric, fric); }
-      W.sr = kx * Math.sign(vl || 1); W.sa = sigY * ap; W.slip = clamp(rho - .95, 0, 3) * clamp(sp / 6 + Math.abs(om * DIM.radius - vl) / 8, 0, 1); slipMax = Math.max(slipMax, W.slip); W.load = Fs;
+      W.sr = kx * Math.sign(vl || 1); W.sa = sigY * ap; W.slip = clamp(rho - .95, 0, 3) * clamp(sp / 6 + Math.abs(om * this.dim.radius - vl) / 8, 0, 1); slipMax = Math.max(slipMax, W.slip); W.load = Fs;
       const rollF = -Math.sign(vl) * roll * Fs * Math.min(1, av); add(nx * Fs + dx * (fl + rollF * .6) + sx * ft, ny * Fs + dy * (fl + rollF * .6) + sy * ft, nz * Fs + dz * (fl + rollF * .6) + sz * ft, cx, cy + .06 * uy, cz); // slight anti-roll geometry
       if (W.type > 0 && sp > 5) this.bump = Math.max(this.bump, (W.type === 1 ? .5 : .8) * Math.min(1, sp / 40));
     }
@@ -107,7 +101,7 @@ export class Vehicle {
   walls(dt) {
     const { p, v, w, R, t, spec: S } = this, o = this.o; this.hit *= 1 - dt * 6; this.scrape *= 1 - dt * 8;
     for (let c = 0; c < 4; c++) {
-      const X = (c & 1 ? -1 : 1) * DIM.halfWid * .93, Z = (c < 2 ? 1 : -1) * DIM.halfLen; const rx = R[0] * X + R[2] * Z, rz = R[6] * X + R[8] * Z; t.locate(p[0] + rx, p[2] + rz, this.hint, o); const lim = t.at(o.d > 0 ? t.bL : t.bR, o) - .28, pen = Math.abs(o.d) - lim; if (pen <= 0 || pen > 8) continue;
+      const X = (c & 1 ? -1 : 1) * this.dim.halfWid * .93, Z = (c < 2 ? 1 : -1) * this.dim.halfLen; const rx = R[0] * X + R[2] * Z, rz = R[6] * X + R[8] * Z; t.locate(p[0] + rx, p[2] + rz, this.hint, o); const lim = t.at(o.d > 0 ? t.bL : t.bR, o) - .28, pen = Math.abs(o.d) - lim; if (pen <= 0 || pen > 8) continue;
       const sg = Math.sign(o.d), nx = -o.tz * sg, nz = o.tx * sg; p[0] += nx * pen * .6; p[2] += nz * pen * .6; const vx = v[0] + w[1] * rz, vz = v[2] - w[1] * rx, vn = vx * nx + vz * nz; if (vn >= 0) continue;
       const rn = rz * nx - rx * nz, Iy = S.mass * 1.52, inv = 1 / S.mass + rn * rn / Iy, j = -(1 + .18) * vn / inv; v[0] += nx * j / S.mass; v[2] += nz * j / S.mass; w[1] += rn * j / Iy * .7;
       const tx = o.tx, tz = o.tz, vt = vx * tx + vz * tz, jf = clamp(-vt * S.mass * .25, -j * .32, j * .32); v[0] += tx * jf / S.mass; v[2] += tz * jf / S.mass; this.hit = Math.max(this.hit, Math.min(1, -vn / 14)); this.scrape = 1; this.cx = p[0] + rx; this.cy = p[1]; this.cz = p[2] + rz; if (-vn > 1.5) this.impact = Math.max(this.impact || 0, -vn);
