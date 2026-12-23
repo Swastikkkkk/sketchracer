@@ -56,7 +56,7 @@ export const WALL = /* glsl */`{ int k0 = int( vB.x + 0.5 ), id = int( vB.w + 0.
     else if ( kind > 0 ) { float op = bx( abs( x ), - 9.0, ww, fw ) * bx( y, y0, y1, fw ); 
       if ( kind == 1 && old == false ) { float fr = bx( abs( x ), - 9.0, ww + 0.09, fw ) * bx( y, y0 - 0.07, y1 + 0.09, fw ); c = mix( c, mix( base, vec3( 0.60, 0.58, 0.54 ), 0.6 ) * ( 0.6 + 0.6 * t.r ), fr * ( posh ? 0.2 : 0.75 ) ); }
       if ( op > 0.002 ) { vec2 p = vec2( x, y ); float tt = 0.0; vec3 w = vec3( 0.0 ); float wr = 0.6, wm = 0.0; vec3 we = vec3( 0.0 ), wn = N; bool back = true; if ( far > 0.0 ) { vec2 q = p + o * dp; back = abs( q.x ) < ww && q.y > y0 && q.y < y1; if ( back ) p = q; else { float tx = ( sign( o.x ) * ww - x ) / ( abs( o.x ) < 1e-4 ? 1e-4 : o.x ), ty = ( ( o.y > 0.0 ? y1 : y0 ) - y ) / ( abs( o.y ) < 1e-4 ? 1e-4 : o.y ); tt = clamp( min( tx, ty ), 0.0, 9.0 ); p += o * tt; bool side = tx < ty; wn = side ? - T * sign( o.x ) : vec3( 0.0, o.y > 0.0 ? - 1.0 : 1.0, 0.0 ); float dk = exp( - tt * ( dp > 1.0 ? 0.55 : 1.2 ) ); vec3 rc = kind == 5 ? vec3( 0.42, 0.40, 0.36 ) : kind == 7 ? ( side ? base * 0.8 : vec3( 0.24, 0.225, 0.20 ) ) : base; w = rc * dk * ( side ? 0.72 : o.y > 0.0 ? 0.45 : 0.95 );
-            if ( kind == 5 && side ) w *= 0.5 + 0.9 * hs2( floor( vec2( tt * 5.0, p.y * 4.0 ) ) + sd + k );
+            if ( kind == 5 && side ) { vec2 g = vec2( tt * 7.0, p.y / 0.42 ); w = mix( mix( vec3( 0.16, 0.13, 0.10 ), mix( hue_( hs2( floor( g ) + sd ) ), vec3( 0.5 ), 0.6 ) * 0.30, step( 0.15, fract( g.x ) ) * step( fract( g.y ), 0.72 ) * step( p.y, 2.1 ) ), rc * 0.6, step( 2.1, p.y ) ) * dk; }
             #ifdef NIGHT
             if ( kind == 5 ) we = w * 2.2; if ( kind == 7 ) we = w * 0.35;
             #endif
