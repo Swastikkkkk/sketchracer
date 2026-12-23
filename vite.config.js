@@ -1,2 +1,4 @@
-import { defineConfig } from 'vite'; import react from '@vitejs/plugin-react'; import tw from '@tailwindcss/vite';
-export default defineConfig({ plugins: [react(), tw()], build: { target: 'es2022', chunkSizeWarningLimit: 2000, rollupOptions: { input: { main: 'index.html' } } }, server: { port: 5199 } });
+import { defineConfig } from 'vite'; import react from '@vitejs/plugin-react'; import tw from '@tailwindcss/vite'; import { createHash } from 'crypto'; import { readdirSync, readFileSync, statSync } from 'fs'; import { join } from 'path';
+// Asset addresses carry a hash of the folder, so a returning visitor never mixes cached files from an older release with new ones.
+const sum = (dir, deep = true) => { const h = createHash('md5'), go = (d) => { for (const f of readdirSync(d).sort()) { const p = join(d, f); if (statSync(p).isDirectory()) deep && go(p); else h.update(f).update(readFileSync(p)); } }; go(dir); return JSON.stringify(h.digest('hex').slice(0, 8)); };
+export default defineConfig(() => ({ define: { __ART__: sum('public/a'), __NCR__: sum('public/ncr', false), __SAT__: sum('public/ncr/s'), __VEG__: sum('public/ncr/v'), __LM__: sum('public/ncr/lm') }, plugins: [react(), tw()], build: { target: 'es2022', chunkSizeWarningLimit: 2000, rollupOptions: { input: { main: 'index.html' } } }, server: { port: 5199 } }));

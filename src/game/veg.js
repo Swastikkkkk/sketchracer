@@ -32,7 +32,7 @@ export async function planTrees(track, q) {
   const want = Math.round(F.n * q.trees); if (cand.length > want) { cand.sort((a, b) => a.pr - b.pr); cand.length = want; }
   return { trees: cand, meta, keys };
 }
-const base = (import.meta.env?.BASE_URL || '/') + 'a/trees/', loadBin = (f) => fetch(base + f + '.bin').then((r) => { if (!r.ok) throw new Error('asset ' + f); return r.arrayBuffer(); });
+const base = (import.meta.env?.BASE_URL || '/') + 'a/trees/', loadBin = (f) => fetch(base + f + '.bin?v=' + __ART__).then((r) => { if (!r.ok) throw new Error('asset ' + f); return r.arrayBuffer(); });
 // colour and cover come as two opaque pictures: a canvas would lose the colour of see-through texels, which gives dark fringes
 async function impostors(list) {
   const W = 1024, data = new Uint8Array(W * W * 4 * list.length), c = new OffscreenCanvas(W, W), x = c.getContext('2d', { willReadFrequently: true }), get = (im) => { x.drawImage(im, 0, 0, W, W); im.close(); return x.getImageData(0, 0, W, W).data; };

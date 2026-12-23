@@ -135,9 +135,9 @@ float vn( vec2 p ) { vec2 i = floor( p ), f = fract( p ); f = f * f * ( 3.0 - 2.
 `;
 
 const base = (import.meta.env?.BASE_URL || '/') + 'a/';
-export const loadImg = async (p) => { const r = await fetch(base + p); if (!r.ok) throw new Error('asset ' + p); return createImageBitmap(await r.blob(), { premultiplyAlpha: 'none', colorSpaceConversion: 'none' }); };
+export const loadImg = async (p) => { const r = await fetch(base + p + '?v=' + __ART__); if (!r.ok) throw new Error('asset ' + p); return createImageBitmap(await r.blob(), { premultiplyAlpha: 'none', colorSpaceConversion: 'none' }); };
 export async function loadTex(p, { srgb = true, repeat = false, aniso = 8, flip = true } = {}) {
-  const r = await fetch(base + p); const im = await createImageBitmap(await r.blob(), { premultiplyAlpha: 'none', colorSpaceConversion: 'none', imageOrientation: flip ? 'flipY' : 'none' }); const t = new THREE.Texture(im); t.flipY = false; t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace; if (repeat) t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = aniso; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.needsUpdate = true; return t;
+  const r = await fetch(base + p + '?v=' + __ART__); const im = await createImageBitmap(await r.blob(), { premultiplyAlpha: 'none', colorSpaceConversion: 'none', imageOrientation: flip ? 'flipY' : 'none' }); const t = new THREE.Texture(im); t.flipY = false; t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace; if (repeat) t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = aniso; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.needsUpdate = true; return t;
 }
 const cv = (w, h) => (typeof OffscreenCanvas !== 'undefined' ? new OffscreenCanvas(w, h) : Object.assign(document.createElement('canvas'), { width: w, height: h }));
 export async function loadArray(list, size, srgb, h = size, alpha = false) {
@@ -145,7 +145,7 @@ export async function loadArray(list, size, srgb, h = size, alpha = false) {
   const ims = await Promise.all(list.map(loadImg)); ims.forEach((im, i) => { x.clearRect(0, 0, size, h); x.drawImage(im, 0, 0, size, h); data.set(x.getImageData(0, 0, size, h).data, i * size * h * 4); im.close(); });
   const t = new THREE.DataArrayTexture(data, size, h, list.length); t.format = THREE.RGBAFormat; t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace; t.wrapS = t.wrapT = alpha ? THREE.ClampToEdgeWrapping : THREE.RepeatWrapping; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true; t.anisotropy = 8; t.needsUpdate = true; return t;
 }
-export const loadJSON = (p) => fetch(base + p).then((r) => r.json());
+export const loadJSON = (p) => fetch(base + p + '?v=' + __ART__).then((r) => r.json());
 let gl; export const loadGLB = (p) => { if (!gl) { gl = new GLTFLoader(); gl.setMeshoptDecoder(MeshoptDecoder); } return gl.loadAsync(base + p); };
 export function canvasTex(w, h, draw, opt = {}) { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; if (opt.repeat) t.wrapS = t.wrapT = THREE.RepeatWrapping; return t; }
 export class Geo { // tiny indexed mesh builder
