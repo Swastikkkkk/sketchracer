@@ -100,7 +100,10 @@ def rashtrapati(b):
     b.lathe([(11.7 * np.cos(t), 42.3 + 11.2 * np.sin(t)) for t in np.linspace(0, 1.52, 12)], 48, COPPER); b.lathe([(1.3, 53.3), (1.5, 53.8), (.2, 54.2)], 12, COPPER); b.cyl(.09, 9, 0, 54, 0, STEEL); b.quad((0, 61, .02), (3.2, 61, .02), (3.2, 62.9, .02), (0, 62.9, .02), PLASTER, (.75, .28, .05)); b.quad((3.2, 61, 0), (0, 61, 0), (0, 62.9, 0), (3.2, 62.9, 0), PLASTER, (.75, .28, .05))
     for x in (-1, 1):
         for z in (20, -45): b.lathe([(4.2, 21.4), (4.4, 22.2), (2.2, 22.4), (1.6, 23), (3.6, 24.6), (3.8, 24.9), (.1, 24.7)], 20, CREAM, c, x * 38, z)
-    return S
+    # Jaipur Column in the forecourt: sandstone shaft, bronze lotus, glass star
+    u, v = S.to((-2712.7, -97.9)); y = dem(-2712.7, -97.9) - dem(S.x, S.z)
+    with b.at(u, y, v): b.box(9, 1, 9, 0, -.6, 0, RED, DR); b.box(6.4, 6.5, 6.4, 0, .4, 0, CREAM, c); b.box(7.2, .6, 7.2, 0, 6.9, 0, CREAM, c, bottom=True); b.lathe([(2.5, 7.5), (2.5, 8), (2.05, 8.6), (1.95, 20), (1.65, 36.5)], 24, CREAM, c); b.lathe([(1.65, 36.5), (2.5, 37), (2.5, 37.5), (1.2, 37.8)], 24, CREAM, c); b.lathe([(1.0, 37.8), (.9, 38.6), (1.9, 39.8), (1.5, 40.6), (.5, 40.9)], 12, GOLD, (.36, .24, .09), rib=.12, ribn=8); [b.bar((0, 42.4, 0), (1.7 * np.cos(q), 42.4 + 1.7 * np.sin(q), 0), .42, GLASS, (.5, .62, .66)) for q in np.arange(0, 6.2, np.pi / 3)]
+    b.solids.append(S.world(sq(9, 9, u, v))); return S
 def secretariat(b, bid, dc, tower, turrets, axis, front):
     g, = ids('bld', bid); p = shapely.simplify(g, .8); S = Site(dc[0], dc[1], axis); R = S.to(ring(p)); H = [S.to(np.array(h.coords)[:-1]) for h in p.interiors if shapely.Polygon(h).area > 90]; palace(b, S, R, 21.5, H, floors=2); c = BUFF
     b.prism(sq(29), 21.5, 28.5, CREAM, c); b.prism(sq(30.6), 28.5, 29.3, CREAM, c); b.lathe([(12.6, 29.3), (12.6, 32)], 40, CREAM, c); n = 24 if not b.lod else 10
@@ -198,10 +201,11 @@ def red_fort(b):
             if open_: panel(b, 10, 14.5, 6.4, 7.2, 3.2, 3, RED, WR, 23, 0, 1.4, back=None); b.box(10, 1, 3, 23, 13.5, 0, RED, WR); [chhatri(b, .9, 2, 23 + i * 3, 14.5, 0, 4, RED, WR) for i in (-1, 0, 1)]
     b.solids += [S.world([(a, zf - 2.8), (c, zf - 2.8), (c, zf), (a, zf)]), S.world([(a - 1.3, zf - 46), (a + 1.3, zf - 46), (a + 1.3, zf), (a - 1.3, zf)])]
     # the walls: surveyed line in the north and along the old river front, building outlines in the south west
-    n, r = ids('infra', '0f7ea5fb', 'add899dd'); N = np.array(shapely.simplify(n, 2).coords); E = np.array(shapely.simplify(r, 3).coords); N = N if N[0][1] < N[-1][1] else N[::-1]; w, = ids('bld', '95d7f53e'); w = ring(w); M = [(812, -4756)] + [(x, z) for x, z in WSW] + [(944, -4381)]; W2 = [(977, -4377), (1130, -4390), (1270, -4406)]
+    n, r = ids('infra', '0f7ea5fb', 'add899dd'); N = np.array(shapely.simplify(n, 2).coords); E = np.array(shapely.simplify(r, 3).coords); N = N if N[0][1] < N[-1][1] else N[::-1]; w, = ids('bld', '95d7f53e'); w = ring(w); M = [(812, -4756)] + [(x, z) for x, z in WSW] + [(944, -4381)]; W2 = [(1001, -4404), (1060, -4412), (1130, -4418), (1270, -4416)]
     c0 = np.array((1040, -4860)) # walls are drawn with the inside of the fort on their right
     for P, br in ((N, 62), (E, 74), (np.array(M, float), 62), (np.array(W2, float), 60)):
-        P = np.asarray(P, float); m = P[len(P) // 2 - 1]; e = P[len(P) // 2] - m; P = P if np.dot([-e[1], e[0]], c0 - m) < 0 else P[::-1]; L = S.to(P); rampart(b, L, 18 if br != 74 else 15, gy(L), RED, WR, br, 7, S=S)
+        P = np.asarray(P, float); m = P[len(P) // 2 - 1]; e = P[len(P) // 2] - m; P = P if np.dot([-e[1], e[0]], c0 - m) < 0 else P[::-1]; Q = shapely.difference(shapely.LineString(P), shapely.union_all([shapely.Point(1057, -5298).buffer(27), shapely.Point(1118, -4417).buffer(20)])) # Mahatma Gandhi Marg goes through the wall
+        for q in (Q.geoms if Q.geom_type != 'LineString' else [Q]): L = S.to(np.array(q.coords)); rampart(b, L, 18 if br != 74 else 15, gy(L), RED, WR, br, 7, S=S)
     with b.at(*np.insert(S.to((960.4, -4377.1)), 1, dem(960, -4377) - y0), 180 - 271.4 + 180 + 180): gate(b, 34, 15, 18, 10, 13, 4.8, RED, WR, 7)
     b.solids.append(np.array(sq(40, 17, 960.4, -4377.1))); return S
 WSW = [(815, -4700), (818, -4620), (824, -4560), (842, -4480), (890, -4420)]
@@ -415,7 +419,7 @@ def signature(b): # 154 m steel pylon bent like joined hands, leaning away from 
         for z0, z1 in ((-100, 262),): b.box(.5, .9, z1 - z0, q * 18.6, dk, (z0 + z1) / 2, STEEL, (.35, .36, .37)); b.box(1.2, 2.2, z1 - z0, q * 17.6, dk - 2.6, (z0 + z1) / 2, STEEL, (.36, .36, .36), bottom=True)
     return S
 LINE = (.86, .72, .10)
-def metro_station(b): # elevated station: rail level 11.5 m, two side platforms, concourse below, folded steel roof. Trains run along z
+def metro_station(b, ent=True): # elevated station: rail level 11.5 m, two side platforms, concourse below, folded steel roof. Trains run along z
     c = (.58, .57, .54); L = 142; ry = 11.5; bl = (.02, .10, .34)
     for i in range(9 if not b.lod else 5): z = -L / 2 + 6 + (L - 12) * i / (8 if not b.lod else 4); b.box(2.2, 5, 2.4, 0, 0, z, CONC, c); b.box(20, 1.2, 2.2, 0, 4.8, z, CONC, c, bottom=True, taper=0)
     b.box(20.5, .5, L * .62, 0, 6.0, 0, CONC, c, bottom=True); b.box(20, 3.6, L * .60, 0, 6.5, 0, GLASS, (.10, .14, .16)); [b.box(.18, 3.6, .25, s * 10.05, 6.5, z, STEEL) for s in (-1, 1) for z in np.arange(-L * .3, L * .3, 3 if not b.lod else 9)]; b.box(21.4, .9, L, 0, 10.1, 0, CONC, c, bottom=True)
@@ -424,7 +428,7 @@ def metro_station(b): # elevated station: rail level 11.5 m, two side platforms,
         for z in np.arange(-L / 2 + 4, L / 2, 11.5 if not b.lod else 34): b.bar((s * 9.9, 12, z), (s * 9.9, 17.0, z), .32, STEEL, (.62, .63, .64)); b.bar((s * 9.9, 16.4, z), (s * 3.4, 19.4, z), .24, STEEL, (.62, .63, .64))
         if not b.lod: [b.box(.12, 1.6, 4.2, s * 9.8, 12.6 + 1.0, z, PLASTER, bl) for z in (-42, 0, 42)]; [b.box(.5, .45, 2.2, s * 8.6, 12.05, z, STEEL) for z in np.arange(-60, 61, 17)]
         # entrances: enclosed stairs coming down to the footpath
-        for e in (-1, 1): z = e * L * .20; b.box(4.2, 3.2, 9, s * 13.8, 0, z + e * 4, CONC, c); b.quad(*[(s * 13.8 - 1.6 * e, 0, z + e * 8.56), (s * 13.8 + 1.6 * e, 0, z + e * 8.56), (s * 13.8 + 1.6 * e, 2.6, z + e * 8.56), (s * 13.8 - 1.6 * e, 2.6, z + e * 8.56)], DARK); b.box(4.6, .3, 9.6, s * 13.8, 3.2, z + e * 4, STEEL); b.box(4.0, 1.0, .2, s * 13.8, 3.5, z + e * 8.7, PLASTER, bl); b.box(4.2, 7.2, 4.4, s * 12.3, 2.4, z - e * 1.6, GLASS, (.10, .14, .16)); b.box(4.6, .3, 5, s * 12.3, 9.6, z - e * 1.6, STEEL)
+        for e in ((-1, 1) if ent else ()): z = e * L * .20; b.box(4.2, 3.2, 9, s * 13.8, 0, z + e * 4, CONC, c); b.quad(*[(s * 13.8 - 1.6 * e, 0, z + e * 8.56), (s * 13.8 + 1.6 * e, 0, z + e * 8.56), (s * 13.8 + 1.6 * e, 2.6, z + e * 8.56), (s * 13.8 - 1.6 * e, 2.6, z + e * 8.56)], DARK); b.box(4.6, .3, 9.6, s * 13.8, 3.2, z + e * 4, STEEL); b.box(4.0, 1.0, .2, s * 13.8, 3.5, z + e * 8.7, PLASTER, bl); b.box(4.2, 7.2, 4.4, s * 12.3, 2.4, z - e * 1.6, GLASS, (.10, .14, .16)); b.box(4.6, .3, 5, s * 12.3, 9.6, z - e * 1.6, STEEL)
     x = np.linspace(-1, 1, 13 if not b.lod else 7); P = np.array([(q * 11.6, 17.2 + 3.4 * (1 - q * q)) for q in x]); lo = lambda z, d=0: np.c_[P[:, 0], P[:, 1] - d, np.full(len(P), z)]; b.grid(np.stack([lo(L / 2 + 2), lo(-L / 2 - 2)]), STEEL, (.60, .62, .63)); b.grid(np.stack([lo(L / 2 + 2, .22), lo(-L / 2 - 2, .22)]), STEEL, (.40, .41, .42), flip=True); [b.grid(np.stack([lo(e * (L / 2 + 2), .22), lo(e * (L / 2 + 2))]), STEEL, None, flip=e < 0) for e in (1, -1)]; [b.box(.08, .16, .08, 0, 0, 0) for _ in ()]
     b.solids += [sq(2.2, 2.4, 0, z) for z in np.linspace(-L / 2 + 6, L / 2 - 6, 9)] + [sq(4.4, 11, s * 13.4, e * (L * .20 + 2.5)) for s in (-1, 1) for e in (-1, 1)]
 def metro_train(b, cars=6): # broad gauge stock, 3.2 m wide, rail level at 0, front towards +z. The stripe is LINE and gets the line's colour at run time
@@ -455,6 +459,12 @@ def stations(): # elevated stations with the direction of their track and the li
             if 2.5 < abs(d) < 9: o = d / 2; break
         out.append([n.split(' (')[0], round(q.x + n1[0] * o, 1), round(q.y + n1[1] * o, 1), round(float(np.degrees(np.arctan2(e[0], e[1]))), 1), L[0][0]])
     return out
+def on_road(S, solids): # which pieces of every station would stand on a carriageway: 1 = in the way
+    con.sql('create or replace temp table st as select * from (values ' + ','.join(f'({i},{x},{z})' for i, x, z in [(i, *Transformer.from_crs(32643, 4326, always_xy=True).transform(s[1] + OX, OY - s[2])) for i, s in enumerate(S)]) + ') t(i, lo, la)'); R = con.sql(f"select st.i, r.class, st_aswkb(r.geometry) from '{D}seg.parquet' r join st on st_xmin(r.geometry) < st.lo + .001 and st_xmax(r.geometry) > st.lo - .001 and st_ymin(r.geometry) < st.la + .001 and st_ymax(r.geometry) > st.la - .001 where r.subtype = 'road' and r.class in ('motorway','trunk','primary','secondary','tertiary','residential','unclassified','living_street','service')").fetchall(); W = {'motorway': 7, 'trunk': 6, 'primary': 5.5, 'secondary': 5, 'tertiary': 4, 'service': 2.2}; G = {}
+    for i, c, g in R: G.setdefault(i, []).append(loc(wkb.loads(bytes(g))).buffer(W.get(c, 3)))
+    out = []
+    for i, s in enumerate(S): T = Site(s[1], s[2], s[3]); U_ = shapely.union_all(G.get(i, [shapely.Point(1e9, 0)])); out.append([int(shapely.Polygon(T.world(np.array(q))).intersects(U_)) for q in solids])
+    return out
 def main():
     J = json.load(open(OUT + 'index.json')) if os.path.exists(OUT + 'index.json') else {'lm': {}}; want = sys.argv[1:]
     for id, (name, f, reach) in LM.items():
@@ -470,13 +480,14 @@ def main():
         if id == 'qutub_minar': hide += [[round(v, 1) for v in g.representative_point().coords[0]] for g in ids('bld', 'e5e9175b')]
         if id in ('hanuman', 'safdarjung_tomb'): hide = [[round(v, 1) for v in a[-1].representative_point().coords[0]] for t in ('bld', 'part') for a in near(t, S.x, S.z, 60, 'true', 'id') if a[-1].area > 0 and a[-1].distance(shapely.box(S.x - 14, S.z - 14, S.x + 14, S.z + 14)) < 1]
         if id == 'purana_qila': hide += [[round(v, 1) for v in g.representative_point().coords[0]] for g in ids('bld', '3febe315', '7d37217b', '913ee2c2')]
+        if id == 'rashtrapati': hide += [[-2712.7, -97.9]]
         if id == 'red_fort': hide += [[round(v, 1) for v in g.representative_point().coords[0]] for g in ids('bld', '8fae9a14', '95d7f53e', 'd8805303', '5acd104a')]
         J['lm'][id] = dict(name=name, x=S.x, z=S.z, y=round(dem(S.x, S.z), 2), ry=round(float(S.r), 3), r=round(r, 1), h=round(float(P[:, 1].max()), 1), far=reach, solids=[[[round(float(v), 1) for v in p] for p in s.simplify(.3).exterior.coords[:-1]] for s in sp if s.geom_type == 'Polygon'], tops=[top(s) for s in sp if s.geom_type == 'Polygon'], hide=hide); print(id, 'tris', tri, kb // 1024, 'KB', 'r', round(r), 'h', round(float(P[:, 1].max()), 1), 'solids', len(sp), 'hide', len(hide), flush=True)
-    for id, f in (('metro_station', metro_station), ('metro_train', metro_train)):
+    for id, f in (('metro_station', metro_station), ('metro_station_b', lambda b: metro_station(b, False)), ('metro_train', metro_train)):
         if want and id not in want: continue
         L = []; 
-        for lod in (0, 1): b = B(lod); f(b); L.append(finish(b, 40, 10, id == 'metro_station')); lod == 0 and (sol := b.solids)
+        for lod in (0, 1): b = B(lod); f(b); L.append(finish(b, 40, 10, id != 'metro_train')); lod == 0 and (sol := b.solids)
         tri, kb = pack(OUT + id + '.bin', L, None); print(id, tri, kb // 1024, 'KB')
-        if id == 'metro_station': J['station'] = [[[round(float(v), 1) for v in p] for p in s] for s in sol]; J['stations'] = [s[:4] + [round(dem(s[1], s[2]), 2), s[4]] for s in stations()]; print('stations', len(J['stations']), sorted({s[5] for s in J['stations']}))
+        if id == 'metro_station': J['station'] = [[[round(float(v), 1) for v in p] for p in s] for s in sol]; J['stations'] = [s[:4] + [round(dem(s[1], s[2]), 2), s[4]] for s in stations()]; J['stations'] = [s + [o] for s, o in zip(J['stations'], on_road(J['stations'], J['station']))]; print('blocked entrances', sum(any(s[6][9:]) for s in J['stations'])); print('stations', len(J['stations']), sorted({s[5] for s in J['stations']}))
     json.dump(J, open(OUT + 'index.json', 'w'), separators=(',', ':'), ensure_ascii=False)
 if __name__ == '__main__': main()
