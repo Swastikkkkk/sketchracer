@@ -167,7 +167,7 @@ export class Vehicle {
   walls() {
     this.hit *= 1 - DT * 6; this.scrape *= 1 - DT * 8; const { p, v, w, R, t } = this, im = 1 / this.spec.mass, iI = 1 / this.Iy; if (Math.abs(this.d || 0) + this.dim.halfLen + 3 < Math.min(t.bL[this.hint], t.bR[this.hint]) - 1) return;
     for (let c = 0; c < 4; c++) {
-      const X = (c & 1 ? -1 : 1) * this.dim.halfWid * .95, Z = (c < 2 ? 1 : -1) * this.dim.halfLen * .97, rx = R[0] * X + R[2] * Z, rz = R[6] * X + R[8] * Z; t.locate(p[0] + rx, p[2] + rz, this.hint, O); const pen = Math.abs(O.d) - t.at(O.d > 0 ? t.bL : t.bR, O) + .28; if (pen <= 0) continue;
+      const X = (c & 1 ? -1 : 1) * this.dim.halfWid, Z = (c < 2 ? 1 : -1) * this.dim.halfLen * .985, rx = R[0] * X + R[2] * Z, rz = R[6] * X + R[8] * Z; t.locate(p[0] + rx, p[2] + rz, this.hint, O); const pen = Math.abs(O.d) - t.at(O.d > 0 ? t.bL : t.bR, O) + .34; if (pen <= 0) continue;
       const sg = O.d > 0 ? 1 : -1, nx = -O.tz * sg, nz = O.tx * sg, push = Math.min(pen * .5, .4); p[0] += nx * push; p[2] += nz * push; const vx = v[0] + w[1] * rz, vz = v[2] - w[1] * rx, vn = vx * nx + vz * nz; if (vn >= 0) continue;
       const rn = rz * nx - rx * nz, j = -(vn < -2 ? 1.16 : 1) * vn / (im + rn * rn * iI), tx = O.tx, tz = O.tz, vt = vx * tx + vz * tz, rt = rz * tx - rx * tz, jt = clamp(-vt / (im + rt * rt * iI), -.16 * j, .16 * j);
       v[0] += (nx * j + tx * jt) * im; v[2] += (nz * j + tz * jt) * im; const w1 = Math.max(4.5, Math.abs(w[1])); w[1] = clamp(w[1] + (rn * j + rt * jt) * iI, -w1, w1); this.hit = Math.max(this.hit, Math.min(1, -vn / 14)); if (Math.abs(vt) > 1) this.scrape = 1; this.cx = p[0] + rx; this.cy = p[1]; this.cz = p[2] + rz; if (vn < -1.5) this.impact = Math.max(this.impact || 0, -vn);
