@@ -1,0 +1,5 @@
+// node tools/ncr/hidden.mjs tilesdir out.json -- underpasses the game leaves out because a building stands on top of them, for graph.py
+import fs from 'fs'; import zlib from 'zlib'; import { decode } from '../../src/ncr/decode.js'; import { index } from '../../src/ncr/city.js'; import { place } from '../../src/ncr/lmtile.js';
+const LM = Object.values(JSON.parse(fs.readFileSync(new URL('../../public/ncr/lm/index.json', import.meta.url))).lm), [dir, out] = process.argv.slice(2), O = []; let seen = 0;
+for (const f of fs.readdirSync(dir)) { if (!f.endsWith('.bin') || !/^-?\d+_/.test(f)) continue; const b = zlib.gunzipSync(fs.readFileSync(`${dir}/${f}`)), t = decode(b.buffer.slice(b.byteOffset, b.byteOffset + b.length)), r = t.r; let any = 0; for (let e = 0; e < r.n; e++) if (r.fl[e] & 8) any++; if (!any) continue; seen += any; index(place(t, LM)); for (let e = 0; e < r.n; e++) if (r.fl[e] & 8) { const a = r.start[e] * 3, c = (r.start[e + 1] - 1) * 3; O.push([r.p[a], r.p[a + 2], r.p[c], r.p[c + 2]].map((v) => +v.toFixed(1))); } }
+fs.writeFileSync(out, JSON.stringify(O)); console.log('underpasses', seen, 'hidden', O.length);
