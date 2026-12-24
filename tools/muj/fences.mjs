@@ -1,0 +1,6 @@
+// node tools/muj/fences.mjs > fences.json -- the plot walls and poles that the tile builder (src/ncr/mesh.js) puts along the streets, for clutter.py: [[x0, z0, x1, z1], ...] in map metres
+globalThis.self = globalThis; for (const k of ['__NCR__', '__SAT__', '__VEG__', '__LM__', '__MUJ__']) globalThis[k] = '0';
+import fs from 'fs'; import zlib from 'zlib'; const { decode } = await import('../../src/ncr/decode.js'), { index } = await import('../../src/ncr/city.js'), { place } = await import('../../src/ncr/lmtile.js'), { build } = await import('../../src/ncr/mesh.js');
+const D = new URL('../../public/muj/', import.meta.url).pathname, LM = Object.values(JSON.parse(fs.readFileSync(D + 'lm/index.json')).lm).map((l) => ({ ...l, hide: l.hide || [] })), un = (f) => { const b = zlib.gunzipSync(fs.readFileSync(f)); return b.buffer.slice(b.byteOffset, b.byteOffset + b.length); }, out = [];
+for (const f of fs.readdirSync(D).filter((f) => /^-?\d+_-?\d+\.bin$/.test(f))) { const t = index(place(decode(un(D + f)), LM)); t.sandy = true; const F = build(t, null, 1).fence; for (let i = 0; i < F.length; i += 4) out.push([F[i] + t.cx, F[i + 1] + t.cz, F[i + 2] + t.cx, F[i + 3] + t.cz].map((v) => +v.toFixed(2))); }
+console.log(JSON.stringify(out));
