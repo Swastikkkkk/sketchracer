@@ -15,13 +15,13 @@ NAMES={'1141643440':'B7 Block','1151360713':'B2 Block','1158516081':'B4 Block','
 CAMPUS={**{i:dict(paint=17,cls='apartments',seed=22) for i in('1159753599','1164410983','1164291981')},'1141643445':dict(paint=OCHRE,cls='university',seed=30),'1356153775':dict(paint=OCHRE,cls='university',seed=40,h=13.5),'1164291057':dict(paint=OCHRE,cls='industrial',seed=9),'1159010179':dict(paint=OCHRE,cls='university',seed=12,h=5),'15777926':dict(paint=BUFF,cls='university',seed=50),'1158936647':dict(paint=9,cls='shed')}
 # built after the footprint sets were made and not in OSM yet: outlines read off Sentinel-2 (about 8 m exact), eight to ten floors counted from the road. In campus grid metres (along, across)
 def grid(P): c,s=.9354,-.3535;return [(u*c-v*s,u*s+v*c) for u,v in P]
-EXTRA=[dict(p=grid([(-276,-192),(-160,-192),(-160,-174),(-258,-174),(-258,-152),(-183,-152),(-183,-134),(-276,-134)]),floors=9,step=1,L=17,paint=NEWSET,id=1),dict(p=grid([(-48,-109),(-26,-109),(-26,-97),(-48,-97)]),h=4,paint=OCHRE,name='Nothing Before Coffee'),dict(p=grid([(-14,-106),(8,-106),(8,-94),(-14,-94)]),h=4,paint=OCHRE)]
+EXTRA=[dict(p=grid([(-276,-192),(-160,-192),(-160,-174),(-258,-174),(-258,-152),(-183,-152),(-183,-134),(-276,-134)]),floors=9,step=1,L=17,paint=NEWSET,id=1)]
 GATES=[(6.2,120.9),(244.2,207.8),(-26.5,134.2)]
 
 # the places everyone goes to. Positions from OpenStreetMap (Baba, Janak, Highway King) and from the published addresses; hot() stands each at the edge of its street, front to the street
 import numpy as np,shapely as _s
 HK=(692,1362)
-HOT=[('Baba Ki Thadi','thadi',-72,-42,7.5),('Janak Ki Thadi','janak',-168,-389,11),('Baba Ki Thadi, Dahmi Kalan','thadi',38,924,7.5),('Stoa','stoa',-15,883,15),('Highland','bar',-185,-580,13),
+HOT=[('Janak Ki Thadi','janak',-168,-389,11),('Baba Ki Thadi, Dahmi Kalan','thadi',38,924,7.5),('Stoa','stoa',-15,883,15),('Highland','bar',-185,-580,13),
  # the row on Dahmi Kalan Road: both stand 13.5 m from its middle, left and right of one party wall
  ('Mystery Machine 0.2','mm2',196.3,1039.7,11),('The Liquor Shop','theka',182.3,1027.6,11.4),('D-Town','dtown',230,1017,18),('Mystery Machine','mm',-148,-378.3,11.5),('CrossRoads Cafe','cross',508.8,544.4,9)]
 def hot(E):

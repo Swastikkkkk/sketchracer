@@ -48,17 +48,19 @@ SMALL={'stone','stones','brick','tuft'};items={k:[] for k in S};fence=[];done=[]
 def near(g):
     a,b,c,d=g.bounds;return {i for x in range(int(a//8),int(c//8)+1) for y in range(int(b//8),int(d//8)+1) for i in cell.get((x,y),())}
 # how high the ground is dressed: footpaths where side.js lays them (kerb), sand elsewhere
-KB={'Manipal University Road':((-335,285),(-115,425)),'Vinayak Marg':((-100,430),(-100,430))};KL=[(LS(e[8]),e[6]/2,KB[e[7]]) for e in E if e[7] in KB and e[2]==4]
+KB={'Manipal University Road':((-335,285),(-2,425)),'Vinayak Marg':((-100,430),(-100,430))};KL=[(LS(e[8]),e[6]/2,KB[e[7]]) for e in E if e[7] in KB and e[2]==4]
 def lift(x,z):
     p=PT(x,z)
     for l,hw,(w,o) in KL:
         d=l.distance(p)
         if d<hw+1.75: q=l.interpolate(l.project(p));a,b=w if x<q.x else o;return 15 if a<q.y<b and d>hw else 4
     i=RT.query(p.buffer(1.4),'intersects');return 4 if any(roads[j][2]<=8 for j in i) else 0
+WHEELS={'bike','scooter','hatch','sedan','suv','auto','tipper','thela','stall','sand','gravel','rubble','bricks','tank','bench','nopark'};NOCAR=shapely.union_all([LS([(-104,-126),(-91.5,-84),(-70,-26),(-58,2)]).buffer(15),LS([(-172,-345),(-200,-360)]).buffer(12)]) # the stalls and the garden gate stay in view
 def put(k,x,z,a,s=1,pad=.12,force=False):
     w,l,o=S[k];w*=s;l*=s;g=affinity.translate(affinity.rotate(shapely.box(-w/2,-l/2,w/2,l/2),-np.degrees(a),origin=(0,0)),x,z);p=PT(x,z);g=p.buffer(w/2) if o=='ring' else g
     if len(RT.query(g.buffer(.70),'intersects')) or len(JT.query(g,'intersects')): return False
     if len(OT.query(g,'intersects')): return False
+    if k in WHEELS and NOCAR.intersects(p): return False
     if k not in SMALL:
         if k!='tank' and not force and hidden(p): return False
         if len(TT.query(g.buffer(.45),'intersects')): return False

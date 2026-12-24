@@ -1,7 +1,15 @@
 # The green parts of the campus: lawns, courts and the plaza as rounded boxes [x, z, cos, sin, half width, half length, corner radius, type], the cricket ground as a circle, and where the trees stand. Outlines are OpenStreetMap's; the tree rows,
 # the thickets in front of the dome and the paving were read off the satellite picture and photographs (to a metre or two)
 import numpy as np,shapely,shapely.affinity as af,cv2
-LAWN,BASKET,TENNIS,BADM,VOLLEY,SOCCER,PLAZA,TURF,BOXES,SLAB,TERRA,PAVE=range(12);GRASSY=(LAWN,SOCCER,TURF);CR=(35.9,-317.1,78.3) # cricket ground: centre and radius to the walking path
+LAWN,BASKET,TENNIS,BADM,VOLLEY,SOCCER,PLAZA,TURF,BOXES,SLAB,TERRA,PAVE,WILD=range(13);GRASSY=(LAWN,SOCCER,TURF);CR=(35.9,-317.1,78.3) # cricket ground: centre and radius to the walking path
+# Wild Garden beside Manipal University Road, read off the satellite picture: its outline, the stone paths with their half widths, the plaza, and the frame of the white sheds at its north end
+WG_POLY=[(-84.9,-78.1),(-69.6,-39.1),(-43,-39.4),(-40.5,-82),(-46,-86),(-61,-82.3)];WG_PLAZA=[(-59.6,-51.5),(-55.6,-52.4),(-53.9,-58),(-54.6,-65),(-57.6,-67.8),(-60.2,-63),(-60.9,-56.5)];WG_PATHS=[([(-71.4,-38.6),(-67,-42.6),(-62.5,-47.4),(-58.4,-53)],1.25),([(-57.4,-66),(-58.6,-71.5),(-62.5,-75.5)],1.15),([(-57.6,-70),(-53,-75),(-50.6,-79.5)],1.0),([(-60.4,-60),(-66,-61.5),(-70.6,-62.8)],.85),([(-62.5,-75.5),(-70,-74.6),(-76,-73)],1.0)];WG_O=(-61.,-70.);WG_RY=11.7
+def wgarden(rng): # real trees between the paths
+    G=shapely.Polygon(WG_POLY).buffer(-1.6).difference(shapely.union_all([shapely.LineString(P).buffer(w+1.1) for P,w in WG_PATHS]+[shapely.Polygon(WG_PLAZA).buffer(1.2),shapely.Point(-48.6,-72.6).buffer(6),shapely.Point(-74.6,-59.5).buffer(6.4)]));G=G.intersection(shapely.box(-90,-73,-30,-30));O=[];a,b,c,d=G.bounds
+    for _ in range(4000):
+        p=(rng.uniform(a,c),rng.uniform(b,d))
+        if G.contains(shapely.Point(p)) and all((p[0]-u)**2+(p[1]-v)**2>13 for u,v,h in O): O.append((*p,rng.uniform(3.4,7.6)))
+    return O[:46]
 U=np.array([.9354,-.3535]);V=np.array([.3535,.9354]) # the campus grid
 def plots(N,W,Wd):
     O=[]
@@ -20,6 +28,7 @@ def plots(N,W,Wd):
     box(q((177.3,60.4),20,4.6),PLAZA+.25,.5);T={'basketball':BASKET,'tennis':TENNIS,'badminton':BADM,'volleyball':VOLLEY,'soccer':SOCCER,'american_football':TURF}
     for id,t,nn in W:
         if t.get('leisure')=='pitch' and t.get('sport') in T: box([N[n] for n in nn],T[t['sport']],.3 if -330<np.mean([N[n][0] for n in nn])<-60 and np.mean([N[n][1] for n in nn])>20 else .2)
+    O.append([-60.5,-60.5,.979,-.203,17.5,19.5,7.,WILD])
     for ty,x,z,w,h in NEAR: box(q((x,z),w,h),ty,.3 if x<0 and z>0 else .2)
     return O
 HOSTELS=('1141643440','1151360712','1151360713','1151360714','1158512990','1158514978','1158514979','1158515143','1158516082')
@@ -58,7 +67,7 @@ def trees(N,W,Wd,MODELS,rng): # x z height
     for s in(9,14,-9,-14): a=np.array((-160,353.))+np.array((.342,.94))*s;row(ln(a,a+np.array((122,-44.4))),5,5,9,.8) # the lane to the faculty flats
     fill(shapely.Point(-142,368).buffer(19),5.6,5,9);fill(box((-78,392),24,9).difference(box((-78,397),28,13)).buffer(0),6,3,5)
     for a,b in(((-66,262),(8,234)),((-80,300),(12,266))): row(ln(a,b),3.6,4,7,.6) # hedged turf behind the girls' blocks
-    fill(shapely.Point(-58,-70).buffer(17),5.2,3.5,7);row(ln((-20,-150),(-36,-62)),4.6,5,8,.9);row(ln((-15,-150),(-31,-62)),5.2,5,8,.9)
+    O+=wgarden(np.random.default_rng(4));row(ln((-20,-150),(-36,-62)),4.6,5,8,.9);row(ln((-15,-150),(-31,-62)),5.2,5,8,.9)
     for id in MODELS[:3]: # round the academic blocks, and their courts full of trees
         g=ring(id);row(g.buffer(5.5,join_style=2).exterior,6.4,5,8.4,.9);[fill(shapely.Polygon(i).buffer(-4),6.2,4.5,8) for i in g.interiors]
     B_=shapely.union_all([shapely.Polygon([N[n] for n in nn]).buffer(0) for _,t,nn in W if 'building' in t and len(nn)>3]);R_=shapely.union_all([shapely.LineString([N[n] for n in nn]).buffer(5.2 if t['highway'] in('service','residential','unclassified','tertiary','secondary') else 1.6) for _,t,nn in W if 'highway' in t and len(nn)>1])

@@ -4,7 +4,7 @@ import { hash } from './bld.js';
 const near0 = (x, z, r) => Math.hypot(x - 60, z - 10) < r;
 // 2: footpath with a painted kerb, 1: a kerb alone, 0: none. west: the west side of a street running north and south
 export function kerb(name, cls, x, z, west) {
-  if (name === 'Manipal University Road') return west ? (z > -335 && z < 285 ? 2 : 0) : (z > -115 && z < 425 ? 2 : 0);
+  if (name === 'Manipal University Road') return west ? (z > -335 && z < 285 ? 2 : 0) : (z > -2 && z < 425 ? 2 : 0);
   if (name === 'Vinayak Marg') return z > -100 && z < 430 ? 2 : 0;
   return cls === 8 && near0(x, z, 430) ? 1 : 0;
 }

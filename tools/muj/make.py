@@ -83,7 +83,7 @@ for b,src,lv,cl in c.execute("select st_aswkb(geometry),src,num_floors,class fro
     if not g.within(shapely.box(-3300,-3300,3300,3300)) or T1.query(g,'intersects').size and sum(g.intersection(T1.geometries[i]).area for i in T1.query(g,'intersects'))>.08*g.area: continue
     q=g.representative_point();sh=[s for s in SHEDS if shapely.Polygon(s).contains(q)]
     if min(np.hypot(q.x-x,q.y-y) for x,y in GATES)<17 or any(np.hypot(q.x-x,q.y-y)<r for _,_,x,z_,r in () ): continue
-    if HOTC.distance(g)<1 or sh or CPT.intersects(g): continue
+    if HOTC.distance(g)<1 or sh or CPT.intersects(g) or np.hypot(q.x+90,q.y+23)<16: continue # the last one is not there any more: a fence, a pavement and benches
     if not sh and UNI.contains(q): EST.append([q.x,q.y,OCHRE,int(abs(q.x*7+q.y))%255,0])
     if g.contains(shapely.Point(HK).buffer(.1)) or g.distance(shapely.Point(HK))<14 and g.area>350: EST.append([q.x,q.y,17,71,0]);B.append((g,'apartments','Hotel Highway King',max(13.5,height(g)),None));print('Highway King',round(g.area),height(g));continue
     m=height(g);B.append((g,'roof' if sh else None,'',2.6 if sh else m if m>2.2 else 3.2,None))
@@ -148,7 +148,7 @@ for i in range(len(k)): # the canopy map is older than the gardens: near what wa
 from grounds import plots as gplots,CANOPY
 def bare(X,Z): # no tree on a court, a plaza or under a solar roof
     o=np.zeros(len(X),bool)
-    for x,z,c,sn,w,h,r,ty in [p for p in gplots(N,W,Wd) if p[7] not in(0,9)]+[(x,z,.9354,-.3535,16.5 if i<7 else 11.5,4.6,0,1) for i,(x,z) in enumerate(CANOPY)]: o|=(np.abs((X-x)*c+(Z-z)*sn)<w+1.3)&(np.abs(-(X-x)*sn+(Z-z)*c)<h+1.3)
+    for x,z,c,sn,w,h,r,ty in [p for p in gplots(N,W,Wd) if p[7] not in(0,9,12)]+[(x,z,.9354,-.3535,16.5 if i<7 else 11.5,4.6,0,1) for i,(x,z) in enumerate(CANOPY)]: o|=(np.abs((X-x)*c+(Z-z)*sn)<w+1.3)&(np.abs(-(X-x)*sn+(Z-z)*c)<h+1.3)
     return o
 k&=~bare(q['x'],q['z']);GT=GT[~bare(GT[:,0],GT[:,1])];q={a:v[k] for a,v in q.items() if a in('x','z','h')};TX+=[tuple(t) for t in GT];print('garden trees',len(GT))
 TX=np.array(TX);np.savez_compressed('trees2.npz',x=np.r_[q['x'],TX[:,0]].astype(np.float32),z=np.r_[q['z'],TX[:,1]].astype(np.float32),h=np.r_[q['h'],TX[:,2].astype(np.uint8)]);print('street trees',len(TX))

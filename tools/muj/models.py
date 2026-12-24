@@ -224,7 +224,7 @@ def admin(lods):
     r=S.loc(np.array(body.simplify(.35).exterior.coords)[:-1]);ry=float(np.degrees(np.arctan2(n[0],n[1])));fh=(H-1.6-1.2)/3
     for l in(0,1):
         b=B(l);b.prism(r,H-1.0,H-.95,CONC,(.46,.42,.35),wall=False)
-        CR1,CR2,CR3=(.60,.475,.345),(.52,.40,.285),(.68,.575,.45)
+        CR1,CR2,CR3=(1.0,.725,.44),(.90,.63,.37),(1.0,.86,.64)
         def oculus(x,y,rr):
             a=np.arange(17)/16*2*np.pi;o=np.c_[x+np.cos(a)*(rr+.2),y+np.sin(a)*(rr+.2),np.full(17,.10)];q=np.c_[x+np.cos(a)*rr,y+np.sin(a)*rr,np.full(17,.12)];c=np.array((x,y,.12))
             for k in range(16): b.tri([[q[k],q[k+1],c]],GLASS,WIN);b.quad(o[k],o[k+1],q[k+1],q[k],PLASTER,CR3)
@@ -237,7 +237,7 @@ def admin(lods):
                 with b.at(0,0,.25):
                     for q in(-2.2,2.2):
                         for y in(1.6,5.9,9.2,12.3): window(b,(x0+x1)/2+q,y,1.35,1.75,False,CR3)
-                    if not b.lod: [b.quad((x0,y,.012),(x1,y,.012),(x1,y+.05,.012),(x0,y+.05,.012),PLASTER,(.33,.25,.175)) for y in np.arange(.7,H-2.6,.62)]
+                    if not b.lod: [b.quad((x0,y,.012),(x1,y,.012),(x1,y+.05,.012),(x0,y+.05,.012),PLASTER,(.56,.43,.295)) for y in np.arange(.7,H-2.6,.62)]
             if L<9: b.quad((end,0,0),(L-end,0,0),(L-end,H,0),(end,H,0),PLASTER,CR1)
             else: b.quad((end,5.2,0),(L-end,5.2,0),(L-end,H,0),(end,H,0),PLASTER,CR1)
             for i in range(k):
@@ -266,7 +266,7 @@ def admin(lods):
             for x in(-9,-4.5,4.5,9): [b.quad((x-.8,y,zf-11.3),(x+.8,y,zf-11.3),(x+.8,y+2.6,zf-11.3),(x-.8,y+2.6,zf-11.3),GLASS,WIN) for y in(3.4,7.6,11.6)]
             b.box(5,6.5,.5,0,2.2,zf-11.6,PLASTER,CR3);b.lod or (b.quad((-1.5,9.6,zf-11.2),(1.5,9.6,zf-11.2),(1.5,13.4,zf-11.2),(-1.5,13.4,zf-11.2),PLASTER,(.10,.045,.02)),b.lathe([(.01,0),(.62,.02)],16,GOLD,(.6,.4,.1),0,zf-11.1));b.quad((-1.7,2.2,zf-11.3),(1.7,2.2,zf-11.3),(1.7,7.4,zf-11.3),(-1.7,7.4,zf-11.3),DARK)
             stairs(b,26,2.2,7,0,0,zf-.1,PLASTER,STEP,14 if not b.lod else 5)
-        b.lathe([(11.2,H-1),(11.2,18.6),(10.9,18.7),(9.7,18.7),(9.7,25.6),(10.4,26.1),(10.4,26.7),(8.9,26.8),(8.9,30.2),(9.4,30.6),(9.4,31.1),(8.2,31.2)],36,PLASTER,CR1,smooth=False);b.lathe([(12.6,H-.4),(12.9,18.2),(12.9,18.75),(12.3,18.8),(9.6,18.8)],36,PLASTER,CR3)
+        b.lathe([(11.2,H-1),(11.2,18.6),(10.9,18.7),(9.7,18.7),(9.7,25.6),(10.4,26.1),(10.4,26.7),(8.9,26.8),(8.9,30.2),(9.4,30.6),(9.4,31.1),(8.2,31.2)],36,PLASTER,(1.0,.83,.58),smooth=False);b.lathe([(12.6,H-.4),(12.9,18.2),(12.9,18.75),(12.3,18.8),(9.6,18.8)],36,PLASTER,CR3)
         if not b.lod:
             for i in range(18):
                 with b.at(0,0,0,i*20):
@@ -312,7 +312,7 @@ def pole(b,x,z,h,flag):
     if flag:
         for i,c in enumerate(((.02,.18,.03),(.7,.7,.68),(.70,.22,.02))):
             for q in(1,-1): P=[(x+.1,h-2.6+i*.8,z),(x+3.5,h-2.9+i*.8,z+.35),(x+3.5,h-2.1+i*.8,z+.35),(x+.1,h-1.8+i*.8,z)];b.quad(*(P if q>0 else P[::-1]),PLASTER,c)
-GLIST=[]
+GLIST=[];WALK=[]
 def gate(name,x,z,ry,opens,flag=None,reception=None,ghs=False): # opens: the clear widths between piers, along the wall. +z looks to the road
     def f(lods):
         S=Site(name,x,z,dem(x,z),1500,260);c,s=np.cos(np.radians(ry)),np.sin(np.radians(ry));wd=lambda a,e:(S.x+a*c+e*s,S.z-a*s+e*c);tot=sum(opens)+1.5*len(opens)
@@ -1032,13 +1032,14 @@ def main():
     'lhc':lhc,'admin':admin,'knowledge':knowledge,'mess':mess}
     # the main gate stands where the campus road leaves Manipal University Road, the ceremonial one on Vinayak Marg in front of the portico
     ALL['gate']=gate('Main Gate',GX,GZ,GR,(9.6,),reception=(-24,-6,20,8));ALL['gate_vip']=gate('VIP Gate',VX,VZ,VR,(8.0,),flag=(-7,-9));ALL['gate_ghs']=gate('Hostel Gate',-26.5,134.2,float(np.degrees(np.arctan2(.948,-.316))),(10.6,),ghs=True)
-    ALL.update(ground_things())
+    ALL.update(ground_things());ALL.update(wild_all());from grounds import WG_PATHS,WG_PLAZA;WALK=[[*a,*b,w] for P,w in WG_PATHS for a,b in zip(P[:-1],P[1:])]+[[-58,-54,-57,-64.5,3.1]]
     J=[];want=sys.argv[2:]
     def run(id,f):
         L=[];S=f(L);o=[finish(b,40 if i==0 else 20,16) for i,b in enumerate(L)]
         if S.y==0: 
             for P,*_ in o: P[P[:,1]==-2.5,1]=0 
         tri,kb=pack(OUT+id+'.bin',o,None);P=o[0][0];r=float(np.hypot(P[:,0],P[:,2]).max());J.append((id,dict(name=S.name,x=S.x,z=S.z,y=S.y,ry=0,r=round(r,1),h=round(float(P[:,1].max()),1),far=S.far,solids=S.solids,tops=S.tops,hide=[],**({'near':S.near} if S.near else {}))));print(id,'tris',tri,kb//1024,'KB h',round(float(P[:,1].max()),1),'solids',len(S.solids),flush=True)
+    if want: [run(i,ALL[i]) for i in want];return
     for id,f in ALL.items(): run(id,f)
     W_=boundary();cells={}
     for p,k in W_:
@@ -1049,8 +1050,8 @@ def main():
     for i,(c,l) in enumerate(sorted(cells.items())): run(f'wall{i}',wall(l,i))
     run('edge',blocks)
     for i,(n,k,x,z,r) in enumerate(hot(E)): run(f'hot{i}',hotspot(n,k,x,z,r))
-    ZW={'mm2':8.5,'theka':12.5,'dtown':23,'mm':10,'cross':7.5,'thadi':6,'janak':9,'stoa':11,'bar':9.5};cleared([front(x,z,ZW[k],-13 if k=='dtown' else -6,shapely.Point(x,z).distance(min((shapely.LineString(e[8]) for e in E if e[2] in(3,4,5,6)),key=lambda l:l.distance(shapely.Point(x,z))))+2) for n,k,x,z,r in hot(E)])
-    json.dump({'lm':dict(J),'stations':[],'station':[]},open(OUT+'index.json','w'),separators=(',',':'));from grounds import plots;json.dump({'plots':plots(Nn,W,Wd),'boards':BOARDS,'fence':FENCE,'gates':GLIST},open(P_+'/extra.json','w'),separators=(',',':'),ensure_ascii=False);print('walls',len(W_),'boards',len(BOARDS),'fence pieces',len(FENCE))
+    ZW={'mm2':8.5,'theka':12.5,'dtown':23,'mm':10,'cross':7.5,'thadi':6,'janak':9,'stoa':11,'bar':9.5};cleared([front(x,z,ZW[k],-13 if k=='dtown' else -6,shapely.Point(x,z).distance(min((shapely.LineString(e[8]) for e in E if e[2] in(3,4,5,6)),key=lambda l:l.distance(shapely.Point(x,z))))+2) for n,k,x,z,r in hot(E)]+ROWZ+[shapely.Polygon([(np.array(WG_O)+np.array([.979,-.203])*a+np.array([.203,.979])*b) for a,b in((-21,-28),(34,-28),(34,-9),(4,-6),(-21,-8))])])
+    json.dump({'lm':dict(J),'stations':[],'station':[]},open(OUT+'index.json','w'),separators=(',',':'));from grounds import plots;json.dump({'plots':plots(Nn,W,Wd),'boards':BOARDS,'fence':FENCE,'gates':GLIST,'walk':WALK},open(P_+'/extra.json','w'),separators=(',',':'),ensure_ascii=False);print('walls',len(W_),'boards',len(BOARDS),'fence pieces',len(FENCE))
 if __name__=='__main__':
     # where the campus roads cross the wall lines
     g=shapely.Polygon(ring(CAMPUSAREA[0])).buffer(0)
@@ -1060,4 +1061,4 @@ if __name__=='__main__':
             for p in shapely.get_parts(x): p.geom_type=='Point' and np.hypot(p.x,p.y)<500 and print('crossing',e[2],e[7],round(p.x,1),round(p.y,1),e[8][0].round(),e[8][-1].round())
     GX=GZ=GR=VX=VZ=VR=0
     if os.environ.get('LOOK'): sys.exit()
-    exec(open(H_+'/gates.py').read());main()
+    exec(open(H_+'/gates.py').read());exec(open(H_+'/wild.py').read());main()

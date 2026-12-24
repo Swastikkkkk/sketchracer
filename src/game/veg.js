@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { WORLD, GRID } from './track.js';
 import { rng, vnoise, fbm, smooth, clamp } from './noise.js';
 import { MODE, drop, shadowOnly, viewOnly, Batch, U, skr, loadTex, loadArray, loadImg, loadJSON, GLSL_NOISE } from './gfx.js';
-import { lookOf, BIOMES } from './terrain.js';
+import { lookOf, BIOMES } from './terrain.js'; import { Turf } from './turf.js';
 
 // What grows where. kinds: [asset, size, colour]. n: plants on High, cell: closest spacing in metres
 const FLORA = {
@@ -163,6 +163,12 @@ export async function buildGrass(track, scene, q) {
     const me = new THREE.Mesh(g, m); me.frustumCulled = false; me.receiveShadow = true; me.renderOrder = 2; scene.add(me); layers.push(me);
   };
   if (q.grass > 0) { mk(20000 * q.grass, 24, 1.15, 1, 0); mk(16000 * q.grass, 80, 2.1, 1.12, 12); }
+  if (look !== 'desert') { const T = new Turf(scene, q.key, { key: 'verge' + MODE.wet, pars: GLSL_NOISE, uniforms: { uH: { value: h }, uE: { value: et }, uGT: { value: new THREE.Vector3(...W[4]) }, uSw: { value: new THREE.Vector4(...W) } }, at: /* glsl */`uniform sampler2D uH, uE, uCtl, uMac; uniform vec3 uGT; uniform vec4 uSw;
+    vec4 turfAt( vec2 p, out vec3 col ) { vec2 u = ( p + 1280.0 ) / 4.0, i = floor( u ), f = u - i; ivec2 a = ivec2( clamp( i, 0.0, 639.0 ) ); float A = texelFetch( uH, a, 0 ).r, B = texelFetch( uH, a + ivec2( 1, 0 ), 0 ).r, C = texelFetch( uH, a + ivec2( 0, 1 ), 0 ).r, D = texelFetch( uH, a + ivec2( 1, 1 ), 0 ).r, y = f.x + f.y < 1.0 ? A + ( B - A ) * f.x + ( C - A ) * f.y : D + ( C - D ) * ( 1.0 - f.x ) + ( B - D ) * ( 1.0 - f.y );
+      vec2 q0 = p / 2560.0 + 0.5; vec4 e = texture2D( uE, q0 ) * 255.0, ct = texture2D( uCtl, q0 ), mac = textureLod( uMac, q0, 1.0 ); float ee = ( e.r - 32.0 ) / 8.0, c1 = vn( p * 0.42 ), c2 = vn( p * 0.07 + 9.0 ), n3 = vn( p * 0.021 ), cl = vn( p * 2.1 ) * 0.6 + vn( p * 6.7 ) * 0.4;
+      float lng = smoothstep( 2.2, 4.4, ee + ( c1 - 0.5 ) * 1.6 ), h = mix( 0.050, 0.13, lng ) * ( 0.6 + 0.8 * cl ); h *= smoothstep( 0.15, 0.9, ee + ( cl - 0.5 ) * 0.8 ) * step( ct.g, 0.08 ) * ( 1.0 - 0.75 * smoothstep( 0.35, 0.9, ct.r ) ) * ( 1.0 - 0.9 * smoothstep( 0.30, 0.70, mac.a + ( cl - 0.5 ) * 0.3 ) ) * ( 1.0 - e.b / 255.0 ) * ( 1.0 - smoothstep( 0.45, 0.7, length( vec2( B - A, C - A ) ) * 0.25 ) );
+      col = mac.rgb * uGT * mix( vec3( 1.02, 1.05, 1.02 ), vec3( 1.14, 1.06, 0.98 ), c2 ) * ( 0.80 + 0.4 * cl ) * mix( 1.0, ct.b, 0.85 ) * ${MODE.wet ? '0.62' : '1.0'}; return vec4( y + ( e.g - 128.0 ) / 160.0, h, 1.15, clamp( uSw.w * ( 0.3 + 0.9 * n3 ), 0.0, 0.7 ) ); }
+` }); if (T.mesh) layers.push(T.mesh); }
   return layers;
 }
 export function buildRocks(track, scene, ground, q) {

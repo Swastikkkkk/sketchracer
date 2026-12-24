@@ -6,7 +6,8 @@ import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 export const U = { // uniforms shared by every material
   uBake: { value: null }, uBO: { value: new THREE.Vector3(0, 0, 2560) }, // uBO: centre and size of the baked map in the city
   uSnow: { value: 0 }, uCtl: { value: null }, uMac: { value: null }, // uMac: painted ground colour, rgb linear albedo, a = bare soil, uv = xz / 2560 + .5
-  uTime: { value: 0 }, uHazeK: { value: new THREE.Vector3(1, 1, 1) }, uCube: { value: null }, uCubeOn: { value: 0 }, uSun: { value: new THREE.Vector3(0, 1, 0) }, uHazeA: { value: new THREE.Color() }, uHazeB: { value: new THREE.Color() }, uHaze: { value: new THREE.Vector3(0.0003, 0.01, 0) },
+  uTime: { value: 0 }, uCld: { value: new THREE.Vector4(0, 1 / 420, 0, 0) }, // shadows of the clouds: depth, scale, drift
+  uHazeK: { value: new THREE.Vector3(1, 1, 1) }, uCube: { value: null }, uCubeOn: { value: 0 }, uSun: { value: new THREE.Vector3(0, 1, 0) }, uHazeA: { value: new THREE.Color() }, uHazeB: { value: new THREE.Color() }, uHaze: { value: new THREE.Vector3(0.0003, 0.01, 0) },
   uHP: { value: Array.from({ length: 4 }, () => new THREE.Vector3(0, -999, 0)) }, uHD: { value: Array.from({ length: 4 }, () => new THREE.Vector3(0, 0, 1)) }, uFlood: { value: new THREE.Color(0, 0, 0) }, uHead: { value: new THREE.Color(0, 0, 0) },
   uTW: { value: 0 }, uShC: { value: new THREE.Vector3() }, uCam: { value: new THREE.Vector3() }, uWind: { value: 1 },
 };
@@ -58,7 +59,10 @@ C.fog_fragment = `
 C.fog_vertex = ''; C.fog_pars_vertex = '';
 C.shadowmap_pars_fragment += /* glsl */`
 #ifdef SKR
-uniform sampler2D uBake; uniform vec3 uShC, uBO;
+uniform sampler2D uBake; uniform vec3 uShC, uBO; uniform vec4 uCld;
+float cldH( vec2 p ) { p = fract( p * vec2( 123.34, 456.21 ) ); p += dot( p, p + 45.32 ); return fract( p.x * p.y ); }
+float cldN( vec2 p ) { vec2 i = floor( p ), f = fract( p ); f = f * f * ( 3.0 - 2.0 * f ); return mix( mix( cldH( i ), cldH( i + vec2( 1, 0 ) ), f.x ), mix( cldH( i + vec2( 0, 1 ) ), cldH( i + vec2( 1, 1 ) ), f.x ), f.y ); }
+float cloud() { if ( uCld.x < 0.01 ) return 1.0; vec2 p = ( vW.xz - uSun.xz / max( uSun.y, 0.2 ) * vW.y ) * uCld.y + uCld.zw; float n = cldN( p ) * 0.62 + cldN( p * 2.7 + 3.1 ) * 0.26 + cldN( p * 6.9 + 8.2 ) * 0.12; return 1.0 - uCld.x * smoothstep( 0.53, 0.69, n ); }
 #ifdef NIGHT
 uniform vec3 uHP[ 4 ], uHD[ 4 ], uFlood, uHead;
 #endif
@@ -85,7 +89,7 @@ float skrSun( float near ) { // r: terrain+trees, g: terrain only
 #endif
 `.replace('WORLD', '2560');
 C.lights_fragment_begin = C.lights_fragment_begin.replace(/(directLight\.color \*= )(\( directLight\.visible && receiveShadow \) \? getShadow\( directionalShadowMap[^;]+: 1\.0)( ?);/, (m, a, b) => `#ifdef SKR
-  { float skrN = ${b}; directLight.color *= skrSun( skrN ); }
+  { float skrN = ${b}; directLight.color *= skrSun( skrN ) * cloud(); }
 #else
   ${a}${b};
 #endif
