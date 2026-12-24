@@ -15,7 +15,7 @@ export function index(t) {
 }
 const N9 = [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, -1], [1, -1], [-1, 1]];
 export class City {
-  constructor() { this.tiles = new Map(); this.step = 2; this.n = 1; this.length = 1e9; this.city = true; this.def = { id: 'ncr', biome: 'city', seed: 7 }; this.H = true; this.qy = 1e9; this.grade = this.bank = this.k = new Float32Array(1); this.hw = [8]; this.bL = this.bR = [1e5]; this.tx = [0]; this.tz = [-1]; this.x = this.z = this.y = [0]; this.spawn = { x: 0, y: 0, z: 0, tx: 0, tz: -1 }; this.near = { road: null, name: '', d: 1e9 }; }
+  constructor() { this.R = 0; /* a small map: metres from its middle the car can go */ this.tiles = new Map(); this.step = 2; this.n = 1; this.length = 1e9; this.city = true; this.def = { id: 'ncr', biome: 'city', seed: 7 }; this.H = true; this.qy = 1e9; this.grade = this.bank = this.k = new Float32Array(1); this.hw = [8]; this.bL = this.bR = [1e5]; this.tx = [0]; this.tz = [-1]; this.x = this.z = this.y = [0]; this.spawn = { x: 0, y: 0, z: 0, tx: 0, tz: -1 }; this.near = { road: null, name: '', d: 1e9 }; }
   tile(x, z) { return this.tiles.get(Math.floor(x / TS) + '_' + Math.floor(z / TS)); }
   dem(x, z) { const t = this.last && Math.abs(x - this.last.cx) <= TS / 2 && Math.abs(z - this.last.cz) <= TS / 2 ? this.last : (this.last = this.tile(x, z)); if (!t) return 0; const u = clamp((x - t.cx + TS / 2) / 64, 0, 15.999), v = clamp((z - t.cz + TS / 2) / 64, 0, 15.999), i = u | 0, j = v | 0, a = u - i, b = v - j, D = t.dem, k = j * 17 + i; return (D[k] * (1 - a) + D[k + 1] * a) * (1 - b) + (D[k + 17] * (1 - a) + D[k + 18] * a) * b; }
   at(A) { return A === this.grade || A === this.bank || A === this.k ? 0 : 1e5; }
@@ -53,7 +53,9 @@ const U = {};
 // the same car, with real walls, trunks and parapets instead of a circuit's barriers
 export class CityCar extends Vehicle {
   drop(x, z, tx, tz, h = 0, speed = 0) { const t = this.t; t.qy = 1e9; t.spawn = { x, z, y: t.dem(x, z) + h + .03, tx, tz }; t.qy = t.spawn.y + .5; this.place(0, 0, speed); this.save(); }
-  step(dt = DT) { this.t.qy = this.p[1] - this.restY; super.step(dt); if ((this.tick = (this.tick || 0) + 1) % 48 === 0) this.keepOut(); }
+  step(dt = DT) { this.t.qy = this.p[1] - this.restY; super.step(dt); if (this.t.R) this.bound(dt); if ((this.tick = (this.tick || 0) + 1) % 48 === 0) this.keepOut(); }
+  // the edge of a small map: the last 30 metres slow the way out and turn the car round, the edge itself cannot be crossed
+  bound(dt) { const { p, v, w, R, t } = this, d = Math.hypot(p[0], p[2]), k = (d - t.R + 30) / 30; this.edge = k > 0; if (k <= 0) return; const nx = p[0] / d, nz = p[2] / d, o = v[0] * nx + v[2] * nz; if (o > 0) { const f = Math.min(1, dt * (1.5 + 6 * k * k)) * o; v[0] -= nx * f; v[2] -= nz * f; const l = Math.hypot(R[2], R[8]) || 1, s = (R[2] * nz - R[8] * nx) / l; w[1] += (s > 0 ? 1 : -1) * Math.min(1, k) * Math.min(1, o / 6) * 2.2 * dt; } if (k > 1) { p[0] -= nx * (d - t.R); p[2] -= nz * (d - t.R); } }
   // whatever happens, the car never stays inside a building: it goes back to where it last stood in the open
   keepOut() { const p = this.p, t = this.t; if (p[1] - this.restY - t.dem(p[0], p[2]) < 2.2 && t.inside(p[0], p[2])) { const s = this.safe; if (s && Math.hypot(s[0] - p[0], s[2] - p[2]) < 60) this.drop(s[0], s[2], s[3], s[4], Math.max(0, s[1])); else { const r = t.street(p[0], p[2], 300); if (r) this.drop(r.x, r.z, r.tx, r.tz, r.h); } return; } const S = this.safe; if (S && Math.hypot(S[0] - p[0], S[2] - p[2]) < 4) return; const l = Math.hypot(this.R[2], this.R[8]) || 1; if (this.R[4] > .8) { t.surface(p[0], p[2], 0, U); this.old = S; this.safe = [p[0], U.h - t.dem(p[0], p[2]), p[2], this.R[2] / l, this.R[8] / l]; } }
   walls() {

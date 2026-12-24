@@ -47,6 +47,14 @@
     {
       "source": "/delhi/",
       "destination": "/index.html"
+    },
+    {
+      "source": "/muj",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/muj/",
+      "destination": "/index.html"
     }
   ],
   "headers": [
@@ -94,7 +102,7 @@
       ]
     },
     {
-      "source": "/ncr/(.*)",
+      "source": "/(ncr|muj)/(.+)",
       "headers": [
         {
           "key": "Cache-Control",

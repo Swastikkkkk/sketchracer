@@ -1,0 +1,13 @@
+// The real places one can drive in. Each has its own folder of baked data, start page, address and start spots. ncr is Delhi; muj is one kilometre round Manipal University Jaipur (tools/muj)
+import { SPOTS } from './spots.js'; import { cityOf } from './names.js';
+const S = (l) => l.map(([name, area, x, z, a, b, small]) => ({ name, area, x, z, small: !!small, to: a == null ? null : [a, b] }));
+export const PLACES = {
+  ncr: { id: 'ncr', path: '/delhi', name: 'Delhi NCR', text: '2.8 million real buildings on the real street map. Pick a road and roam, or add a destination and follow the route.', v: __NCR__, sat: __SAT__, veg: __VEG__, lm: __LM__, gv: 1, spots: SPOTS, laps: true, area: cityOf, hint: 'Search an area or sector' },
+  // metres east and south of 26.84265 N, 75.56380 E. R: how far one can drive from there. pal: wall colours seen on the campus, by number in the facade shader's list
+  muj: { id: 'muj', path: '/muj', name: 'Manipal University Jaipur', title: 'Drive Manipal University Jaipur · SketchRacer', desc: 'Drive a real map of the Manipal University Jaipur campus and everything within a kilometre of it, free in your browser.', text: 'The real campus at Dahmi Kalan and everything within a kilometre of it: academic blocks, hostels, the dome, the cricket ground.', v: __MUJ__, sat: __MUJ__, veg: __MUJ__, lm: __MUJ__, gv: __MUJ__, R: 985, area: () => '', hint: 'Search the campus', pal: { 16: '0.62, 0.36, 0.14', 18: '0.60, 0.27, 0.055', 20: '0.60, 0.19, 0.095', 22: '0.64, 0.49, 0.18', 23: '0.42, 0.065, 0.05' },
+    spots: S([['Main Gate', 'Manipal University Road', -20, 92, 6, 121], ['Academic Block 1', 'Campus', 120, 92, 40, 112, 1], ['VIP Gate and the Dome', 'Vinayak Marg', 262, 196, 200, 330], ['Hostels', 'Hostel boulevard', -100, 158, -240, 208, 1], ['B8, B9 and B10', 'Manipal University Road', -108, -60, -60, 20], ['Cricket Ground', 'North campus', -147, -300, 0, -315, 1], ['Dahmi Kalan', 'Village', 30, 600, 100, 480], ['Vasundhara Nagar', 'Residential', 240, 660, 330, 690, 1]]) },
+};
+export let PLACE = PLACES.ncr; export const setPlace = (id) => (PLACE = PLACES[id] || PLACES.ncr);
+export const dataURL = (p = PLACE) => (import.meta.env?.BASE_URL || '/') + p.id + '/';
+const got = {}; // area names and the extent of the overview map, one set for each place
+export const places = (p = PLACE) => (got[p.id] ||= fetch(dataURL(p) + 'places.json?v=' + p.v).then((r) => r.json()).then((d) => { d.near = (x, z, R = p.R ? 260 : 3500) => { let b = null, m = R; for (const a of d.a) { const q = Math.hypot(a[1] - x, a[2] - z); if (q < m) { m = q; b = a[0]; } } return b || ''; }; return d; }).catch((e) => { delete got[p.id]; throw e; }));
