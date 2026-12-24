@@ -2,7 +2,7 @@
 // Every blade stands on the ground, takes its colour from it, bends in gusts, lets the sun through and lies flat where the car stands. Further out the ground's own shader takes over.
 import * as THREE from 'three'; import { skr, viewOnly, U } from './gfx.js'; import { rng } from './noise.js';
 // blades a patch, size of a patch in metres, patches along a side
-const LEVEL = { medium: [72, .62, 38], high: [84, .60, 50], ultra: [88, .56, 66] };
+const LEVEL = { medium: [60, .64, 34], high: [72, .60, 44], ultra: [76, .58, 54] };
 U.uCarP ||= { value: new THREE.Vector4(0, 0, 0, 1) }; // where the car stands: x, z, and the way it points
 const PARS = /* glsl */`attribute vec4 aB; attribute vec2 aV, aC; uniform vec3 uCam; uniform vec2 uFwd; uniform vec4 uCarP; uniform float uTime, uWind; uniform vec3 uTf; varying vec3 vTc, vTn; varying float vTh;
 float t21( vec2 p ) { p = fract( p * vec2( 123.34, 456.21 ) ); p += dot( p, p + 45.32 ); return fract( p.x * p.y ); }
@@ -22,7 +22,7 @@ export class Turf {
   constructor(scene, qn, o) {
     const L = LEVEL[qn]; if (!L) return; const [nb, S, N] = L, R = rng(17), g = new THREE.InstancedBufferGeometry(), V = [], A = [], P = [], Nn = [], I = [];
     for (let i = 0; i < nb; i++) { const c = [(i % 6 + R()) / 6 % 1, R(), R(), R()], b = V.length / 2; for (const [x, t] of [[-1, 0], [1, 0], [0, 1]]) { V.push(x, t); A.push(...c); P.push(0, 0, 0); Nn.push(0, 1, 0); } I.push(b, b + 1, b + 2); }
-    g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(Nn, 3)); g.setAttribute('aV', new THREE.Float32BufferAttribute(V, 2)); g.setAttribute('aB', new THREE.Float32BufferAttribute(A, 4)); g.setIndex(I); const C = []; for (let i = 0; i < N * N; i++) C.push([i % N, Math.floor(i / N)]); C.sort((a, b) => Math.hypot(a[0] - N / 2, a[1] - N / 2) - Math.hypot(b[0] - N / 2, b[1] - N / 2)); const D = C.filter((c) => Math.hypot(c[0] + .5 - N / 2, c[1] + .5 - N / 2) < N / 2 + .6); g.setAttribute('aC', new THREE.InstancedBufferAttribute(new Float32Array(D.flat()), 2)); g.instanceCount = D.length;
+    g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(Nn, 3)); g.setAttribute('aV', new THREE.Float32BufferAttribute(V, 2)); g.setAttribute('aB', new THREE.Float32BufferAttribute(A, 4)); g.setIndex(I); const C = []; for (let i = 0; i < N * N; i++) C.push([i % N, Math.floor(i / N)]); C.sort((a, b) => Math.hypot(a[0] - N / 2, a[1] - N / 2) - Math.hypot(b[0] - N / 2, b[1] - N / 2)); const D = C.filter((c) => Math.hypot(c[0] + .5 - N / 2, c[1] + .5 - N / 2) < N / 2 + .6); g.setAttribute('aC', new THREE.InstancedBufferAttribute(new Float32Array(D.flat()), 2)); g.instanceCount = this.full = D.length;
     this.reach = S * N / 2; const m = this.m = new THREE.MeshStandardMaterial({ roughness: .78, metalness: 0, side: THREE.DoubleSide });
     skr(m, { key: 'turf' + o.key, uniforms: { ...o.uniforms, uCarP: U.uCarP, uFwd: U.uFwd || (U.uFwd = { value: new THREE.Vector2() }), uTf: { value: new THREE.Vector3(S, N, this.reach) } }, vert: [o.pars + PARS + o.at, BODY + (o.tail || '')], frag: ['varying vec3 vTc, vTn; varying float vTh;', '{ diffuseColor.rgb = vTc; }'], rep: [['#include <normal_fragment_begin>', 'float faceDirection = 1.0; vec3 normal = normalize( ( viewMatrix * vec4( vTn, 0.0 ) ).xyz ); vec3 nonPerturbedNormal = normal;'], ['#include <lights_fragment_end>', `#include <lights_fragment_end>
  { reflectedLight.indirectSpecular *= 0.25 * vTh; reflectedLight.directSpecular *= 0.55 * vTh * vTh; reflectedLight.indirectDiffuse *= 0.55 + 0.45 * vTh;
@@ -32,5 +32,7 @@ export class Turf {
  }`]] });
     const M = this.mesh = new THREE.Mesh(g, m); M.frustumCulled = false; M.receiveShadow = true; M.renderOrder = 2; M.still = true; M.matrixAutoUpdate = false; viewOnly(M); scene.add(M);
   }
+  // the slower the machine, the smaller the patch: 0 all of it
+  thin(n) { if (this.mesh) this.mesh.geometry.instanceCount = Math.round(this.full * [1, .62, .5, .4][n]); }
   dispose() { if (!this.mesh) return; this.mesh.removeFromParent(); this.mesh.geometry.dispose(); this.m.dispose(); }
 }

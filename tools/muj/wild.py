@@ -160,7 +160,7 @@ def rockm(b,x,y,z,r,rng,col=(.36,.25,.16)):
 def hoop(b,x,y,z,ry): # tall black hoop lamp
     with b.at(x,y,z,ry): a=np.linspace(np.pi,0,9);C=[(0,-.2,0)]+[(.32+.32*np.cos(t),3.1+.32*np.sin(t),0) for t in a]+[(.64,2.85,0)];[b.bar(p,q,.05,STEEL,BLK,5) for p,q in zip(C[:-1],C[1:])];b.lathe([(.03,2.88),(.06,2.82),(.17,2.62),(.15,2.62)],10,STEEL,BLK,.64,0);b.cyl(.09,.06,.64,2.60,0,PLASTER,(.95,.80,.50),8)
 def garden(lods):
-    o=np.array(WG_O);ry=WG_RY;c,s=np.cos(np.radians(ry)),np.sin(np.radians(ry));ax,az=np.array([c,-s]),np.array([s,c]);S=Site('Wild Garden',o[0],o[1],None,750,170);wd=lambda a,b_:o+ax*a+az*b_;gy=lambda a,b_:dem(*wd(a,b_))-S.y;G=shapely.Polygon(WG_POLY);lc=lambda p:((p[0]-o[0])*ax[0]+(p[1]-o[1])*ax[1],(p[0]-o[0])*az[0]+(p[1]-o[1])*az[1])
+    o=np.array(WG_O);ry=WG_RY;c,s=np.cos(np.radians(ry)),np.sin(np.radians(ry));ax,az=np.array([c,-s]),np.array([s,c]);S=Site('Wild Garden',o[0],o[1],None,750,80);wd=lambda a,b_:o+ax*a+az*b_;gy=lambda a,b_:dem(*wd(a,b_))-S.y;G=shapely.Polygon(WG_POLY);lc=lambda p:((p[0]-o[0])*ax[0]+(p[1]-o[1])*ax[1],(p[0]-o[0])*az[0]+(p[1]-o[1])*az[1])
     def sign(t,a,z,y,w,h,f=1): p=wd(a,z);board(p[0],S.y+y,p[1],az[0]*f,az[1]*f,w,h,t)
     def solid(a,z,w,d,h): S.solid(shapely.Polygon([wd(a+u*w/2,z+v*d/2) for u,v in((-1,-1),(1,-1),(1,1),(-1,1))]),h)
     paths=shapely.union_all([shapely.LineString(P).buffer(w,cap_style=1) for P,w in WG_PATHS]+[shapely.Polygon(WG_PLAZA)])
@@ -204,7 +204,7 @@ def garden(lods):
             Z2=-14.55;y=shop(4.2,10.6,Z2,(.09,.08,.075),'BREW & FLAME',.62,sg=(.30,.16,.06));y=shop(10.6,17.6,Z2,(.56,.42,.22),'THE BELGIAN WAFFLE',.50,sg=(.20,.10,.04),tc=(.62,.46,.08));porch(4.2,17.8,Z2,3.8,y,WOOD,(.40,.36,.30))
             Z3=-12.85;y=shop(19.6,26.4,Z3,(.56,.62,.66),None,.5,False)
             with b.at(0,y,0):
-                glazing(b,22.6,26,.1,2.3,Z3+.17,2,WOOD,(.05,.055,.055));a_=np.linspace(0,2*np.pi,25);C=np.c_[21+np.cos(a_)*.78,2.55+np.sin(a_)*.78,np.full(25,Z3+.24)];b.tri(np.stack([np.repeat([[21,2.55,Z3+.24]],24,0),C[:-1],C[1:]],1),PLASTER,(.66,.63,.56));b.cyl(.0,.0,0,0,0) if False else None;bloom(b,20.2,0,Z3+.9,.8,1.9,(.60,.05,.34),rng,130);bloom(b,21.6,0,Z3+.8,.6,1.2,(.60,.05,.34),rng,70)
+                glazing(b,22.6,26,.1,2.3,Z3+.17,2,WOOD,(.05,.055,.055));a_=np.linspace(0,2*np.pi,25);C=np.c_[21+np.cos(a_)*.78,2.55+np.sin(a_)*.78,np.full(25,Z3+.24)];b.tri(np.stack([np.repeat([[21,2.55,Z3+.24]],24,0),C[:-1],C[1:]],1),PLASTER,(.66,.63,.56));b.cyl(.0,.0,0,0,0) if False else None;bloom(b,20.2,0,Z3+.9,.8,1.9,(.60,.05,.34),rng,90);bloom(b,21.6,0,Z3+.8,.6,1.2,(.60,.05,.34),rng,70)
             l or (sign('THE OTHER SIDE',21,Z3+.26,y+2.62,1.3,.24),sign('cafe',21,Z3+.26,y+2.32,.5,.2));y=shop(26.4,32.9,Z3,(.62,.44,.40),'BUNK & BREW',.60,sg=(.4,.25,.2));porch(22.4,33,Z3,3.8,y)
             # the white hut by the road side
             p=lc((-74.6,-59.5));ha=float(np.degrees(np.arctan2(-.887,.462)))-ry+180
@@ -229,7 +229,7 @@ def garden(lods):
                 R=np.array([lc(t) for t in q.exterior.coords[:-1]]);yy=gy(*R.mean(0));cc=tuple(np.array(STN[rng.integers(5)])*rng.uniform(.82,1.18));b.prism(R,yy-.03,yy+.045,PLASTER,cc,wall=not l)
             # beds: blades, bushes, flowers and stones wherever no one walks
             free=G.buffer(-.8).difference(shapely.union_all([P_.buffer(.45)]+[shapely.Point(-48.6,-72.6).buffer(4.6),shapely.Point(-74.6,-59.5).buffer(6),shapely.Polygon([wd(*t) for t in((-21,-14),(19,-14),(19,-5.2),(-21,-7.4))]),shapely.Polygon([wd(*t) for t in((18,-14),(34,-14),(34,-8),(18,-8))])]));x0,z0,x1,z1=free.bounds;K_=0
-            for k in range(820 if not l else 200):
+            for k in range(640 if not l else 200):
                 q=(rng.uniform(x0,x1),rng.uniform(z0,z1));r=rng.random()
                 if not free.contains(shapely.Point(q)): continue
                 a,z=lc(q);yy=gy(a,z);edge=P_.distance(shapely.Point(q))

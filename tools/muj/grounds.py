@@ -8,8 +8,8 @@ def wgarden(rng): # real trees between the paths
     G=shapely.Polygon(WG_POLY).buffer(-1.6).difference(shapely.union_all([shapely.LineString(P).buffer(w+1.1) for P,w in WG_PATHS]+[shapely.Polygon(WG_PLAZA).buffer(1.2),shapely.Point(-48.6,-72.6).buffer(6),shapely.Point(-74.6,-59.5).buffer(6.4)]));G=G.intersection(shapely.box(-90,-73,-30,-30));O=[];a,b,c,d=G.bounds
     for _ in range(4000):
         p=(rng.uniform(a,c),rng.uniform(b,d))
-        if G.contains(shapely.Point(p)) and all((p[0]-u)**2+(p[1]-v)**2>13 for u,v,h in O): O.append((*p,rng.uniform(3.4,7.6)))
-    return O[:46]
+        if G.contains(shapely.Point(p)) and all((p[0]-u)**2+(p[1]-v)**2>22 for u,v,h in O): O.append((*p,rng.uniform(3.4,7.6)))
+    return O[:24]
 U=np.array([.9354,-.3535]);V=np.array([.3535,.9354]) # the campus grid
 def plots(N,W,Wd):
     O=[]
