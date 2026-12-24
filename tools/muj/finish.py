@@ -9,7 +9,7 @@ for k in json.load(open('tiles/index.json')):
     for x,z,p,s,f in EST:
         if ix*1024-20<=x<ix*1024+1044 and iz*1024-20<=z<iz*1024+1044: e+=[round((x-ix*1024-512)*10),round((z-iz*1024-512)*10),p,s,f]
     t['text']['e']=e;wr(k,t)
-json.dump({k:os.path.getsize(f'{O}/{k}.bin') for k in json.load(open('tiles/index.json'))},open(O+'/index.json','w'),separators=(',',':'))
+json.dump({k:os.path.getsize(f'{O}/{k}.bin') for k in json.load(open('tiles/index.json'))},open(O+'/tiles.json','w'),separators=(',',':'))
 E=pickle.load(open('roads.pkl','rb'))[0];Nn,NT,W,Wd,REL=read();s=1600;Wm=2048;f=s/Wm;px=lambda p:np.int32((np.array(p)[:,:2]+Wm/2)*f*16)
 # ---- overview map
 img=np.zeros((s,s),np.uint8);wat=np.zeros_like(img);bl=np.zeros_like(img)

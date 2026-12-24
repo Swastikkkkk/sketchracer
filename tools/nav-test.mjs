@@ -1,4 +1,5 @@
 // node tools/nav-test.mjs [pairs] -- routes across the region: always connected, never the wrong way up a one-way street, and close to as short as they can be
+for (const k of ['__NCR__', '__SAT__', '__VEG__', '__LM__', '__MUJ__']) globalThis[k] = '0';
 import fs from 'fs'; import zlib from 'zlib'; import { Graph } from '../src/ncr/graph.js'; import { plan, say } from '../src/ncr/route.js';
 const D = new URL('../public/ncr/', import.meta.url).pathname, read = (f) => { const b = zlib.gunzipSync(fs.readFileSync(D + f)); return new Uint8Array(b.buffer, b.byteOffset, b.length); }; let t = performance.now(); const load = () => new Graph(read('graph.bin')); let g = load(); console.log('graph', (fs.statSync(D + 'graph.bin').size / 1024).toFixed(0), 'KB,', g.ne, 'through streets, read in', (performance.now() - t).toFixed(0), 'ms');
 let kb = 0; const need = async (w) => { for (const k of w) { const f = `graph/${k}.bin`; kb += fs.statSync(D + f).size / 1024; g.add(read(f), g.h.cells[k][0]); g.have.add(k); } }; const km = (m) => (m / 1000).toFixed(1); let bad = 0; const fail = (m) => { bad++; console.log('FAIL', m); };
