@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { U, TW } from './gfx.js'; import { clamp } from './noise.js';
 const MAX = 16, PUFF = 18, f = new THREE.Vector3(), l = new THREE.Vector3(), u = new THREE.Vector3();
-export const BURN = 4.2, FILL = 13;
+export const BURN = 4.2, FILL = 40;
 export class Flames {
   constructor(scene) { // each jet is a run of soft puffs that boil and burn out on the way back, so it reads as fire from behind as well as from the side
     const g = this.g = new THREE.InstancedBufferGeometry(), q = new THREE.PlaneGeometry(2, 2); g.index = q.index; g.setAttribute('position', q.attributes.position); const at = (n) => new THREE.InstancedBufferAttribute(new Float32Array(MAX * PUFF * n), n).setUsage(THREE.DynamicDrawUsage); g.setAttribute('aO', this.o = at(4)); g.setAttribute('aD', this.d = at(4)); const id = new Float32Array(MAX * PUFF); for (let i = 0; i < id.length; i++) id[i] = i % PUFF / PUFF; g.setAttribute('aI', new THREE.InstancedBufferAttribute(id, 1)); g.instanceCount = 0; this.t = { value: 0 }; this.n = 0;
@@ -21,7 +21,7 @@ export function rival(e, dt) { const c = e.car, still = c.brakeIn < .05 && Math.
 // one bottle per car. want: the button. Returns true on the frame it lights
 export function bottle(e, want, dt) {
   const c = e.car, N = e.nos ||= { tank: 1, on: false, pop: 0, big: 0, dry: false }; if (!want) N.dry = false; const ok = want && !N.dry && c.gear > 0 && c.throttle + (c.shiftT > 0 ? 1 : 0) > .05 && c.brakeIn < .3 && N.tank > (N.on ? 0 : .06), lit = ok && !N.on; N.on = ok;
-  if (ok) { N.tank = Math.max(0, N.tank - dt / BURN); if (!N.tank) N.dry = true; } else N.tank = Math.min(1, N.tank + dt / FILL * (1 + Math.min(2, (c.slipMax || 0) > .5 && c.speed > 10 ? 2 : 0)));
+  if (ok) { N.tank = Math.max(0, N.tank - dt / BURN); if (!N.tank) N.dry = true; } else if (c.speed > 5) N.tank = Math.min(1, N.tank + dt / FILL * ((c.slipMax || 0) > .5 && c.speed > 10 ? 2 : 1));
   c.nos = clamp((c.nos || 0) + (ok ? dt * 9 : -dt * 6), 0, 1); return lit;
 }
 // fire, pops and sparks at the tail lamps, from the drawn pose so nothing trails behind the car
