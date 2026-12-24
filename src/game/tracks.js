@@ -37,4 +37,5 @@ export const TRACKS = [
     pts: [[-720,436,60],[380,450,110],[650,340,50],[570,175,55],[725,-30,80],[570,-310,100],[300,-215,40],[180,-420,60],[-100,-520,110],[-265,-300,64],[-70,-150,42],[140,-70,40],[95,160,46],[-160,190,56],[-330,40,42],[-480,-200,76],[-725,-190,56],[-620,60,44],[-765,225,56]],
   },
 ];
-export const trackById = (id) => TRACKS.find((t) => t.id === id) || TRACKS[0];
+let drawn = null; export const useDrawn = (f) => { drawn = f; }; // draw.js knows the circuits people made
+export const trackById = (id) => TRACKS.find((t) => t.id === id) || drawn?.(id) || TRACKS[0];

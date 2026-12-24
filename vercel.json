@@ -63,6 +63,22 @@
     {
       "source": "/Muj",
       "destination": "/index.html"
+    },
+    {
+      "source": "/draw",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/draw/",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/track/:code",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/track/:code/",
+      "destination": "/index.html"
     }
   ],
   "headers": [
@@ -124,11 +140,6 @@
   "outputDirectory": "dist",
   "redirects": [
     {
-      "source": "/draw",
-      "destination": "/",
-      "permanent": false
-    },
-    {
       "source": "/type",
       "destination": "/",
       "permanent": false
@@ -140,11 +151,6 @@
     },
     {
       "source": "/daily/typer",
-      "destination": "/",
-      "permanent": false
-    },
-    {
-      "source": "/track/:code",
       "destination": "/",
       "permanent": false
     },

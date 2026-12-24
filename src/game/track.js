@@ -34,10 +34,10 @@ function blurLoop(a, r, it = 2) {
 
 export class Track {
   constructor(def) {
-    this.def = def;
-    const S = def.scale || 0.84, pts = def.pts.map((q) => [q[0] * S, q[1] * S, q[2] * 0.95]);
-    let p = resample(fillet(pts), STEP).pts;
-    { // put the start line part-way down the first straight
+    this.def = def; this.field = def.field || null;
+    const S = def.scale || 0.84, pts = def.path ? null : def.pts.map((q) => [q[0] * S, q[1] * S, q[2] * 0.95]);
+    let p = resample(pts ? fillet(pts) : def.path, STEP).pts;
+    if (pts) { // put the start line part-way down the first straight
       const a = pts[0], b = pts[1], ax = lerp(a[0], b[0], .36), az = lerp(a[1], b[1], .36); let bi = 0, bd = 1e9; p.forEach((q, i) => { const d = Math.hypot(q[0] - ax, q[1] - az); if (d < bd) { bd = d; bi = i; } }); p = p.slice(bi).concat(p.slice(0, bi)); }
     const sx = blurLoop(p.map((q) => q[0]), 5, 2), sz = blurLoop(p.map((q) => q[1]), 5, 2);
     p = resample(Array.from(sx, (x, i) => [x, sz[i]]), STEP);
@@ -70,6 +70,7 @@ export class Track {
     return h;
   }
   natural(x, z) {
+    if (this.field) return this.grid(this.field, x, z); // a land that was baked without a road
     const d = this.def; let h = this.base(x, z);
     if (d.lake) { const r = Math.hypot(x - d.lake.x, (z - d.lake.z) * 1.15) + 26 * vnoise(x / 70, z / 70, 3); const t = smooth(d.lake.r * 1.35, d.lake.r * 0.55, r); h = lerp(h, this.waterY - d.lake.depth * t, smooth(0, 0.45, t)); }
     if (d.sea) { const e = z - d.sea.d + 46 * fbm(x / 210, 3.3, 4, d.seed + 2); h = lerp(h + 9, -34, smooth(-22, 26, e)); }
@@ -158,11 +159,13 @@ export class Track {
   buildField() {
     const N = GRID + 1, H = this.H = new Float32Array(N * N), D = this.D = new Float32Array(N * N), o = {};
     for (let b = 0; b < N; b++) for (let a = 0; a < N; a++) {
-      const x = a * CELL - WORLD / 2, z = b * CELL - WORLD / 2; let h = this.natural(x, z), dist = 999; const i = this.find(x, z, 90);
-      if (i >= 0) { this.locate(x, z, i, o); const hw = this.at(this.hw, o), lim = this.at(o.d > 0 ? this.bL : this.bR, o); const e = Math.abs(o.d); dist = e - hw; const c = this.corridorY(o); const t = smooth(lim + 1, lim + 46, e); h = lerp(c, h, t); if (this.def.lake || this.def.sea) h = t < .55 ? Math.max(h, this.waterY + 1 - 8 * t) : h; }
+      const x = a * CELL - WORLD / 2, z = b * CELL - WORLD / 2; let h = this.natural(x, z), dist = 999; const F = this.field, i = this.find(x, z, F ? 130 : 90);
+      if (i >= 0) { this.locate(x, z, i, o); const hw = this.at(this.hw, o), lim = this.at(o.d > 0 ? this.bL : this.bR, o); const e = Math.abs(o.d); dist = e - hw; const c = this.corridorY(o); let t = smooth(lim + 1, lim + (F ? 74 : 46), e); if (F) t *= 1 - this.level(o, e - lim); h = lerp(c, h, t); if (this.def.lake || this.def.sea) h = t < .55 ? Math.max(h, this.waterY + 1 - 8 * t) : h; }
       H[b * N + a] = h; D[b * N + a] = dist;
     }
   }
+  // even ground for the paddock and the stands beside the start, 0 to 1
+  level(o, e) { const s = o.s > this.length / 2 ? o.s - this.length : o.s; return (o.d < 0 ? smooth(-60, -22, s) * smooth(240, 200, s) * smooth(86, 50, e) : smooth(-160, -128, s) * smooth(310, 282, s) * smooth(84, 62, e)); }
   grid(A, x, z) { const N = GRID + 1; const u = clamp((x + WORLD / 2) / CELL, 0, GRID - 1e-3), v = clamp((z + WORLD / 2) / CELL, 0, GRID - 1e-3), i = u | 0, j = v | 0, a = u - i, b = v - j, k = j * N + i; return (A[k] * (1 - a) + A[k + 1] * a) * (1 - b) + (A[k + N] * (1 - a) + A[k + N + 1] * a) * b; }
   // surface query used by the wheels
   surface(x, z, hint, out) {
@@ -181,4 +184,4 @@ export class Track {
   pos(s, d, out = {}) { const L = this.length; s = ((s % L) + L) % L; const f = s / this.step, i = Math.floor(f) % this.n, q = (i + 1) % this.n, u = f - Math.floor(f); out.i = i; out.q = q; out.u = u; out.d = d; out.tx = lerp(this.tx[i], this.tx[q], u); out.tz = lerp(this.tz[i], this.tz[q], u); out.x = lerp(this.x[i], this.x[q], u) + out.tz * d; out.z = lerp(this.z[i], this.z[q], u) - out.tx * d; out.y = this.corridorY(out); return out; }
 }
 export const kerbY = (e) => 0.05 * smooth(0, 0.35, e) + 0.045 * smooth(0.35, 1.2, e);
-export function outline(def) { const S = def.scale || 0.84, p = resample(fillet(def.pts.map((q) => [q[0] * S, q[1] * S, q[2] * 0.95])), 8); let a = 1e9, b = -1e9, c = 1e9, d = -1e9; for (const q of p.pts) { a = Math.min(a, q[0]); b = Math.max(b, q[0]); c = Math.min(c, q[1]); d = Math.max(d, q[1]); } return { d: 'M' + p.pts.map((q) => q[0].toFixed(0) + ' ' + q[1].toFixed(0)).join('L') + 'Z', box: `${a - 40} ${c - 40} ${b - a + 80} ${d - c + 80}`, km: (p.L / 1000).toFixed(1) }; }
+export function outline(def) { const S = def.scale || 0.84, p = resample(def.path || fillet(def.pts.map((q) => [q[0] * S, q[1] * S, q[2] * 0.95])), 8); let a = 1e9, b = -1e9, c = 1e9, d = -1e9; for (const q of p.pts) { a = Math.min(a, q[0]); b = Math.max(b, q[0]); c = Math.min(c, q[1]); d = Math.max(d, q[1]); } return { d: 'M' + p.pts.map((q) => q[0].toFixed(0) + ' ' + q[1].toFixed(0)).join('L') + 'Z', box: `${a - 40} ${c - 40} ${b - a + 80} ${d - c + 80}`, km: (p.L / 1000).toFixed(1) }; }

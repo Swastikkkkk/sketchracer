@@ -66,7 +66,8 @@ def heights(d, id):
     an = (np.arange(641) - 320) * 4.; xn, zn = np.meshgrid(an.astype(F), an.astype(F)); hn = smp(z, xn, zn, FC, 3 if b != 'desert' else 1); k = sm(6, 62, E); amp = np.clip((hn - nd.gaussian_filter(hn, 6)) , -4, 4); hn = hn + (1.1 * fbm(xn / 38, zn / 38, 4, 21) + .5 * fbm(xn / 13, zn / 13, 2, 22)) * k * (hn > wy + 1); hn = lerp(H, hn, k).astype(F); Sn = rain(hn, (k * .7 * (hn > wy)).astype(F), 260000, 50, s + 3, 4.); hn = np.where(E < 6, H, hn).astype(F)
     if b != 'desert': hn = np.where((H > wy + 2) & (E < 90), np.maximum(hn, wy + 1), hn).astype(F)
     # keep the ground from burying the view: next to the road it may not rise more steeply than the original by much
-    hn = np.minimum(hn, H + 3 + .42 * np.maximum(E - 6, 0)).astype(F); hn = np.maximum(hn, H - 3 - .30 * np.maximum(E - 6, 0)).astype(F) if b != 'desert' else hn
+    if id.startswith('b_'): pass # a land without a road
+    else: hn = np.minimum(hn, H + 3 + .42 * np.maximum(E - 6, 0)).astype(F); hn = np.maximum(hn, H - 3 - .30 * np.maximum(E - 6, 0)).astype(F) if b != 'desert' else hn
     zz = z.copy(); m = q <= 1276; zz[m] = smp(hn, X[m], Z[m], 4.); return dict(H=H, E=E, X=X, Z=Z, z=zz, A=A, S=S, hn=hn, Sn=Sn, wy=wy)
 def shade(z, cell, el=35, az=2.4): gy, gx = np.gradient(z, cell); n = np.dstack([-gx, np.ones_like(z), -gy]); n /= np.linalg.norm(n, axis=2, keepdims=True); l = np.array([np.cos(np.radians(el)) * np.cos(az), np.sin(np.radians(el)), np.cos(np.radians(el)) * np.sin(az)]); return np.clip(n @ l, 0, 1)
 # ---- colour. every function works on any set of points, so the near map and the far ring agree where they meet
