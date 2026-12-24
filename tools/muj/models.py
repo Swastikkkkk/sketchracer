@@ -290,7 +290,7 @@ def main():
     ALL={'ab1':ab('Academic Block 1','1165313085',['1165313084'],16.2,4,(inward(R1,(43,81),4.2),9.5,(90,180)),20.7),'ab2':ab('Academic Block 2','1165312335',['1165312334'],17.4,4,(inward(R2,(214,9),4.2),9.5,(90,180)),20.7),'ab3':ab('Academic Block 3','1244851612',[],16.2,4,(inward(R3,(31,-225),4.2),9.5,(0,270)),20.7),
     'lhc':lhc,'admin':admin,'knowledge':knowledge,'mess':mess}
     # the main gate stands where the campus road leaves Manipal University Road, the ceremonial one on Vinayak Marg in front of the portico
-    ALL['gate']=gate('Main Gate',GX,GZ,GR,(7.0,7.0),reception=(-24,-6,20,8));ALL['gate_vip']=gate('VIP Gate',VX,VZ,VR,(8.0,),flag=(-7,-9))
+    ALL['gate']=gate('Main Gate',GX,GZ,GR,(9.6,),reception=(-24,-6,20,8));ALL['gate_vip']=gate('VIP Gate',VX,VZ,VR,(8.0,),flag=(-7,-9))
     J=[];want=sys.argv[2:]
     def run(id,f):
         L=[];S=f(L);o=[finish(b,40 if i==0 else 20,16) for i,b in enumerate(L)]
