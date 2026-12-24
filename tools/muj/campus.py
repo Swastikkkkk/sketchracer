@@ -21,12 +21,21 @@ GATES=[(6.2,120.9),(244.2,207.8),(-26.5,134.2)]
 # the places everyone goes to. Positions from OpenStreetMap (Baba, Janak, Highway King) and from the published addresses; hot() stands each at the edge of its street, front to the street
 import numpy as np,shapely as _s
 HK=(692,1362)
-HOT=[('Janak Ki Thadi','janak',-168,-389,11),('Baba Ki Thadi, Dahmi Kalan','thadi',38,924,7.5),('Stoa','stoa',-15,883,15),('Highland','bar',-185,-580,13),
- # the row on Dahmi Kalan Road: both stand 13.5 m from its middle, left and right of one party wall
- ('Mystery Machine 0.2','mm2',196.3,1039.7,11),('The Liquor Shop','theka',182.3,1027.6,11.4),('D-Town','dtown',230,1017,18),('Mystery Machine','mm',-148,-378.3,11.5),('CrossRoads Cafe','cross',508.8,544.4,9)]
+# name, kind, a point of its front line, how far that front stands from the middle of the street. All read off street panoramas of April 2026: bearings from two or three standpoints each. The streets of the map run up to 8 m
+# beside where the panoramas put them, so only the distance to the street and the place along it are taken over
+HOT=[('Janak Ki Thadi','janak',-172,-381,9.6,12),('Baba Ki Thadi, Dahmi Kalan','thadi',38,924,None,7.5),('Stoa','stoa',-10.6,886.6,7.4,12),('Highland','bar',-197,-571.5,10,20),('The Liquor Shop and Mystery Machine 0.2','row',198.4,1032,10.2,13),('D-Town','dtown',232.6,1025.3,17.5,18),('Mystery Machine','mm',-148,-393,14.5,13),('CrossRoads Cafe','cross',510.5,547,7,13)]
+# the ground each takes up: from left to right seen from the street, and from the back to the front
+ZONE={'stoa':(-5,24,-31,3),'bar':(-20.5,29,-42,5),'row':(-12,16,-9,5.5),'dtown':(-28,34,-14,12.5),'mm':(-13,14,-24,9.5),'janak':(-7.5,22,-6,4.5),'cross':(-20,13,-21,4),'thadi':(-6,6,-4,5)}
+# Highway King on the expressway: middle of the front, width, and the edge of the paved forecourt
+HKF=[(682,1368.6),(741,1347.0)];HKP=[(664,1415),(654,1368),(676,1352),(768,1322),(800,1360),(806,1398),(700,1439),(674,1450)]
 def hot(E):
     O=[]
-    for n,k,x,z,r in HOT:
-        p=_s.Point(x,z);e=min((e for e in E if e[2] in(3,4,5,6)),key=lambda e:_s.LineString(e[8]).distance(p));l=_s.LineString(e[8]);s=l.project(p);q=l.interpolate(s);v=np.array([x-q.x,z-q.y]);d=np.hypot(*v);a=l.interpolate(max(0,s-2));b=l.interpolate(s+2);t=np.array([b.x-a.x,b.y-a.y]);t/=np.hypot(*t);m=np.array([-t[1],t[0]]);m=m if m@v>0 else -m;w=max(d,e[6]/2+r*.62+2.2);w=min(w,e[6]/2+r+14);O.append((n,k,q.x+m[0]*w,q.y+m[1]*w,r))
+    for n,k,x,z,D,r in HOT:
+        p=_s.Point(x,z);e=min((e for e in E if e[2] in(3,4,5,6)),key=lambda e:_s.LineString(e[8]).distance(p));l=_s.LineString(e[8]);s=l.project(p);q=l.interpolate(s);v=np.array([x-q.x,z-q.y]);d=np.hypot(*v);a=l.interpolate(max(0,s-2));b=l.interpolate(s+2);t=np.array([b.x-a.x,b.y-a.y]);t/=np.hypot(*t);m=np.array([-t[1],t[0]]);m=m if m@v>0 else -m;w=D or min(max(d,e[6]/2+r*.62+2.2),e[6]/2+r+14);O.append((n,k,q.x+m[0]*w,q.y+m[1]*w,r))
     return O
+def face(E,x,z): p=_s.Point(x,z);l=min((_s.LineString(e[8]) for e in E if e[2] in(3,4,5,6)),key=lambda l:l.distance(p));q=l.interpolate(l.project(p));return float(np.degrees(np.arctan2(q.x-x,q.y-z)))
+def zones(E,pad=0):
+    Z=[]
+    for n,k,x,z,r in hot(E): a=np.radians(face(E,x,z));u=np.array([np.cos(a),-np.sin(a)]);f=np.array([np.sin(a),np.cos(a)]);x0,x1,b0,b1=ZONE[k];Z.append(_s.Polygon([np.array([x,z])+u*i+f*j for i,j in((x0-pad,b0-pad),(x1+pad,b0-pad),(x1+pad,b1),(x0-pad,b1))]))
+    return Z+[_s.Polygon(HKP)]
 SHOPS=[(n,c,x,z) for c,L in {'cafe':[('Cafe DR Khokha',630,-408),('Jaipur Cafe',51,434),('Du Cafe',515,560),('Tejasvi Cafe',632,-437),('Sukoon Cafe',807,-613),('CraveOnn',856,-563),('Pioneer Cafe',786,-379),('Brew & Bunk Cafe',130,473),('The Jungle Courtyard',124,449),('The Yumzee Cafe',258,-98)],'restaurant':[('Chill Out Restaurant',-155,-456),('Temptation Jaipur',-164,-522),('Burger Farm',-50,129),('Home Pizza',90,586),('Kumawat Paratha Junction',110,534),('New New York Pizzeria',130,473),('Paratha Junction A to Z',474,-292),('Bulbul Food Court',123,418)],'hotel':[('Townhouse Highway King',627,334)]}.items() for n,x,z in L]

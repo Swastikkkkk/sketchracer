@@ -28,6 +28,7 @@ def plots(N,W,Wd):
     box(q((177.3,60.4),20,4.6),PLAZA+.25,.5);T={'basketball':BASKET,'tennis':TENNIS,'badminton':BADM,'volleyball':VOLLEY,'soccer':SOCCER,'american_football':TURF}
     for id,t,nn in W:
         if t.get('leisure')=='pitch' and t.get('sport') in T: box([N[n] for n in nn],T[t['sport']],.3 if -330<np.mean([N[n][0] for n in nn])<-60 and np.mean([N[n][1] for n in nn])>20 else .2)
+    O.append([726,1396.5,.924,-.382,64,39,3.,SLAB]) # the forecourt of Highway King
     O.append([-60.5,-60.5,.979,-.203,17.5,19.5,7.,WILD])
     for ty,x,z,w,h in NEAR: box(q((x,z),w,h),ty,.3 if x<0 and z>0 else .2)
     return O

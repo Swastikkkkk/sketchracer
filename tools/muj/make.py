@@ -36,7 +36,7 @@ def edges(clip):
     LEN=[float(np.hypot(*np.diff(e[8],axis=0).T).sum()) for e in E];return E,{},dict(deg),[],LEN,(OX,OY)
 E=edges(None);pickle.dump(E,open('roads.pkl','wb'));os.makedirs('g/tiles',exist_ok=True);G=edges(shapely.Point(0,0).buffer(R-22,64));pickle.dump(G,open('g/roads.pkl','wb'));json.dump([[1e6,1e6,1e6,1e6]],open('g/hidden.json','w'));print('streets',len(E[0]),'inside',len(G[0]),round(sum(G[4])/1000,1),'km')
 # ---- buildings
-HOTC=unary_union([shapely.Point(x,z).buffer(r) for _,_,x,z,r in hot(E[0])])
+HOTC=unary_union(zones(E[0])+[shapely.Point(236,1080).buffer(19)])
 UNI=unary_union([poly(i) for i in CAMPUSAREA])
 def pieces(g,L,out,seed=0): # an outline falls apart into sections of about L metres along the campus grid; courtyards end up between them
     g=af.rotate(g,-ANG,origin=(0,0));st=[g]
@@ -85,7 +85,6 @@ for b,src,lv,cl in c.execute("select st_aswkb(geometry),src,num_floors,class fro
     if min(np.hypot(q.x-x,q.y-y) for x,y in GATES)<17 or any(np.hypot(q.x-x,q.y-y)<r for _,_,x,z_,r in () ): continue
     if HOTC.distance(g)<1 or sh or CPT.intersects(g) or np.hypot(q.x+90,q.y+23)<16: continue # the last one is not there any more: a fence, a pavement and benches
     if not sh and UNI.contains(q): EST.append([q.x,q.y,OCHRE,int(abs(q.x*7+q.y))%255,0])
-    if g.contains(shapely.Point(HK).buffer(.1)) or g.distance(shapely.Point(HK))<14 and g.area>350: EST.append([q.x,q.y,17,71,0]);B.append((g,'apartments','Hotel Highway King',max(13.5,height(g)),None));print('Highway King',round(g.area),height(g));continue
     m=height(g);B.append((g,'roof' if sh else None,'',2.6 if sh else m if m>2.2 else 3.2,None))
 print('buildings',no,'from OSM of which hostel sections',hostel,'and',len(B)-no,'from Overture')
 def out(f,rows,cols):
@@ -112,6 +111,7 @@ for id,t,nn in W:
 for id in CAMPUSAREA: U.append(('university',wkb(poly(id))))
 bb=[b[0] for b in near[:no]]+[poly(o) for o in MODELS];U.append(('pedestrian',wkb(unary_union(bb).buffer(5))))
 for q in shapely.get_parts(unary_union([shapely.LineString([N[n] for n in nn]).buffer(1.6) for id,t,nn in W if t.get('highway') in('footway','path','steps') and len(nn)>1 and not t.get('tunnel') and np.hypot(*np.array(N[nn[0]]))<900 and 'corridor' not in t.get('name','').lower()])): U.append(('pedestrian',wkb(q)))
+U+=[('pedestrian',wkb(shapely.Polygon(HKP)))]
 out('use.parquet',[(k,None,b) for k,b in U if k not in('water','wood')],'class varchar,subtype varchar');out('land.parquet',[(k,None,b) for k,b in U if k=='wood'],'class varchar,subtype varchar');out('water.parquet',[('reservoir',None,b) for k,b in U if k=='water'],'class varchar,subtype varchar')
 json.dump(EST,open('est.json','w'))
 # ---- names of cafes and shops, put on the building they are in

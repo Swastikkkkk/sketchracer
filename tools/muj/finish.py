@@ -6,7 +6,7 @@ N='dem ground text nv hh type bn bx bz dx dz rc rf rw rn rk rd ra rb gx gz gh tx
 EST=json.load(open('est.json'))
 # a tile knows only its own streets: those of the tiles next door that come within 14 m of its border go in as bare lines ('o': x0 z0 x1 z1 half width in decimetres from the middle, class), so that nothing is put on them either
 RD=[(e[8],e[6]/2,e[2]) for e in pickle.load(open('roads.pkl','rb'))[0] if e[2]<=9 and e[5]==0];SG=np.array([(*a,*b,w,c) for P,w,c in RD for a,b in zip(P[:-1],P[1:])]);RS=shapely.STRtree([shapely.LineString(P).buffer(w+(1.6 if c<=5 else .9),cap_style=2) for P,w,c in RD]);gone=0
-OPEN=[(x,z,r+9) for _,_,x,z,r in hot(pickle.load(open('roads.pkl','rb'))[0])]+[(x,z,22) for x,z in GATES]+[(*HK,60),(-186,-359,24),(-172,-353,14),(-92,-95,26),(-66,-26,22)] # no plot wall in front of these
+OPEN=[(x,z,r+9) for _,_,x,z,r in hot(pickle.load(open('roads.pkl','rb'))[0])]+[(x,z,22) for x,z in GATES]+[(-10,872,16),(-195,-585,22),(-200,-556,16),(250,1034,22),(215,1012,18),(-172,-396,16)]+[(690,1441,30),(735,1421,30),(780,1402,30),(812,1388,24)]+[(*HK,60),(-186,-359,24),(-172,-353,14),(-92,-95,26),(-66,-26,22)] # no plot wall in front of these
 from grounds import plots,CR;PLOTS=plots(*(lambda q:(q[0],q[2],q[3]))(read()));print('lawns and courts',len(PLOTS))
 def clear(X,Z): b=np.ones(len(X),bool);b[np.unique(RS.query(shapely.points(X,Z),'intersects')[0])]=False;return b
 for k in json.load(open('tiles/index.json')):

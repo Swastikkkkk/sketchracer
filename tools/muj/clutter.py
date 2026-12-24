@@ -55,7 +55,7 @@ def lift(x,z):
         d=l.distance(p)
         if d<hw+1.75: q=l.interpolate(l.project(p));a,b=w if x<q.x else o;return 15 if a<q.y<b and d>hw else 4
     i=RT.query(p.buffer(1.4),'intersects');return 4 if any(roads[j][2]<=8 for j in i) else 0
-WHEELS={'bike','scooter','hatch','sedan','suv','auto','tipper','thela','stall','sand','gravel','rubble','bricks','tank','bench','nopark'};NOCAR=shapely.union_all([LS([(-104,-126),(-91.5,-84),(-70,-26),(-58,2)]).buffer(15),LS([(-172,-345),(-200,-360)]).buffer(12)]) # the stalls and the garden gate stay in view
+WHEELS={'bike','scooter','hatch','sedan','suv','auto','tipper','thela','stall','sand','gravel','rubble','bricks','tank','bench','nopark'};from campus import zones;NOCAR=shapely.union_all([LS([(-104,-126),(-91.5,-84),(-70,-26),(-58,2)]).buffer(15),LS([(-172,-345),(-200,-360)]).buffer(12)]+zones(E,1)) # the stalls and the garden gate stay in view
 def put(k,x,z,a,s=1,pad=.12,force=False):
     w,l,o=S[k];w*=s;l*=s;g=affinity.translate(affinity.rotate(shapely.box(-w/2,-l/2,w/2,l/2),-np.degrees(a),origin=(0,0)),x,z);p=PT(x,z);g=p.buffer(w/2) if o=='ring' else g
     if len(RT.query(g.buffer(.70),'intersects')) or len(JT.query(g,'intersects')): return False
