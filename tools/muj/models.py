@@ -513,12 +513,125 @@ def hotspot(n,kind,x,z,r):
         else: solid(16,10,0,-1,7.2);sign('HIGHLAND',0,4.3,3.7,6.5,1.1)
         return S
     return f
+def ground_things():
+    from grounds import CR,plots,BASKET,TENNIS,VOLLEY,U,V
+    from matplotlib.textpath import TextPath;from matplotlib.font_manager import FontProperties
+    WHT2=(.80,.79,.76);RED2=(.62,.012,.016)
+    def solidtext(b,P,d,col): # a flat outline (x right, y up) as a block of depth d, front at +d/2
+        for g in shapely.get_parts(P):
+            rings=[np.array(g.exterior.coords)[:-1]]+[np.array(i.coords)[:-1] for i in g.interiors];pts=np.concatenate(rings);T=K.ec.triangulate_float64(pts,np.cumsum([len(r) for r in rings]).astype(np.uint32)).reshape(-1,3);A=np.c_[pts,np.full(len(pts),d/2)][T];n=np.cross(A[:,1]-A[:,0],A[:,2]-A[:,0])[:,2];A[n<0]=A[n<0][:,::-1];b.tri(A,13,col);B2=A[:,::-1].copy();B2[...,2]=-d/2;b.tri(B2,13,col)
+            for k,r in enumerate(rings):
+                s=np.sum(r[:,0]*np.roll(r[:,1],-1)-np.roll(r[:,0],-1)*r[:,1]);r=r if (s>0)==(k==0) else r[::-1]
+                for p,q in zip(r,np.roll(r,-1,0)): b.quad((p[0],p[1],-d/2),(q[0],q[1],-d/2),(q[0],q[1],d/2),(p[0],p[1],d/2),13,tuple(np.array(col)*.93))
+    def text(s,size): # glyphs with their holes, letter by letter
+        O=[];x=0
+        for ch in s:
+            p=[np.array(q) for q in TextPath((0,0),ch,size=size,prop=FontProperties(fname='/usr/share/fonts/truetype/google-fonts/Poppins-Bold.ttf')).to_polygons()];p=sorted([shapely.Polygon(q).buffer(0) for q in p if len(q)>3],key=lambda g:-g.area);g=p[0]
+            for h in p[1:]: g=g.difference(h) if g.contains(h.representative_point()) else g.union(h)
+            g=g.buffer(size*.016,join_style=2);a,_,c,_=g.bounds;O.append(af.translate(g,x-a,0));x+=c-a+size*.075
+        return O,x-size*.075
+    def hedge(b,P,y,w,h,l,cx=0,cz=0): # a lumpy extrusion along a line
+        g=shapely.LineString(P);n=max(2,int(g.length/(.5 if not l else 2.2)));q=np.array([g.interpolate(i/n,normalized=True).coords[0] for i in range(n+1)]);closed=np.hypot(*(P[0]-P[-1]))<.01;d=np.gradient(q,axis=0)
+        if closed: d[0]=d[-1]=q[1]-q[-2]
+        d/=np.hypot(d[:,0],d[:,1])[:,None];nx=np.c_[-d[:,1],d[:,0]];pr=[(-w,0),(-w*1.04,h*.55),(-w*.82,h*.95),(0,h*1.04),(w*.82,h*.95),(w*1.04,h*.55),(w,0)] if not l else [(-w,0),(-w*.9,h),(w*.9,h),(w,0)];r=np.random.default_rng(int(abs(P[0][0])*10)+3)
+        G=np.zeros((len(pr),n+1,3))
+        for i,(a,t) in enumerate(pr): j=r.uniform(-.05,.05,(n+1,2)) if not l else np.zeros((n+1,2));j[-1]=j[0];p=q+nx*(a+j[:,:1]);G[i]=np.c_[p[:,0],[y(*o)+t*(1+1.2*k)-(.08 if t==0 else 0) for o,k in zip(p,j[:,1])],p[:,1]]
+        b.grid(G,14,(.085,.165,.034),flip=True);A,C=G[len(pr)//2 if not l else 1,0],G[len(pr)//2 if not l else 1,-1]
+        if not closed:
+            for k,sg in((0,1),(-1,-1)):
+                for i in range(1,len(pr)-1): t=[G[0,k],G[i,k],G[i+1,k]];b.tri([t if sg>0 else t[::-1]],14,(.08,.16,.034));b.tri([t[::-1] if sg>0 else t],14,(.08,.16,.034))
+    def palm(b,x,y,z,h,l,r): # ringed trunk, a crown of arching feathered fronds
+        lean=r.uniform(-.25,.25,2);m=7 if not l else 3
+        for i in range(m): a,c=i/m,(i+1)/m;b.bar((x+lean[0]*a*a,y+h*a-.2,z+lean[1]*a*a),(x+lean[0]*c*c,y+h*c-.2+.05,z+lean[1]*c*c),.17-.05*a,CONC,(.27,.21,.15),8 if not l else 5)
+        tx,ty,tz=x+lean[0],y+h-.15,z+lean[1];F=17 if not l else 9
+        for f in range(F):
+            an=f*2.39996+r.uniform(-.2,.2);up=1.15-1.35*(f/F)+r.uniform(-.1,.1);L=r.uniform(2.1,2.7)*(.8+.05*h);n=8 if not l else 4;P=[];e=up;p=np.array([tx,ty,tz]);u=np.array([np.cos(an),0,np.sin(an)]);s_=np.array([-np.sin(an),0,np.cos(an)])
+            for i in range(n+1): P.append(p.copy());p=p+(u*np.cos(e)+np.array([0,1,0])*np.sin(e))*L/n;e-=.26*8/n*(.7+.6*i/n)
+            for i in range(n):
+                w0,w1=[.52*np.sin(np.pi*min(1,(.10+.9*q/n)))**.6*(L/2.6) if q<n else .03 for q in(i,i+1)];dr=np.array([0,-.32,0]);k=1 if l else 3
+                for sg in(-1,1):
+                    for j in range(k): # leaflets with gaps
+                        t0,t1=j/k,(j+(1 if l else .62))/k;A=P[i]*(1-t0)+P[i+1]*t0;C=P[i]*(1-t1)+P[i+1]*t1;wa=w0*(1-t0)+w1*t0;tip=(P[i+1]-P[i])*(.9 if not l else .2);D=A+(s_*sg+dr)*wa+tip;E_=C+(s_*sg+dr)*wa*.96+tip*.9;col=(.060+.02*(f%3),.115+.02*(f%3),.022) if f<F*.8 else (.17,.135,.05)
+                        b.quad(A,C,E_,D,13,col);b.quad(D,E_,C,A,13,col)
+    def green(lods): # hedges and palms, in one piece
+        from grounds import hedges,palms;S=Site('Gardens',90,88,dem(90,88),420,110)
+        for l in(0,1):
+            b=B(l);r=np.random.default_rng(8)
+            for P in hedges(Nn,Wd)[:3]: hedge(b,P-[S.x,S.z],lambda x,z:dem(S.x+x,S.z+z)-S.y,.34,.62,l)
+            for x,z,h in palms(Nn,Wd): palm(b,x-S.x,dem(x,z)-S.y,z-S.z,h,l,r)
+            lods.append(b)
+        S.solids+=[[[round(x-S.x+a,1),round(z-S.z+c,1)] for a,c in((-.2,-.2),(.2,-.2),(.2,.2),(-.2,.2))] for x,z,h in palms(Nn,Wd)];S.tops+=[3]*len(palms(Nn,Wd));return S
+    def sign(lods): # white letters taller than a man on a dark plinth, the dome behind them
+        x,z=106.0,107.4;n=np.array([-.80,-.60]);ry=float(np.degrees(np.arctan2(n[0],n[1])));S=Site('I Love Manipal',x,z,dem(x,z),900,240);t=np.linspace(0,2*np.pi,49)[:-1];heart=shapely.Polygon(np.c_[16*np.sin(t)**3,13*np.cos(t)-5*np.cos(2*t)-2*np.cos(3*t)-np.cos(4*t)]/29.5)
+        size=2.62;I,wi=text('I',size);M,wm=text('MANIPAL',size);hw=1.95;tot=wi+hw+wm+.62;x0=-tot/2
+        for l in(0,1):
+            b=B(l)
+            with b.at(0,0,0,ry):
+                b.box(tot+1.5,.30,1.9,0,-.12,0,CONC,(.52,.49,.44));b.box(tot+.9,.42,1.15,0,.18,0,13,(.035,.035,.038))
+                for g in I: solidtext(b,af.translate(g,x0,.60),.42,WHT2)
+                solidtext(b,af.translate(af.scale(heart,hw,hw*1.04,origin=(0,0)),x0+wi+.31+hw/2,.60+1.02),.46,RED2)
+                for g in M: solidtext(b,af.translate(g,x0+wi+.62+hw,.60),.42,WHT2)
+                if not l:
+                    rng=np.random.default_rng(4)
+                    for i in range(46): px=-tot/2-.6+i*(tot+1.2)/45;b.lathe([(.10,.42),(.12,.50),(.01,.57)],5,13,[(.60,.03,.05),(.62,.36,.03),(.55,.08,.30)][i%3],px+rng.uniform(-.1,.1),1.22+rng.uniform(-.16,.16))
+                hedge(b,np.array([(-tot/2-.9,1.22),(tot/2+.9,1.22)]),lambda x,z:-.05,.30,.48,l)
+            lods.append(b)
+        c,s=np.cos(np.radians(ry)),np.sin(np.radians(ry));wd=lambda a,e:(S.x+a*c+e*s,S.z-a*s+e*c);S.solid(shapely.Polygon([wd(a,e) for a,e in((-tot/2-.7,-.9),(tot/2+.7,-.9),(tot/2+.7,.9),(-tot/2-.7,.9))]),2.6);GATES.append((x,z,9));return S
+    def cricket(lods): # rope, stumps, sight screens, scoreboard, players' shelters
+        cx,cz,R=CR;S=Site('Cricket Ground',cx,cz,dem(cx,cz),900,260);at=lambda x,z:dem(cx+x,cz+z)-S.y
+        def solid(x,z,w,d,ry,h): c,s=np.cos(np.radians(ry)),np.sin(np.radians(ry));S.solid(shapely.Polygon([(cx+x+a*c+e*s,cz+z-a*s+e*c) for a,e in((-w/2,-d/2),(w/2,-d/2),(w/2,d/2),(-w/2,d/2))]),h)
+        for l in(0,1):
+            b=B(l);m=160 if not l else 40;a=np.arange(m)/m*2*np.pi;P=[(np.sin(t)*70,at(np.sin(t)*70,np.cos(t)*70)+.07,np.cos(t)*70) for t in a]
+            for i in range(m): b.bar(P[i],P[(i+1)%m],.055 if not l else .09,PLASTER,(.80,.79,.74) if i%8 else (.62,.03,.03),4)
+            for sg in(-1,1):
+                y=at(0,sg*10.06)
+                if not l:
+                    for q in(-.115,0,.115): b.cyl(.022,.72,q,y+.02,sg*10.06,PLASTER,(.70,.52,.27),6)
+                    b.box(.25,.02,.03,0,y+.74,sg*10.06,PLASTER,(.62,.44,.22))
+                z=sg*75.2;y=at(0,z)
+                with b.at(0,y,z,180 if sg>0 else 0): # sight screen on wheels
+                    b.box(9.5,4.4,.10,0,.55,0,PLASTER,(.80,.80,.78),bottom=True)
+                    if not l: [b.box(.09,5.0,.09,q,0,-.12,STEEL,(.30,.31,.32)) for q in(-4.5,-1.5,1.5,4.5)];[b.bar((q,3.6,-.15),(q,.1,-1.9),.045,STEEL,(.30,.31,.32)) for q in(-4.5,-1.5,1.5,4.5)];b.box(9.2,.08,.08,0,.12,-1.9,STEEL,(.3,.31,.32))
+            from grounds import hedges
+            for P in hedges(Nn,Wd)[3:]: hedge(b,P-[cx,cz],lambda x,z:dem(cx+x,cz+z)-S.y,.30,.55,l)
+            y=at(74.8,6)
+            with b.at(74.8,y,6,-94): # the black scoreboard
+                b.box(7.6,4.3,.35,0,1.5,0,STEEL,(.018,.019,.022),bottom=True);[b.box(.18,1.6,.18,q,0,0,STEEL,(.3,.3,.3)) for q in(-3,3)]
+                if not l:
+                    for r in range(4): b.box(6.4,.03,.02,0,2.2+r*.86,.19,PLASTER,(.35,.35,.33)); 
+                    for r in range(4): [b.box(.34,.5,.02,1.2+q*.62,2.36+r*.86,.19,PLASTER,(.62,.45,.08) if r else (.65,.06,.04)) for q in range(3)];[b.box(.9+.3*(r%2),.18,.02,-2.2,2.52+r*.86,.19,PLASTER,(.62,.62,.58))]
+            for k,t in enumerate((1.02,1.17)): # shelters by the pavilion
+                x,z=np.cos(t)*74.6,np.sin(t)*74.6;y=at(x,z);ry=float(np.degrees(np.arctan2(-x,-z)))
+                with b.at(x,y,z,ry):
+                    [b.cyl(.04,2.3,sx,0,sz,STEEL,(.7,.7,.7),6) for sx in(-2.6,2.6) for sz in(-1.2,1.2)];b.quad((-2.9,2.35,1.6),(2.9,2.35,1.6),(2.9,2.95,0),(-2.9,2.95,0),PLASTER,(.74,.73,.70));b.quad((-2.9,2.95,0),(2.9,2.95,0),(2.9,2.35,-1.6),(-2.9,2.35,-1.6),PLASTER,(.70,.69,.66));b.quad((-2.9,2.95,0),(2.9,2.95,0),(2.9,2.35,1.6),(-2.9,2.35,1.6),PLASTER,(.4,.4,.38));b.quad((-2.9,2.35,-1.6),(2.9,2.35,-1.6),(2.9,2.95,0),(-2.9,2.95,0),PLASTER,(.4,.4,.38))
+                    if not l:
+                        for i in range(8): px=-2.3+i*.66;b.box(.44,.05,.42,px,.42,0,PLASTER,(.03,.10,.34));b.box(.44,.42,.05,px,.47,-.2,PLASTER,(.03,.10,.34));[b.box(.04,.42,.04,px+u,0,v,STEEL,(.1,.1,.1)) for u in(-.18,.18) for v in(-.17,.17)]
+                if l==0: solid(x,z,5.6,2.6,ry,2.4)
+            lods.append(b)
+        solid(0,75.2,9.6,.6,0,4.8);solid(0,-75.2,9.6,.6,0,4.8);solid(74.8,6,7.7,.6,-94,5);return S
+    def courts(lods): # hoops, nets and the wire round them
+        L=[p for p in plots(Nn,W,Wd) if p[7] in(BASKET,TENNIS,VOLLEY) and p[1]<-290];cx,cz=np.mean([p[0] for p in L]),np.mean([p[1] for p in L]);S=Site('Courts',cx,cz,dem(cx,cz),700,170)
+        for l in(0,1):
+            b=B(l)
+            for x,z,c,s,w,h,r,ty in L:
+                y=dem(x,z)-S.y;ry=float(np.degrees(np.arctan2(-s,c)))
+                with b.at(x-S.x,y,z-S.z,ry):
+                    if ty==BASKET:
+                        for sg in(-1,1):
+                            zz=sg*(h-.2);b.cyl(.09,3.3,0,0,zz,STEEL,(.05,.12,.32),8);b.box(.12,.12,1.4,0,3.1,zz-sg*.7,STEEL,(.05,.12,.32),bottom=True);b.box(1.8,1.05,.05,0,2.9,zz-sg*1.4,PLASTER,(.75,.75,.74),bottom=True);l or [b.box(.6,.05,.02,0,3.05+q,zz-sg*1.44,PLASTER,(.6,.05,.03)) for q in(0,.42)];l or b.lathe([(.23,3.05),(.24,3.08)],12,STEEL,(.70,.14,.02),0,zz-sg*1.72)
+                    else:
+                        H=1.0 if ty==TENNIS else 2.4;y0=0 if ty==TENNIS else 1.4;[b.cyl(.05,H+.05,q*(w+.35),0,0,STEEL,(.08,.10,.09),6) for q in(-1,1)];b.box(2*w+.6,.07,.03,0,H-.05,0,PLASTER,(.75,.75,.73),bottom=True)
+                        if not l: [b.box(2*w+.6,.012,.012,0,y0+.1+q*.11,0,STEEL,(.05,.05,.05)) for q in range(int((H-y0)/.11))];[b.box(.012,H-y0,.012,-w-.2+q*.22,y0,0,STEEL,(.05,.05,.05)) for q in range(int((2*w+.4)/.22))]
+            lods.append(b)
+        return S
+    return {'green':green,'love':sign,'cricket':cricket,'courts':courts}
 def main():
     R1,R2,R3=ring('1165313085'),ring('1165312335'),ring('1244851612')
     ALL={'ab1':ab('Academic Block 1','1165313085',['1165313084'],16.2,4,(inward(R1,(43,81),4.2),9.5,(90,180)),20.7),'ab2':ab('Academic Block 2','1165312335',['1165312334'],17.4,4,(inward(R2,(214,9),4.2),9.5,(90,180)),20.7),'ab3':ab('Academic Block 3','1244851612',[],16.2,4,(inward(R3,(31,-225),4.2),9.5,(0,270)),20.7),
     'lhc':lhc,'admin':admin,'knowledge':knowledge,'mess':mess}
     # the main gate stands where the campus road leaves Manipal University Road, the ceremonial one on Vinayak Marg in front of the portico
     ALL['gate']=gate('Main Gate',GX,GZ,GR,(9.6,),reception=(-24,-6,20,8));ALL['gate_vip']=gate('VIP Gate',VX,VZ,VR,(8.0,),flag=(-7,-9))
+    ALL.update(ground_things())
     J=[];want=sys.argv[2:]
     def run(id,f):
         L=[];S=f(L);o=[finish(b,40 if i==0 else 20,16) for i,b in enumerate(L)]
@@ -536,7 +649,7 @@ def main():
     run('edge',blocks)
     for i,(n,k,x,z,r) in enumerate(hot(E)): run(f'hot{i}',hotspot(n,k,x,z,r))
     ZW={'mm2':8.5,'theka':12.5,'dtown':23,'mm':10,'cross':7.5,'thadi':6,'janak':9,'stoa':11,'bar':9.5};cleared([front(x,z,ZW[k],-13 if k=='dtown' else -6,shapely.Point(x,z).distance(min((shapely.LineString(e[8]) for e in E if e[2] in(3,4,5,6)),key=lambda l:l.distance(shapely.Point(x,z))))+2) for n,k,x,z,r in hot(E)])
-    json.dump({'lm':dict(J),'stations':[],'station':[]},open(OUT+'index.json','w'),separators=(',',':'));json.dump({'boards':BOARDS,'fence':FENCE},open(P_+'/extra.json','w'),separators=(',',':'),ensure_ascii=False);print('walls',len(W_),'boards',len(BOARDS),'fence pieces',len(FENCE))
+    json.dump({'lm':dict(J),'stations':[],'station':[]},open(OUT+'index.json','w'),separators=(',',':'));from grounds import plots;json.dump({'plots':plots(Nn,W,Wd),'boards':BOARDS,'fence':FENCE},open(P_+'/extra.json','w'),separators=(',',':'),ensure_ascii=False);print('walls',len(W_),'boards',len(BOARDS),'fence pieces',len(FENCE))
 if __name__=='__main__':
     # where the campus roads cross the wall lines
     g=shapely.Polygon(ring(CAMPUSAREA[0])).buffer(0)

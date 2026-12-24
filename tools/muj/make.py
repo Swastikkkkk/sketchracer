@@ -138,4 +138,8 @@ for id,z0,z1 in(('758426673',-330,425),('160118929',-90,425)):
             if l<.1 or not z0<p.y<z1: continue
             v=np.array([-t[1],t[0]])/l*sd*(w/2+3.0);a=(p.x+v[0],p.y+v[1])
             if sd*(1 if id=='758426673' else 1) and min(np.hypot(a[0]-x,a[1]-y) for x,y in GATES)>19: TX.append((*a,rng.uniform(4.5,8.5)))
+from grounds import trees as gtrees;GT=gtrees(N,W,Wd,MODELS,np.random.default_rng(23));k=np.ones(len(q['x']),bool)
+for i in range(len(k)): # the canopy map is older than the gardens: near what was planted from the picture its trees make room
+    if abs(q['x'][i]-60)<260 and abs(q['z'][i]+120)<330 and np.hypot(GT[:,0]-q['x'][i],GT[:,1]-q['z'][i]).min()<3.2 or np.hypot(q['x'][i]-35.9,q['z'][i]+317.1)<85: k[i]=False
+q={a:v[k] for a,v in q.items() if a in('x','z','h')};TX+=[tuple(t) for t in GT];print('garden trees',len(GT))
 TX=np.array(TX);np.savez_compressed('trees2.npz',x=np.r_[q['x'],TX[:,0]].astype(np.float32),z=np.r_[q['z'],TX[:,1]].astype(np.float32),h=np.r_[q['h'],TX[:,2].astype(np.uint8)]);print('street trees',len(TX))

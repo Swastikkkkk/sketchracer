@@ -8,7 +8,7 @@ export const LIGHTS = {
   overcast: { label: 'Rain', file: 'overcast', el: 52, sun: [0.75, 0.77, 0.8], haze: 0.0009, k: [.94, 1, 1.08], exp: 1.5, sky: 1.0, sat: .95, wet: 1 },
   night: { label: 'Night', file: 'night', el: 38, sun: [.16, .2, .3], haze: 0.00045, exp: 1.5, sky: .05, sat: 1.08, night: 1, tint: [.55, .8, 1.5] },
   fog: { label: 'Fog', file: 'overcast', el: 38, sun: [1.25, 1.15, .98], haze: 0.0050, k: [.98, 1, 1.02], exp: 1.5, sky: 1.0, sat: .95, flat: 1, mist: [1, 1.5] },
-  storm: { label: 'Thunderstorm', file: 'overcast', el: 52, sun: [.34, .38, .44], haze: 0.0017, k: [.92, 1, 1.1], exp: 1.75, sky: .5, sat: .88, wet: 1, flat: 1, storm: 1, tint: [.86, .95, 1.08], grip: .78, mist: [.75, 5] },
+  storm: { label: 'Storm', file: 'overcast', el: 52, sun: [.34, .38, .44], haze: 0.0017, k: [.92, 1, 1.1], exp: 1.75, sky: .5, sat: .88, wet: 1, flat: 1, storm: 1, tint: [.86, .95, 1.08], grip: .78, mist: [.75, 5] },
   wetnight: { label: 'Night rain', file: 'night', el: 38, sun: [.13, .16, .24], haze: 0.0011, exp: 1.5, sky: .045, sat: 1.08, night: 1, wet: 1, tint: [.6, .8, 1.35] },
   snowing: { label: 'Snowfall', file: 'overcast', el: 40, sun: [.95, .98, 1.05], haze: 0.0026, k: [.97, 1, 1.05], exp: 1.38, sky: 1.0, sat: .95, flat: 1, snow: 1, grip: .80, mist: [1, 2.6] },
 };

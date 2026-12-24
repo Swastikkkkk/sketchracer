@@ -7,6 +7,7 @@ EST=json.load(open('est.json'))
 # a tile knows only its own streets: those of the tiles next door that come within 14 m of its border go in as bare lines ('o': x0 z0 x1 z1 half width in decimetres from the middle, class), so that nothing is put on them either
 RD=[(e[8],e[6]/2,e[2]) for e in pickle.load(open('roads.pkl','rb'))[0] if e[2]<=9 and e[5]==0];SG=np.array([(*a,*b,w,c) for P,w,c in RD for a,b in zip(P[:-1],P[1:])]);RS=shapely.STRtree([shapely.LineString(P).buffer(w+(1.6 if c<=5 else .9),cap_style=2) for P,w,c in RD]);gone=0
 OPEN=[(x,z,r+9) for _,_,x,z,r in hot(pickle.load(open('roads.pkl','rb'))[0])]+[(x,z,22) for x,z in GATES]+[(*HK,60)] # no plot wall in front of these
+from grounds import plots,CR;PLOTS=plots(*(lambda q:(q[0],q[2],q[3]))(read()));print('lawns and courts',len(PLOTS))
 def clear(X,Z): b=np.ones(len(X),bool);b[np.unique(RS.query(shapely.points(X,Z),'intersects')[0])]=False;return b
 for k in json.load(open('tiles/index.json')):
     ix,iz=map(int,k.split('_'));t=rd(k);e=[]
@@ -19,6 +20,10 @@ for k in json.load(open('tiles/index.json')):
             if g.geom_type=='LineString' and g.length>.2: (x0,z0),(x1,z1)=g.coords[0],g.coords[-1];o+=[int(round(v)) for v in((x0-cx)*10,(z0-cz)*10,(x1-cx)*10,(z1-cz)*10,q[4]*10,q[5])]
     t['text']['o']=o
     t['text']['k']=[[round(float(v),1) for v in q] for q in OPEN if abs(q[0]-cx)<620 and abs(q[1]-cz)<620]
+    G=np.frombuffer(np.asarray(t['ground'],np.uint8).tobytes(),np.uint8).copy().reshape(512,512);gx,gz=np.meshgrid(np.arange(512)*2+1.+ix*1024,np.arange(512)*2+1.+iz*1024);d=np.hypot(gx-CR[0],gz-CR[1]);G[d<CR[2]+6]=31
+    for i,(x,z,c,s,w,h,r,ty) in enumerate(PLOTS): # 31 the cricket ground, 32 on a lawn, 128 on a court or paving: the shader draws them from their true outlines
+        u,v=(gx-x)*c+(gz-z)*s,-(gx-x)*s+(gz-z)*c;G[(np.abs(u)<w+2.6)&(np.abs(v)<h+2.6)]=(32 if ty in(0,5) else 128)+i
+    t['ground']=G.ravel()
     ok=clear(cx+t['tx']/10.,cz+t['tz']/10.);t['tx'],t['tz'],t['th']=(t[c][ok] for c in('tx','tz','th'));wr(k,t)
     f=f'{O}/v/{k}.bin';raw=gzip.decompress(open(f,'rb').read());n=raw[0]|raw[1]<<8|raw[2]<<16;q=np.frombuffer(raw[8196:],np.uint8);g=lambda j:q[j*n:(j+1)*n].astype(int);Z=np.cumsum(g(0)<<8|g(1));X=g(2)<<8|g(3);H=g(4);ok=clear(ix*1024+X/2+.25,iz*1024+Z/2+.25);X,Z,H=X[ok],Z[ok],H[ok];gone+=n-len(X);n=len(X);dz=np.diff(np.r_[0,Z])
     open(f,'wb').write(gzip.compress(bytes([n&255,n>>8&255,n>>16,raw[3]])+raw[4:8196]+b''.join(a.astype(np.uint8).tobytes() for a in(dz>>8,dz&255,X>>8,X&255,H)),9,mtime=0))
