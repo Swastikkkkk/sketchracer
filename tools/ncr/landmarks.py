@@ -97,7 +97,7 @@ def rashtrapati(b):
     b.prism(ngon(14, 8, a0=np.pi / 8), 27.7, 30, CREAM, c); b.lathe([(12.6, 30), (12.6, 34)], 40, RED, DR); b.lathe([(13.2, 34), (13.2, 34.6), (12.7, 34.6)], 40, CREAM, c); n = 32 if not b.lod else 12
     for i in range(n): a = i / n * 2 * np.pi; b.cyl(.38, 5.2, 12.1 * np.sin(a), 34.6, 12.1 * np.cos(a), CREAM, c, 6, cap=False)
     b.lathe([(10.8, 34.6), (10.8, 39.8)], 32, DARK, (.12, .09, .06)); b.lathe([(12.0, 39.8), (13.1, 40.2), (13.1, 40.9), (12.0, 41.0), (11.6, 42.2), (11.9, 42.3)], 40, CREAM, c)
-    b.lathe([(11.7 * np.cos(t), 42.3 + 11.2 * np.sin(t)) for t in np.linspace(0, 1.52, 12)], 48, COPPER); b.lathe([(1.3, 53.3), (1.5, 53.8), (.2, 54.2)], 12, COPPER); b.cyl(.09, 9, 0, 54, 0, STEEL); b.quad((0, 61, .02), (3.2, 61, .02), (3.2, 62.9, .02), (0, 62.9, .02), PLASTER, (.75, .28, .05)); b.quad((3.2, 61, 0), (0, 61, 0), (0, 62.9, 0), (3.2, 62.9, 0), PLASTER, (.75, .28, .05))
+    b.lathe([(11.7 * np.cos(t), 42.3 + 11.2 * np.sin(t)) for t in np.linspace(0, 1.52, 12)], 48, COPPER); b.lathe([(1.3, 53.3), (1.5, 53.8), (.2, 54.2)], 12, COPPER); b.cyl(.09, 9, 0, 54, 0, STEEL); flag(b, .1, 60.6, 0, 3.6)
     for x in (-1, 1):
         for z in (20, -45): b.lathe([(4.2, 21.4), (4.4, 22.2), (2.2, 22.4), (1.6, 23), (3.6, 24.6), (3.8, 24.9), (.1, 24.7)], 20, CREAM, c, x * 38, z)
     # Jaipur Column in the forecourt: sandstone shaft, bronze lotus, glass star
@@ -171,7 +171,7 @@ def rampart(b, P, h, y, mat, col, bast=58, rb=6.5, t=3.4, S=None, kiosk=True): #
             q = a + e * k / l; g = y[i] + (y[i + 1] - y[i]) * k / l - 1.5
             with b.at(q[0], g, q[1]):
                 R = rb; b.lathe([(R + .9, 0), (R, h * .32), (R, h + 1.2), (R + .35, h + 1.3), (R + .35, h + 1.9), (R, h + 1.9)], 16, mat, col); b.disc(R, 0, h + 1.9, 0, mat, col); not b.lod and b.lathe([(R + .02, h * .62), (R + .3, h * .63), (R + .3, h * .66), (R + .02, h * .67)], 16, mat, np.array(col) * 1.12)
-                kiosk and chhatri(b, R * .46, 3.4, 0, h + 1.9, 0, 8, mat, col, MARBLE if kiosk == 1 else mat, None if kiosk == 1 else col); [b.box(1.0, 1.8, .6, (R - .3) * np.sin(w), h + 1.9, (R - .3) * np.cos(w), mat, col) for w in np.arange(0, 6.28, .42 if not b.lod else 2)]
+                kiosk and chhatri(b, R * .46, 3.4, 0, h + 1.9, 0, 6, mat, col, mat, np.array(col) * 1.05, ONION[::2]); [b.box(1.0, 1.8, .6, (R - .3) * np.sin(w), h + 1.9, (R - .3) * np.cos(w), mat, col) for w in np.arange(0, 6.28, .42 if not b.lod else 2)]
             if S is not None: b.solids.append(S.world(ngon(R + .4, 8, *q)))
         d0 += l
 def gate(b, w, d, h, aw, ah, tr, mat, col, chh=7, marble=True, trim=None): # Mughal fort gate, front +z
@@ -179,35 +179,43 @@ def gate(b, w, d, h, aw, ah, tr, mat, col, chh=7, marble=True, trim=None): # Mug
     A = arch(aw * 1.25, ah * .36, 10) + [0, ah * .72]; g = lambda k, z: np.c_[A[:, 0] * k, ah * .72 + (A[:, 1] - ah * .72) * k, np.full(len(A), z)]; b.lod or b.grid(np.stack([g(1, d / 2 + 1.26), g(1.08, d / 2 + 1.26)]), trim)
     for s in (-1, 1):
         for i in range(2 if not b.lod else 1): X = s * w * .355; panel(b, w * .13, h * .42, w * .085, h * .22, h * .09, .8, mat, col, X, h * (.04 + i * .5), d / 2 - .78, back=mat, bcol=np.array(col) * .55, n=6)
-        octo_tower(b, tr, h + 1.5, s * (w / 2), d / 2 - tr * .4, mat, col, 3, trim)
-        octo_tower(b, tr * .8, h, s * (w / 2), -d / 2, mat, col, 3, trim) if not b.lod else None
+        octo_tower(b, tr, h + 1.5, s * (w / 2), d / 2 - tr * .4, mat, col, 3, mat, ch=(.95, 3.8))
+        octo_tower(b, tr * .8, h, s * (w / 2), -d / 2, mat, col, 3, mat) if not b.lod else None
     y = h + 3.4; n = chh; W = w * .54
-    if n: b.box(W, .5, 2.2, 0, y, d / 2 - .4, mat, col); [chhatri(b, W / n * .36, 2.2, -W / 2 + W * (i + .5) / n, y + .5, d / 2 - .4, 4, mat, col, trim, None, ONION, .9) for i in range(n)]
+    if n: b.box(W, .5, 2.2, 0, y, d / 2 - .4, mat, col); [chhatri(b, W / n * .36, 2.2, -W / 2 + W * (i + .5) / n, y + .5, d / 2 - .4, 4, mat, col, trim, None, ONION, .9) for i in range(n)]; [(b.lathe([(.75, y - 2), (.6, y + 5.2), (.85, y + 5.4), (.85, y + 5.8)], 8, mat, col, s * (W / 2 + 1.0), d / 2 - .4), chhatri(b, .55, 1.3, s * (W / 2 + 1.0), y + 5.8, d / 2 - .4, 6, mat, col, trim, None, ONION, .9)) for s in (-1, 1)]
     for f in (0, 180):
         with b.at(-w / 2, 0, 0 if f == 0 else 0, 0): merlons(b, w, h, -d / 2 - .6, mat, col, 1.0, 1.4, .4)
 WR = (.40, .15, .088)
 @lm('red_fort', 'Red Fort', 4200)
-def red_fort(b):
-    S = Site(812, -4780.8, 271.4); y0 = dem(812, -4781); gy = lambda P: [dem(*S.world(p)) - y0 for p in P]; gate(b, 41, 17, 19.5, 11, 14.5, 5.4, RED, WR)
-    b.solids += [S.world(sq(18, 17, s * 14.2)) for s in (-1, 1)]
-    # barbican built by Aurangzeb in front of the gate, entered from the north side
-    g, = ids('bld', 'd8805303'); Q = S.to(shapely.simplify(shapely.Polygon(ring(g)), .6).exterior.coords)[:-1]; 
-    for bx, bz in (S.to((756, -4817)), S.to((756, -4750.5))): octo_tower(b, 4.2, 13.4, bx, bz, RED, WR, 2)
-    zf = S.to((755, -4783))[1]; a, c = S.to((755.5, -4817))[0], S.to((755.5, -4750))[0]; a, c = min(a, c), max(a, c)
-    with b.at(a, 0, zf - 1.4): b.box(c - a, 12, 2.8, (c - a) / 2, 0, 0, RED, WR); merlons(b, c - a, 12, 1.0, RED, WR, 1.5, 1.9, .5); b.box(c - a, .4, 3.3, (c - a) / 2, 8, 0, RED, WR); [panel(b, 4.6, 6.6, 2.9, 3.6, 1.7, .3, RED, WR, x, .8, 1.45, back=RED, bcol=(.27, .10, .06)) for x in np.arange(5, c - a - 3, 6.2)]
-    for x, open_ in ((a, 0), (c, 1)):
-        with b.at(x, 0, zf - 1, 90 if x == a else 90):
-            for u0, u1 in ([(0, 47)] if not open_ else [(0, 18), (28, 47)]): b.box(u1 - u0, 12, 2.6, (u0 + u1) / 2, 0, 0, RED, WR); [merlons(q, u1 - u0, 12, .8, RED, WR, 1.5, 1.9, .5) for q in [b] if [setattr(b, '_', 0)]] if u0 == 0 else None
-            if open_: panel(b, 10, 14.5, 6.4, 7.2, 3.2, 3, RED, WR, 23, 0, 1.4, back=None); b.box(10, 1, 3, 23, 13.5, 0, RED, WR); [chhatri(b, .9, 2, 23 + i * 3, 14.5, 0, 4, RED, WR) for i in (-1, 0, 1)]
-    b.solids += [S.world([(a, zf - 2.8), (c, zf - 2.8), (c, zf), (a, zf)]), S.world([(a - 1.3, zf - 46), (a + 1.3, zf - 46), (a + 1.3, zf), (a - 1.3, zf)])]
+def red_fort(b): return fort(b, 0)
+@lm('delhi_gate', 'Red Fort, Delhi Gate', 3000)
+def red_fort2(b): return fort(b, 1)
+def fort(b, part):
+    S = Site(812, -4780.8, 271.4) if not part else Site(960.4, -4377.1, 271.4); y0 = dem(S.x, S.z); gy = lambda P: [dem(*S.world(p)) - y0 for p in P]; part or front(b, S)
     # the walls: surveyed line in the north and along the old river front, building outlines in the south west
     n, r = ids('infra', '0f7ea5fb', 'add899dd'); N = np.array(shapely.simplify(n, 2).coords); E = np.array(shapely.simplify(r, 3).coords); N = N if N[0][1] < N[-1][1] else N[::-1]; w, = ids('bld', '95d7f53e'); w = ring(w); M = [(812, -4756)] + [(x, z) for x, z in WSW] + [(944, -4381)]; W2 = [(1001, -4404), (1060, -4412), (1130, -4418), (1270, -4416)]
     c0 = np.array((1040, -4860)) # walls are drawn with the inside of the fort on their right
-    for P, br in ((N, 62), (E, 74), (np.array(M, float), 62), (np.array(W2, float), 60)):
+    T_x = lambda P, a, b_: np.array([p for p in P if a <= p[1] < b_]); cut = -4600.; M = np.array(M, float); k = next(i for i in range(len(M)) if M[i][1] > cut)
+    for P, br in (((N, 62), (M[:k + 1], 62)) if not part else ((E, 74), (M[k:], 62), (np.array(W2, float), 60))):
         P = np.asarray(P, float); m = P[len(P) // 2 - 1]; e = P[len(P) // 2] - m; P = P if np.dot([-e[1], e[0]], c0 - m) < 0 else P[::-1]; Q = shapely.difference(shapely.LineString(P), shapely.union_all([shapely.Point(1057, -5298).buffer(27), shapely.Point(1118, -4417).buffer(20)])) # Mahatma Gandhi Marg goes through the wall
         for q in (Q.geoms if Q.geom_type != 'LineString' else [Q]): L = S.to(np.array(q.coords)); rampart(b, L, 18 if br != 74 else 15, gy(L), RED, WR, br, 7, S=S)
-    with b.at(*np.insert(S.to((960.4, -4377.1)), 1, dem(960, -4377) - y0), 180 - 271.4 + 180 + 180): gate(b, 34, 15, 18, 10, 13, 4.8, RED, WR, 7)
+    if not part: return S
+    with b.at(*np.insert(S.to((960.4, -4377.1)), 1, dem(960, -4377) - y0), -271.4): gate(b, 34, 15, 18, 10, 13, 4.8, RED, WR, 7)
     b.solids.append(np.array(sq(40, 17, 960.4, -4377.1))); return S
+def front(b, S):
+    gate(b, 41, 17, 19.5, 11, 14.5, 5.4, RED, WR)
+    b.solids += [S.world(sq(18, 17, s * 14.2)) for s in (-1, 1)]
+    # barbican built by Aurangzeb in front of the gate, entered from the north side
+    g, = ids('bld', 'd8805303'); Q = S.to(shapely.simplify(shapely.Polygon(ring(g)), .6).exterior.coords)[:-1]; 
+    for bx, bz in (S.to((756, -4817)), S.to((756, -4750.5))): octo_tower(b, 4.0, 10.6, bx, bz, RED, WR, 2, RED)
+    zf = S.to((755, -4783))[1]; a, c = S.to((755.5, -4817))[0], S.to((755.5, -4750))[0]; a, c = min(a, c), max(a, c)
+    with b.at(a, 0, zf - 1.4): b.box(c - a, 9.2, 2.8, (c - a) / 2, 0, 0, RED, WR); merlons(b, c - a, 9.2, 1.0, RED, WR, 1.5, 1.5, .5); b.box(c - a, .4, 3.3, (c - a) / 2, 7.2, 0, RED, WR); [panel(b, 4.6, 5.8, 2.9, 3.0, 1.6, .3, RED, WR, x, .8, 1.45, back=RED, bcol=(.27, .10, .06)) for x in np.arange(5, c - a - 3, 6.2)]
+    for x, open_ in ((a, 0), (c, 1)):
+        with b.at(x, 0, zf - 1, 90 if x == a else 90):
+            for u0, u1 in ([(0, 47)] if not open_ else [(0, 18), (28, 47)]): b.box(u1 - u0, 9.2, 2.6, (u0 + u1) / 2, 0, 0, RED, WR); [merlons(q, u1 - u0, 9.2, .8, RED, WR, 1.5, 1.5, .5) for q in [b] if [setattr(b, '_', 0)]] if u0 == 0 else None
+            if open_: panel(b, 10, 12.0, 6.0, 5.8, 2.8, 3, RED, WR, 23, 0, 1.4, back=None); b.box(10, 1, 3, 23, 11.2, 0, RED, WR); [chhatri(b, .9, 2, 23 + i * 3, 12.2, 0, 4, RED, WR) for i in (-1, 0, 1)]
+    b.solids += [S.world([(a, zf - 2.8), (c, zf - 2.8), (c, zf), (a, zf)]), S.world([(a - 1.3, zf - 46), (a + 1.3, zf - 46), (a + 1.3, zf), (a - 1.3, zf)])]
+    b.cyl(.14, 13, 0, 24, 5, STEEL, (.7, .7, .7), 6, .08); flag(b, .15, 33.6, 5, 5.0)
 WSW = [(815, -4700), (818, -4620), (824, -4560), (842, -4480), (890, -4420)]
 @lm('jama_masjid', 'Jama Masjid', 4200)
 def jama_masjid(b):
@@ -220,7 +228,7 @@ def jama_masjid(b):
     for Q in (R, orient(I, 1)):
         for l in edges(b, Q, 5): 
             n = max(1, int(l / 5.2)); w = l / n
-            for i in range(n): panel(b, w, 5.6, w * .74, 3.2, 1.5, .7, RED, c, w * (i + .5), 9, 0, back=None, kind='cusp', n=8)
+            for i in range(n): panel(b, w, 5.6, w * .74, 3.2, 1.5, .7, RED, c, w * (i + .5), 9, 0, back=None, kind='cusp', n=6)
             merlons(b, l, 15.4, -.2, RED, c, 1.2, 1.2, .3)
     for x, z in [(p[0], p[1]) for p in S.to(np.array(shapely.Polygon(ring(g)).minimum_rotated_rectangle.exterior.coords)[:-1])]: b.prism(ngon(4.2, 8, x * .965, z * .965, np.pi / 8), 0, 15.6, RED, c); chhatri(b, 3.2, 4.4, x * .965, 15.6, z * .965, 8, RED, c, MARBLE)
     hx = max(abs(R[:, 0])); hz = max(R[:, 1])
@@ -269,11 +277,13 @@ def qutub(b):
         b.cyl(.21, 7.2, 0, 0, -9, STEEL, (.07, .055, .05), 12, .16); b.lathe([(.16, 6.1), (.33, 6.4), (.2, 6.6), (.34, 6.9), (.1, 7.3)], 12, STEEL, (.07, .055, .05), 0, -9)
         for s in (-1, 1):
             b.box(2.2, .6, 46, s * 24, 4.2, 0, RED, gc, bottom=True); b.box(.6, 4.8, 46, s * 25.8, 0, 0, RED, gc); [b.cyl(.28, 4.2, s * 23.2, 0, -20 + i * 3.4, RED, gc, 6) for i in range(13)]; b.box(20, .6, 2.4, s * 14, 4.2, 23, RED, gc, bottom=True); b.box(20, 4.8, .6, s * 14, 0, 24.6, RED, gc); [b.cyl(.28, 4.2, s * (5 + i * 3.4), 0, 22, RED, gc, 6) for i in range(6)]
-    x, z = S.to((-4135.7, 9763.7)); b.lathe([(12.4, 0), (12, 5), (11.2, 14), (10.2, 21), (9.4, 24), (8.4, 23.4), (6, 24.6), (.1, 23.5)], 32, RED, (.33, .19, .13), x, z, rib=.05, ribn=32); b.solids += [S.world(ngon(8.2, 16)), S.world(ngon(12.6, 14, x, z))]; r = np.radians(96.8); m = lambda P: [(q[0] + u * np.cos(r) + v * np.sin(r), q[1] - u * np.sin(r) + v * np.cos(r)) for u, v in P]; b.solids += [S.world(m(sq(.8, 47, s * 25.6))) for s in (-1, 1)] + [S.world(m(sq(4, 3, x, -22))) for x in (-5.4, 5.4, 12.6, -12.6)]; return S
+    x, z = S.to((-4135.7, 9763.7)); b.lathe([(12.4, 0), (12, 5), (11.2, 14), (10.2, 21), (9.4, 24), (8.4, 23.4), (6, 24.6), (.1, 23.5)], 32, RED, (.33, .19, .13), x, z, rib=.05, ribn=32); b.solids += [S.world(ngon(8.2, 16)), S.world(ngon(12.6, 14, x, z))]; r = np.radians(96.8); m = lambda P: [(q[0] + u * np.cos(r) + v * np.sin(r), q[1] - u * np.sin(r) + v * np.cos(r)) for u, v in P]; b.solids += [S.world(m(sq(.8, 47, s * 25.6))) for s in (-1, 1)] + [S.world(m(sq(4, 3, x, -22))) for x in (-5.4, 5.4, 12.6, -12.6)]; alai(b, S); return S
 def leaf(b, phi, rf, yf, hw, mat, col, nu=5, nv=11, curl=0, fold=.10, back=True): # one marble petal: rf, yf give radius and height along its spine, hw the half width in metres
     nu, nv = (4, 7) if b.lod else (nu, nv); v = np.linspace(0, 1, nv + 1); u = np.linspace(-1, 1, 2 * nu + 1); P = np.zeros((nv + 1, 2 * nu + 1, 3)); W = hw(v); R, Y = rf(v), yf(v)
     for j, q in enumerate(u): x = W * q; r = R - np.abs(q) ** 1.6 * W * fold * 2.2 - curl * q * q * W; P[:, j] = np.stack([r * np.sin(phi) + x * np.cos(phi), Y, r * np.cos(phi) - x * np.sin(phi)], 1)
     b.grid(P, mat, col, flip=False); K = P.copy(); K[..., 0] -= .35 * np.sin(phi); K[..., 2] -= .35 * np.cos(phi); back and b.grid(K[::(1 if b.lod else 2)] if len(K) % 2 else K, mat, np.array(COL[mat]) * .8, flip=True)
+def hood(b, phi, W, n=12): # entrance leaf: a folded petal over the doorway, 18 m wide on the podium, its point 7.8 m up and leaning far out
+    n = 6 if b.lod else n; u = np.linspace(-1, 1, 2 * n + 1); a = np.abs(u); F = np.stack([9.0 * u, 2.4 + 7.8 * (1 - a ** 1.15), 27.0 + 8.5 * (1 - a) ** 1.2], 1); K = np.stack([8.2 * u, 2.4 + 12.5 * (1 - a ** 1.6), 22.5 + 1.5 * (1 - a)], 1); s, c = np.sin(phi), np.cos(phi); P = np.stack([F + (K - F) * t + [0, 1.1 * np.sin(np.pi * t), 0] * (1 - a)[:, None] for t in np.linspace(0, 1, 5)]); Q = np.stack([P[..., 2] * s + P[..., 0] * c, P[..., 1], P[..., 2] * c - P[..., 0] * s], -1); b.grid(Q, MARBLE, W); b.grid(Q - [0, .3, 0], MARBLE, np.array(W) * .75, flip=True)
 @lm('lotus_temple', 'Lotus Temple', 4200)
 def lotus(b):
     S = Site(2971.9, 6546.3, 0); W = (.80, .79, .76); off = np.radians(90 - (-4)); st = 2 * np.pi / 9
@@ -281,12 +291,12 @@ def lotus(b):
     for k in range(9):
         a = off + k * st
         # entrance leaves: a pair opening outwards over every doorway
-        leaf(b, a, lambda v: 25.5 + 9.5 * np.sin(v * 1.45), lambda v: 2.4 + 9.6 * v ** .75 - 1.8 * v ** 3, lambda v: 7.6 * np.sqrt(np.maximum(0, 1 - v ** 2.1)) + .05, MARBLE, W, curl=.10, fold=.10)
-        leaf(b, a + st / 2, lambda v: 24.4 + 3.4 * np.sin(np.pi * np.minimum(1, v * 1.15) * .8) - 10.5 * v ** 2.0, lambda v: 2.4 + 20.6 * v ** .92, lambda v: 9.6 * np.maximum(0, 1 - v ** 2.3) ** .62 + .05, MARBLE, W, fold=.16)
-        leaf(b, a, lambda v: 17.5 + 3.0 * np.sin(np.pi * v * .85) - 14.6 * v ** 2.5, lambda v: 3 + 31.3 * v ** .95, lambda v: 7.4 * np.maximum(0, 1 - v ** 2.6) ** .60 + .05, MARBLE, W, fold=.20)
-        with b.at(0, 0, 0, np.degrees(a)): panel(b, 9, 7, 6, 3.4, 2.6, 1.5, MARBLE, W, 0, 2.4, 25.4, back=GLASS, kind='round', n=8); stairs(b, 9, 2, 7, 0, .5, 36.5, CONC, (.52, .47, .42), 5)
-        w = a + st / 2; t = np.linspace(-1, 1, 13); O = np.r_[[(np.sin(w + q * .30) * 38.5, np.cos(w + q * .30) * 38.5) for q in t], [(np.sin(w + q * .29) * (53 - 5 * q * q), np.cos(w + q * .29) * (53 - 5 * q * q)) for q in t[::-1]]]; b.prism(grow(O, .6), 0, .95, MARBLE, (.62, .58, .54), [O]); b.prism(O, .6, .8, WATER, wall=False)
-    b.lathe([(3.6, 30), (2.0, 32.6), (.1, 33.6)], 18, GLASS); b.solids += [S.world(ngon(37, 36))]; return S
+        hood(b, a, W)
+        leaf(b, a + st / 2, lambda v: 25.4 + 2.6 * np.sin(np.pi * v * .9) - 9.0 * v ** 2.0, lambda v: 2.4 + 20.8 * v ** .97, lambda v: 7.9 * np.where(v < .40, .16 + .84 * np.sin(np.minimum(v / .40, 1) * np.pi / 2), 1 - (np.maximum(v - .40, 0) / .60) ** 1.45) + .03, MARBLE, W, nv=15, fold=.26)
+        leaf(b, a, lambda v: 18.8 + 3.4 * np.sin(np.pi * v * .85) - 14.8 * v ** 2.3, lambda v: 3 + 31.3 * v ** .95, lambda v: 7.4 * np.where(v < .45, .45 + .55 * np.sin(np.minimum(v / .45, 1) * np.pi / 2), 1 - (np.maximum(v - .45, 0) / .55) ** 1.5) + .03, MARBLE, W, nv=15, fold=.22)
+        with b.at(0, 0, 0, np.degrees(a)): stairs(b, 9, 2, 7, 0, .5, 36.5, CONC, (.52, .47, .42), 5)
+        w = a + st / 2; t = np.linspace(-1, 1, 13); O = np.r_[[(np.sin(w + q * .30) * 38.5, np.cos(w + q * .30) * 38.5) for q in t], [(np.sin(w + q * .29) * (53 - 5 * q * q), np.cos(w + q * .29) * (53 - 5 * q * q)) for q in t[::-1]]]; b.prism(grow(O, .6), 0, .95, MARBLE, (.62, .58, .54), [O]); b.prism(O, .6, .8, WATER, (.035, .24, .26), wall=False)
+    b.lathe([(37, 2.4), (37, 3.35), (36.7, 3.35), (36.7, 2.4)], 72, CONC, (.60, .57, .53), smooth=False); b.lathe([(5.5, 27), (3.0, 31), (.1, 32)], 18, GLASS); b.solids += [S.world(ngon(37, 36))]; return S
 def mausoleum(b, S, w, ch, y0, h, iw, ih, dr, dh, drum, mat, col, corner, prof=PERS, trim=MARBLE, dmat=MARBLE, piers=1.2): # square tomb with chamfered corners, tall iwan on each side
     R = cham(w / 2, ch); b.prism(R, y0, y0 + h, mat, col); b.prism(grow(R, .3), y0 + h - .8, y0 + h - .2, trim); T = np.array(col) * .55; bw = (w - 2 * ch - iw * 1.45) / 2
     for f in range(4):
@@ -368,10 +378,11 @@ def akshardham(b):
         with b.at(0, 0, 0, f * 90): stairs(b, 9, 5, 8, 0, 0, max(R[:, 1]) - 1, CREAM, c, 11); [shikhara(b, 4.4, 9, s * 7.2, 13.5, max(R[:, 1]) - 7, CREAM, c, 8) for s in (-1, 1)]; chhatri(b, 3.4, 4.6, 0, 13.4, max(R[:, 1]) - 4.5, 8, CREAM, c, CREAM, m, PERS)
     b.solids.append(S.world(grow(R, 2.4))); return S
 CPC = (-1003, -2133); CPB = '5f6574a0 05756e18 e882e170 9a6513c5 31ffef3b 8db4cda4 7d7eac3e 5d8c2cd5 f3580dd5 b91d6b52 cb3071cd e28627b4 53ada15a 2fbc4b2a 359abf99 8b582c42 0775052d'.split()
-@lm('connaught_place', 'Connaught Place', 3000)
-def connaught(b): # white colonnaded blocks of the inner and outer circle
+[lm('connaught_place' + '_' * (q > 0) + 'bcd'[q - 1] * (q > 0), 'Connaught Place', 3000)(lambda b, q=q: connaught(b, q)) for q in range(4)]
+def connaught(b, part): # white colonnaded blocks of the inner and outer circle, a quarter at a time
     S = Site(*CPC, 0); w = (.72, .70, .65); y0 = dem(*CPC)
     for g in ids('bld', *CPB):
+        if (g.centroid.x > CPC[0]) + 2 * (g.centroid.y > CPC[1]) != part: continue
         g = shapely.simplify(max(g.geoms, key=lambda q: q.area) if g.geom_type != 'Polygon' else g, 1.4); R = S.to(ring(g)); c = g.centroid; gy = dem(c.x, c.y) - y0; D_ = 3.6
         with b.at(0, gy, 0):
             I = grow(R, -D_); b.prism(I, 0, 9.4, PLASTER, w); b.prism(R, 8.0, 10.3, PLASTER, w); b.prism(R, 7.95, 8.0, PLASTER, (.4, .38, .34)); b.prism(grow(R, .45), 9.9, 10.35, PLASTER, w); b.prism(grow(R, -.1), 10.3, 11.3, PLASTER, w, [grow(R, -.55)]); b.prism(R, 0, .35, CONC, (.42, .30, .26)); I2 = grow(R, -9); len(I2) > 2 and shapely.Polygon(I2).area > 60 and b.prism(I2, 10.3, 13.2, PLASTER, (.60, .57, .52))
@@ -379,8 +390,9 @@ def connaught(b): # white colonnaded blocks of the inner and outer circle
                 M0 = b.M[:3, 2]; mid = (b.M @ [l / 2, 0, 0, 1])[[0, 2]]; rad = mid / np.hypot(*mid); f = abs(np.dot(rad, M0[[0, 2]])); n = max(1, int(round(l / (4.3 if f > .5 else 6.5))))
                 for i in range(n):
                     x = l * (i + .5) / n; b.cyl(.44, 7.15, x, .35, -.75, PLASTER, w, 7, .37, cap=False) if not b.lod else b.box(.75, 7.2, .75, x, .35, -.75, PLASTER, w, top=False); b.lod or b.box(1.15, .45, 1.15, x, 7.5, -.75, PLASTER, w, bottom=True)
-                    b.quad((x - 1.45, .35, -D_ + .06), (x + 1.45, .35, -D_ + .06), (x + 1.45, 3.5, -D_ + .06), (x - 1.45, 3.5, -D_ + .06), GLASS, [(.10, .09, .08), (.13, .10, .06), (.06, .08, .10)][i % 3]); b.lod or b.box(2.9, .75, .25, x, 3.6, -D_ + .12, PLASTER, [(.30, .05, .04), (.06, .13, .28), (.08, .20, .12), (.45, .32, .06), (.10, .10, .11)][(i * 7 + int(l)) % 5]); b.quad((x - .8, 5.0, -D_ + .06), (x + .8, 5.0, -D_ + .06), (x + .8, 7.0, -D_ + .06), (x - .8, 7.0, -D_ + .06), DARK, (.06, .07, .08))
+                    b.quad((x - 1.45, .35, -D_ + .06), (x + 1.45, .35, -D_ + .06), (x + 1.45, 3.5, -D_ + .06), (x - 1.45, 3.5, -D_ + .06), GLASS, [(.10, .09, .08), (.13, .10, .06), (.06, .08, .10)][i % 3]); b.lod or b.box(2.9, .75, .25, x, 3.6, -D_ + .12, PLASTER, top=False, col=[(.30, .05, .04), (.06, .13, .28), (.08, .20, .12), (.45, .32, .06), (.10, .10, .11)][(i * 7 + int(l)) % 5]); b.quad((x - .8, 5.0, -D_ + .06), (x + .8, 5.0, -D_ + .06), (x + .8, 7.0, -D_ + .06), (x - .8, 7.0, -D_ + .06), DARK, (.06, .07, .08))
             b.solids.append(S.world(I))
+    if part: return S
     # Central Park: lawn rings, the great flag
     b.lathe([(62, .0), (62, .35), (.1, .35)], 64, GRASS, None, 0, 0, smooth=False); b.lathe([(64, 0), (64, .4), (62, .4)], 64, CONC, smooth=False); b.lathe([(20, .35), (20, .6), (.1, .6)], 48, CONC, (.46, .32, .26), smooth=False); b.cyl(.45, 63, 0, .6, -30, STEEL, (.6, .6, .6), 12, .18)
     for q in (0, 1):
@@ -465,6 +477,7 @@ def on_road(S, solids): # which pieces of every station would stand on a carriag
     out = []
     for i, s in enumerate(S): T = Site(s[1], s[2], s[3]); U_ = shapely.union_all(G.get(i, [shapely.Point(1e9, 0)])); out.append([int(shapely.Polygon(T.world(np.array(q))).intersects(U_)) for q in solids])
     return out
+exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'famous.py')).read())
 def main():
     J = json.load(open(OUT + 'index.json')) if os.path.exists(OUT + 'index.json') else {'lm': {}}; want = sys.argv[1:]
     for id, (name, f, reach) in LM.items():
@@ -475,14 +488,14 @@ def main():
         for t in ('bld', 'part'):
             for a in near(t, S.x, S.z, r + 60, 'true', 'id'): 
                 g = a[-1] if a[-1].is_valid else a[-1].buffer(0); q = g.representative_point()
-                if g.area > 0 and (shapely.intersection(g, U_.buffer(1)).area > .35 * g.area or a[0][:8] in CPB and id == 'connaught_place'): hide.append([round(q.x, 1), round(q.y, 1)])
+                if g.area > 0 and (shapely.intersection(g, U_.buffer(1)).area > .35 * g.area or a[0][:8] in CPB and id.startswith('connaught')): hide.append([round(q.x, 1), round(q.y, 1)])
         if id == 'connaught_place': hide.append([round(v, 1) for v in ids('bld', 'ab2bc8a7')[0].representative_point().coords[0]])
         if id == 'qutub_minar': hide += [[round(v, 1) for v in g.representative_point().coords[0]] for g in ids('bld', 'e5e9175b')]
         if id in ('hanuman', 'safdarjung_tomb'): hide = [[round(v, 1) for v in a[-1].representative_point().coords[0]] for t in ('bld', 'part') for a in near(t, S.x, S.z, 60, 'true', 'id') if a[-1].area > 0 and a[-1].distance(shapely.box(S.x - 14, S.z - 14, S.x + 14, S.z + 14)) < 1]
         if id == 'purana_qila': hide += [[round(v, 1) for v in g.representative_point().coords[0]] for g in ids('bld', '3febe315', '7d37217b', '913ee2c2')]
         if id == 'rashtrapati': hide += [[-2712.7, -97.9]]
         if id == 'red_fort': hide += [[round(v, 1) for v in g.representative_point().coords[0]] for g in ids('bld', '8fae9a14', '95d7f53e', 'd8805303', '5acd104a')]
-        J['lm'][id] = dict(name=name, x=S.x, z=S.z, y=round(dem(S.x, S.z), 2), ry=round(float(S.r), 3), r=round(r, 1), h=round(float(P[:, 1].max()), 1), far=reach, solids=[[[round(float(v), 1) for v in p] for p in s.simplify(.3).exterior.coords[:-1]] for s in sp if s.geom_type == 'Polygon'], tops=[top(s) for s in sp if s.geom_type == 'Polygon'], hide=hide); print(id, 'tris', tri, kb // 1024, 'KB', 'r', round(r), 'h', round(float(P[:, 1].max()), 1), 'solids', len(sp), 'hide', len(hide), flush=True)
+        J['lm'][id] = dict(name=name, x=S.x, z=S.z, y=round(dem(S.x, S.z), 2), ry=round(float(S.r), 3), r=round(r, 1), h=round(float(P[:, 1].max()), 1), far=reach, solids=[[[round(float(v), 1) for v in p] for p in s.simplify(.3).exterior.coords[:-1]] for s in sp if s.geom_type == 'Polygon'], tops=[top(s) for s in sp if s.geom_type == 'Polygon'], hide=hide + HIDE.get(id, []), **({'near': NEAR[id]} if id in NEAR else {})); print(id, 'tris', tri, kb // 1024, 'KB', 'r', round(r), 'h', round(float(P[:, 1].max()), 1), 'solids', len(sp), 'hide', len(hide), flush=True)
     for id, f in (('metro_station', metro_station), ('metro_station_b', lambda b: metro_station(b, False)), ('metro_train', metro_train)):
         if want and id not in want: continue
         L = []; 
