@@ -2,9 +2,9 @@ import * as THREE from 'three';
 import { U, MODE, TW, loadTex, loadJSON } from './gfx.js';
 // Look presets. sun: irradiance at normal incidence; haze: density per metre
 export const LIGHTS = {
-  day: { label: 'Day', file: 'day', el: 44, sun: [7.4, 6.7, 5.7], haze: 0.00016, k: [.68, 1, 1.45], exp: 0.92, sky: 1, sat: 1.04 },
-  late: { label: 'Late', file: 'late', el: 19, sun: [8.2, 6.0, 3.7], haze: 0.00027, k: [.72, 1, 1.5], exp: 1.12, sky: 1, sat: 1.05 },
-  sunset: { label: 'Sunset', file: 'sunset', el: 7.5, sun: [8.6, 4.3, 1.55], haze: 0.00024, k: [.82, 1, 1.35], exp: 1.26, sky: .95, sat: 1.06 },
+  day: { label: 'Day', file: 'day', el: 44, sun: [7.4, 6.7, 5.7], haze: 0.00024, k: [.70, 1, 1.38], exp: 1.06, sky: 1.1, sat: 1.07, tint: [.97, 1.0, .97] },
+  late: { label: 'Late', file: 'late', el: 19, sun: [8.2, 6.0, 3.7], haze: 0.00036, k: [.76, 1, 1.4], exp: 1.12, sky: 1, sat: 1.05 },
+  sunset: { label: 'Sunset', file: 'sunset', el: 7.5, sun: [8.6, 4.3, 1.55], haze: 0.00033, k: [.84, 1, 1.28], exp: 1.26, sky: .95, sat: 1.06 },
   overcast: { label: 'Rain', file: 'overcast', el: 52, sun: [0.75, 0.77, 0.8], haze: 0.0009, k: [.94, 1, 1.08], exp: 1.5, sky: 1.0, sat: .95, wet: 1 },
   night: { label: 'Night', file: 'night', el: 38, sun: [.16, .2, .3], haze: 0.00045, exp: 1.5, sky: .05, sat: 1.08, night: 1, tint: [.55, .8, 1.5] },
   fog: { label: 'Fog', file: 'overcast', el: 38, sun: [1.25, 1.15, .98], haze: 0.0050, k: [.98, 1, 1.02], exp: 1.5, sky: 1.0, sat: .95, flat: 1, mist: [1, 1.5] },

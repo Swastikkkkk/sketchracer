@@ -10,17 +10,20 @@ export async function buildRoad(track, scene, sky) {
   float d = vR.x, s = vR.y, hw = vR.z, ln = vR.w; float dist = distance( vW, uCam ), far = smoothstep( 8.0, 70.0, dist ); vec2 p = vW.xz;
   vec3 t1 = texture2D( uAD, p * 0.42 ).rgb, t2 = texture2D( uAD, p * 0.047 ).rgb, t3 = texture2D( uAD, p.yx * 0.0113 ).rgb; vec3 nn = texture2D( uAN, p * 0.42 ).xyz * 2.0 - 1.0;
   float lane = vn( vec2( d * 0.55 + 3.0, s * 0.012 ) ); float grain = mix( t1.b, t1.r, 0.45 );
-  float al = 0.092 * ( 0.40 + 1.20 * mix( grain, 0.5, far * 0.75 ) ) * ( 0.80 + 0.42 * t2.g ) * ( 0.80 + 0.40 * t3.r ) * ( 0.9 + 0.2 * lane );
+  vec3 t4 = texture2D( uAD, p.yx * 1.31 + 0.37 ).rgb; float near_ = 1.0 - smoothstep( 3.0, 16.0, dist ); grain = mix( grain, grain * 0.62 + t4.r * 0.38, near_ );
+  float al = 0.106 * ( 0.16 + 1.68 * mix( grain, 0.5, far * 0.75 ) ) * ( 0.80 + 0.42 * t2.g ) * ( 0.80 + 0.40 * t3.r ) * ( 0.9 + 0.2 * lane );
   // resurfaced patches with a sealed seam
-  float seg = floor( s / 137.0 ), k = h21( vec2( seg, 3.7 ) ); float patch_ = step( 0.62, k ) * step( abs( s - ( seg + 0.5 ) * 137.0 ), 26.0 + 20.0 * k ); al *= mix( 1.0, 0.78, patch_ );
+  float seg = floor( s / 137.0 ), k = h21( vec2( seg, 3.7 ) ); float patch_ = step( 0.62, k ) * step( abs( s - ( seg + 0.5 ) * 137.0 ), 26.0 + 20.0 * k ); al *= mix( 1.0, 0.70, patch_ ); { float q = abs( fract( s / 41.0 ) - 0.5 ) * 41.0, aw0 = fwidth( s ) + 0.012; al *= 1.0 - 0.34 * smoothstep( 0.020 + aw0, 0.012, q + 0.03 * ( vn( vec2( d * 2.0, s * 0.1 ) ) - 0.5 ) ) * clamp( 0.05 / aw0, 0.0, 1.0 ) * step( 0.45, h21( vec2( floor( s / 41.0 + 0.5 ), 8.1 ) ) ); } // paving joints across the road
+ 
   float seam = smoothstep( 0.035, 0.012, abs( d - 0.18 * sin( s * 0.011 ) - 0.06 * ( vn( vec2( s * 0.9, 1.0 ) ) - 0.5 ) ) ); al *= 1.0 - 0.16 * seam * ( 1.0 - far ) * vn( vec2( s * 0.07, 4.0 ) );
   // rubbered-in racing line, two tyre tracks
-  float g = d - ln; float w1 = exp( - pow( ( g - 0.85 ) / 0.55, 2.0 ) ) + exp( - pow( ( g + 0.85 ) / 0.55, 2.0 ) ) + 0.55 * exp( - pow( g / 2.0, 2.0 ) ); float rub = clamp( w1, 0.0, 1.0 ) * ( 0.55 + 0.45 * vn( vec2( s * 0.05, d * 1.6 ) ) ); al *= 1.0 - 0.46 * rub;
+  float g = d - ln; float w1 = exp( - pow( ( g - 0.85 ) / 0.55, 2.0 ) ) + exp( - pow( ( g + 0.85 ) / 0.55, 2.0 ) ) + 0.55 * exp( - pow( g / 2.0, 2.0 ) ); float rub = clamp( w1, 0.0, 1.0 ) * ( 0.55 + 0.45 * vn( vec2( s * 0.05, d * 1.6 ) ) ); al *= 1.0 - 0.56 * rub;
   // locked wheels before the corners, sealed cracks, bleached and oil-dark stretches
   float sk = smoothstep( 0.60, 0.80, vn( vec2( d * 5.5, s * 0.016 + 9.0 ) ) ) * smoothstep( 0.35, 0.75, vn( vec2( d * 1.1, s * 0.03 ) ) ) * vB; al *= 1.0 - 0.52 * sk;
   float cv = vn( p * 0.31 ) + 0.10 * vn( p * 1.9 ), px = max( fwidth( p.x ), fwidth( p.y ) ), cd = abs( cv - 0.55 ) / max( fwidth( cv ) / max( px, 1e-4 ), 0.14 ); al *= 1.0 - 0.20 * smoothstep( 0.022 + px, 0.012, cd ) * clamp( 0.03 / max( px, 1e-4 ), 0.0, 1.0 ) * smoothstep( 0.58, 0.72, vn( p * 0.027 + 5.0 ) ) * ( 1.0 - 0.8 * far );
   vec3 c = vec3( al ) * mix( vec3( 0.98, 1.0, 1.03 ), vec3( 1.06, 1.0, 0.93 ), t3.g * 0.6 + uKind * 0.4 );
-  float rough = mix( 0.90, 0.70, rub ) - 0.12 * ( t1.g - 0.5 );
+  { vec2 gp = mod( p, 61.0 ) * 47.0, gi = floor( gp ); float gh = fract( sin( dot( gi, vec2( 12.9898, 78.233 ) ) ) * 43758.5453 ), g2 = fract( gh * 731.7 ), g3 = fract( gh * 397.3 ); vec2 gf = fract( gp ) - 0.5 - ( vec2( g2, g3 ) - 0.5 ) * 0.6; float sp = step( 0.955, gh ) * smoothstep( 0.30, 0.12, length( gf ) ) * near_ * clamp( 0.9 - max( fwidth( p.x ), fwidth( p.y ) ) * 47.0, 0.0, 1.0 ); c = mix( c, vec3( 0.30, 0.29, 0.27 ) * ( 0.7 + 0.6 * fract( gh * 91.0 ) ), sp * 0.75 * ( 1.0 - rub * 0.6 ) ); } // pale stones in the mix
+  float rough = mix( 0.84, 0.56, rub ) - 0.12 * ( t1.g - 0.5 );
   // dust pulled in from the verge
   float e = hw - abs( d ); float dust = smoothstep( 1.1, 0.0, e + ( vn( p * 1.7 ) - 0.5 ) * 0.9 ) * 0.55; c = mix( c, mix( vec3( 0.13, 0.115, 0.08 ), vec3( 0.34, 0.2, 0.12 ), uKind ), dust );
   // paint
