@@ -77,12 +77,13 @@ for k in EXTRA:
     else: add(g,'commercial',k.get('name',''),k['h'],None,k['paint'],5)
 no=len(B);T1=shapely.STRtree(have+[poly(o) for o in MODELS]);c=duckdb.connect();c.execute('load spatial')
 def loc(b): return shapely.transform(shapely.from_wkb(bytes(b)),lambda a:np.c_[np.array(T.transform(a[:,0],a[:,1])[0])-OX,OY-np.array(T.transform(a[:,0],a[:,1])[1])])
+from grounds import CANOPY as CPY,U as GU,V as GV;CPT=shapely.union_all([shapely.Polygon([np.array(p)+GU*i*(16.5 if k<7 else 11.2)+GV*j*3.8 for i,j in((-1,-1),(1,-1),(1,1),(-1,1))]) for k,p in enumerate(CPY)])
 for b,src,lv,cl in c.execute("select st_aswkb(geometry),src,num_floors,class from 'bld.src.parquet' where src!='OpenStreetMap'").fetchall():
     g=max(shapely.get_parts(loc(b)),key=lambda q:q.area)
     if not g.within(shapely.box(-3300,-3300,3300,3300)) or T1.query(g,'intersects').size and sum(g.intersection(T1.geometries[i]).area for i in T1.query(g,'intersects'))>.08*g.area: continue
     q=g.representative_point();sh=[s for s in SHEDS if shapely.Polygon(s).contains(q)]
     if min(np.hypot(q.x-x,q.y-y) for x,y in GATES)<17 or any(np.hypot(q.x-x,q.y-y)<r for _,_,x,z_,r in () ): continue
-    if HOTC.distance(g)<1: continue
+    if HOTC.distance(g)<1 or sh or CPT.intersects(g): continue
     if not sh and UNI.contains(q): EST.append([q.x,q.y,OCHRE,int(abs(q.x*7+q.y))%255,0])
     if g.contains(shapely.Point(HK).buffer(.1)) or g.distance(shapely.Point(HK))<14 and g.area>350: EST.append([q.x,q.y,17,71,0]);B.append((g,'apartments','Hotel Highway King',max(13.5,height(g)),None));print('Highway King',round(g.area),height(g));continue
     m=height(g);B.append((g,'roof' if sh else None,'',2.6 if sh else m if m>2.2 else 3.2,None))
@@ -140,6 +141,11 @@ for id,z0,z1 in(('758426673',-330,425),('160118929',-90,425)):
             if sd*(1 if id=='758426673' else 1) and min(np.hypot(a[0]-x,a[1]-y) for x,y in GATES)>19: TX.append((*a,rng.uniform(4.5,8.5)))
 from grounds import trees as gtrees;GT=gtrees(N,W,Wd,MODELS,np.random.default_rng(23));k=np.ones(len(q['x']),bool)
 for i in range(len(k)): # the canopy map is older than the gardens: near what was planted from the picture its trees make room
-    if abs(q['x'][i]-60)<260 and abs(q['z'][i]+120)<330 and np.hypot(GT[:,0]-q['x'][i],GT[:,1]-q['z'][i]).min()<3.2 or np.hypot(q['x'][i]-35.9,q['z'][i]+317.1)<85: k[i]=False
-q={a:v[k] for a,v in q.items() if a in('x','z','h')};TX+=[tuple(t) for t in GT];print('garden trees',len(GT))
+    if abs(q['x'][i])<420 and abs(q['z'][i])<460 and np.hypot(GT[:,0]-q['x'][i],GT[:,1]-q['z'][i]).min()<3.2 or np.hypot(q['x'][i]-35.9,q['z'][i]+317.1)<85: k[i]=False
+from grounds import plots as gplots,CANOPY
+def bare(X,Z): # no tree on a court, a plaza or under a solar roof
+    o=np.zeros(len(X),bool)
+    for x,z,c,sn,w,h,r,ty in [p for p in gplots(N,W,Wd) if p[7] not in(0,9)]+[(x,z,.9354,-.3535,16.5 if i<7 else 11.5,4.6,0,1) for i,(x,z) in enumerate(CANOPY)]: o|=(np.abs((X-x)*c+(Z-z)*sn)<w+1.3)&(np.abs(-(X-x)*sn+(Z-z)*c)<h+1.3)
+    return o
+k&=~bare(q['x'],q['z']);GT=GT[~bare(GT[:,0],GT[:,1])];q={a:v[k] for a,v in q.items() if a in('x','z','h')};TX+=[tuple(t) for t in GT];print('garden trees',len(GT))
 TX=np.array(TX);np.savez_compressed('trees2.npz',x=np.r_[q['x'],TX[:,0]].astype(np.float32),z=np.r_[q['z'],TX[:,1]].astype(np.float32),h=np.r_[q['h'],TX[:,2].astype(np.uint8)]);print('street trees',len(TX))

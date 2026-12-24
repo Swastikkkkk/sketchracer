@@ -60,7 +60,7 @@ def put(k,x,z,a,s=1,pad=.12,force=False):
     if len(RT.query(g.buffer(.70),'intersects')) or len(JT.query(g,'intersects')): return False
     if len(OT.query(g,'intersects')): return False
     if k not in SMALL:
-        if k!='tank' and hidden(p): return False
+        if k!='tank' and not force and hidden(p): return False
         if len(TT.query(g.buffer(.45),'intersects')): return False
     q=near(g.buffer(pad))
     if any(done[i].distance(g)<pad for i in q): return False
@@ -121,6 +121,12 @@ for z in(82,96,133,147): one('nopark',MU,z,1 if z in(96,133) else -1,1.15,np.pi/
 for z in(84.5,87,89.5,92,99,130.5,136,138.5,141,143.5): one("cone",MU,z,1 if z>95 else -1,.95)
 a,b=span(MU,40,200);print('bikes at the gate',row(MU,a,b,-1,1.56,gap=.05),row(MU,*span(MU,44,150),-1,3.6,ang=1.25,gap=.07),row(MU,*span(MU,150,198),1,1.56,gap=.3))
 a,b=span(MU,-60,290);print('cars',cars(MU,*span(MU,-58,-2),1,1.95,nose=True,fill=.75),cars(MU,a,b,1,1.95,fill=.7),cars(MU,*span(MU,205,285),-1,1.95,fill=.4))
+print('more cars',cars(MU,*span(MU,150,288),-1,3.3,nose=True,fill=.8),cars(MU,*span(MU,152,284),1,2.2,nose=True,fill=.8),cars(MU,*span(MU,0,78),-1,3.2,nose=True,fill=.7),cars(MU,*span(MU,-170,-62),1,2.4,nose=True,fill=.45)) # nose to the verge on both sides, as from above
+U_=np.array([.9354,-.3535]);V_=np.array([.3535,.9354]);from_px=[(66,140.6),(69.3,150.4),(74.9,162.9),(76.3,169.3),(80.2,177.4),(83.5,186),(86.9,196.9),(-24.6,-1.5),(-19.2,8.1),(-15.3,18.1),(-11.7,28),(-9.5,36.8),(-2.6,48),(1.9,59.5),(7,73.3)];n=0
+for i,(x,z) in enumerate(from_px): # cars in the shade of the solar roofs
+    for u in np.arange(-(14 if i<7 else 9),(14 if i<7 else 9)+.1,2.55):
+        if R.random()<.78: k=('hatch','hatch','suv','sedan')[R.integers(4)];p=np.array([x,z])+U_*u+V_*jit(.15);n+=put(k,*p,np.arctan2(*V_)+(np.pi if R.random()<.3 else 0)+jit(.03),force=True)
+print('cars under the roofs',n)
 s0,s1=span(MU,-330,-60);n=0
 for s in np.arange(s0+4,s1,22):
     for d in(0,1.5,-1.5,3,-3,5,-5):
