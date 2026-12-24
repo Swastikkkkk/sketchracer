@@ -228,7 +228,7 @@ def wall(pieces,i):
                     for j in range(n):
                         q=a+u*(j+.5)*w;y=dem(*q)
                         with b.at(q[0]-S.x,y,q[1]-S.z,ry):
-                            if k=='stone': b.box(w,3.0,.42,0,-.7,0,CREAM,STONE);b.box(w,.14,.52,0,2.3,0,CONC,(.33,.27,.21),bottom=True);b.box(.62,3.55,.62,w/2,-.7,0,PLASTER,PINK)
+                            if k=='stone': b.box(w,3.0,.42,0,-.7,0,12,STONE);b.box(w,.14,.52,0,2.3,0,CONC,(.33,.27,.21),bottom=True);b.box(.62,3.55,.62,w/2,-.7,0,PLASTER,PINK)
                             elif k=='show': b.box(w,1.5,.5,0,-.7,0,PLASTER,OCH);pillar(b,w/2,0,3.0,1.0,cap=False) if j%2 else None;b.box(1.0,.75,1.0,w/2,-.7,0,PLASTER,OCH) if j%2 else None;bars(b,-w/2,w/2,0,.8,2.7)
                             else: b.box(w,1.35,.42,0,-.7,0,PLASTER,OCL);b.box(.34,3.2,.34,w/2,-.7,0,STEEL,BLK);bars(b,-w/2,w/2,0,.65,2.35)
             lods.append(b)
