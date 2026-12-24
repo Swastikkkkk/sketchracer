@@ -22,7 +22,7 @@ for k in json.load(open('tiles/index.json')):
     t['text']['k']=[[round(float(v),1) for v in q] for q in OPEN if abs(q[0]-cx)<620 and abs(q[1]-cz)<620]
     G=np.frombuffer(np.asarray(t['ground'],np.uint8).tobytes(),np.uint8).copy().reshape(512,512);gx,gz=np.meshgrid(np.arange(512)*2+1.+ix*1024,np.arange(512)*2+1.+iz*1024);d=np.hypot(gx-CR[0],gz-CR[1]);G[d<CR[2]+6]=31
     for i,(x,z,c,s,w,h,r,ty) in enumerate(PLOTS): # 31 the cricket ground, 32 on a lawn, 128 on a court or paving: the shader draws them from their true outlines
-        u,v=(gx-x)*c+(gz-z)*s,-(gx-x)*s+(gz-z)*c;G[(np.abs(u)<w+2.6)&(np.abs(v)<h+2.6)]=(32 if ty in(0,5,7) else 128)+i
+        u,v=(gx-x)*c+(gz-z)*s,-(gx-x)*s+(gz-z)*c;G[(np.abs(u)<w+2.6)&(np.abs(v)<h+2.6)&(d>CR[2]+4.6)]=(32 if int(ty) in(0,5,7) else 128)+i
     t['ground']=G.ravel()
     ok=clear(cx+t['tx']/10.,cz+t['tz']/10.);t['tx'],t['tz'],t['th']=(t[c][ok] for c in('tx','tz','th'));wr(k,t)
     f=f'{O}/v/{k}.bin';raw=gzip.decompress(open(f,'rb').read());n=raw[0]|raw[1]<<8|raw[2]<<16;q=np.frombuffer(raw[8196:],np.uint8);g=lambda j:q[j*n:(j+1)*n].astype(int);Z=np.cumsum(g(0)<<8|g(1));X=g(2)<<8|g(3);H=g(4);ok=clear(ix*1024+X/2+.25,iz*1024+Z/2+.25);X,Z,H=X[ok],Z[ok],H[ok];gone+=n-len(X);n=len(X);dz=np.diff(np.r_[0,Z])

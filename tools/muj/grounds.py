@@ -1,7 +1,7 @@
 # The green parts of the campus: lawns, courts and the plaza as rounded boxes [x, z, cos, sin, half width, half length, corner radius, type], the cricket ground as a circle, and where the trees stand. Outlines are OpenStreetMap's; the tree rows,
 # the thickets in front of the dome and the paving were read off the satellite picture and photographs (to a metre or two)
 import numpy as np,shapely,shapely.affinity as af,cv2
-LAWN,BASKET,TENNIS,BADM,VOLLEY,SOCCER,PLAZA,TURF,BOXES,SLAB,TERRA=range(11);GRASSY=(LAWN,SOCCER,TURF);CR=(35.9,-317.1,78.3) # cricket ground: centre and radius to the walking path
+LAWN,BASKET,TENNIS,BADM,VOLLEY,SOCCER,PLAZA,TURF,BOXES,SLAB,TERRA,PAVE=range(12);GRASSY=(LAWN,SOCCER,TURF);CR=(35.9,-317.1,78.3) # cricket ground: centre and radius to the walking path
 U=np.array([.9354,-.3535]);V=np.array([.3535,.9354]) # the campus grid
 def plots(N,W,Wd):
     O=[]
@@ -9,14 +9,15 @@ def plots(N,W,Wd):
         (x,z),(w,h),a=cv2.minAreaRect(np.array(P,np.float32));a=np.radians(a)
         if w>h: w,h=h,w;a+=np.pi/2
         O.append([round(float(v),3) for v in(x,z,np.cos(a),np.sin(a),w/2+grow,h/2+grow,min(r,w/2+grow))]+[ty])
-    for id,r in(('1159011052',2.),('1164289247',3.4),('1164289248',3.4),('1164289498',3.6)): box([N[n] for n in Wd[id][2]],LAWN,r)
+    for id,r in(('1159011052',2.),('1164289247',3.4),('1164289248',3.4),('1164289498',3.6)): box([N[n] for n in Wd[id][2]],LAWN+(.25 if id!='1159011052' else 0),r)
     q=lambda c,a,b:[np.array(c)+U*i*a+V*j*b for i,j in((-1,-1),(1,-1),(1,1),(-1,1))]
+    box(q((117.5,86.5),104,11.2),PAVE,.4);box(q((90,110),17,15),PAVE,.4);box(q((68.5,-244.5),23,7),PAVE,.4) # the boulevard is concrete from bed to bed
     for id in HOSTELS: box([N[n] for n in Wd[id][2]],SLAB,.3,2.5) # stone paving in and round the hostel courts
     for id in PARKS: box([N[n] for n in Wd[id][2]],LAWN,6)
     for id in('1165314938','1165314939','1165314940'): box([N[n] for n in Wd[id][2]],LAWN,1.5)
     box(q((-78,398),29,14),LAWN,13);box(q((-52.7,345),8,10),SLAB,.3);box(q((210.7,150.3),13,29),TERRA,.4);box(q((76.5,169),19,33),SLAB,.4);box(q((-10,34),13.5,43),SLAB,.4);box(q((220.5,184),11.5,19),PLAZA,11);box([(-55-17.5,-115.5-8.3),(-55+17.5,-115.5-9.8),(-55+17.5,-115.5+8.3),(-55-17.5,-115.5+9.8)],BOXES,.3)
-    box(q((143,97.5),37,5.2),LAWN,3);box(q((221,63.5),27,5.6),LAWN,3);box(q((101,104.5),12.5,8.5),LAWN,4);box(q((95.5,65.8),38,4.6),LAWN,2) # before the dome on both sides, and along Academic Block 1
-    box(q((177.3,60.4),20,4.6),PLAZA,.5);T={'basketball':BASKET,'tennis':TENNIS,'badminton':BADM,'volleyball':VOLLEY,'soccer':SOCCER,'american_football':TURF}
+    box(q((143,97.5),37,5.2),LAWN,3);box(q((221,63.5),27,5.6),LAWN,3);box(q((102.6,107.6),9.8,8.6),LAWN+.25,6.5);box(q((95.5,65.8),38,4.6),LAWN,2) # before the dome on both sides, and along Academic Block 1
+    box(q((177.3,60.4),20,4.6),PLAZA+.25,.5);T={'basketball':BASKET,'tennis':TENNIS,'badminton':BADM,'volleyball':VOLLEY,'soccer':SOCCER,'american_football':TURF}
     for id,t,nn in W:
         if t.get('leisure')=='pitch' and t.get('sport') in T: box([N[n] for n in nn],T[t['sport']],.3 if -330<np.mean([N[n][0] for n in nn])<-60 and np.mean([N[n][1] for n in nn])>20 else .2)
     for ty,x,z,w,h in NEAR: box(q((x,z),w,h),ty,.3 if x<0 and z>0 else .2)
@@ -27,11 +28,11 @@ BVD=np.array([(-222,219),(-35,149)]) # its axis
 NEAR=[(BADM,-109,229,4.2,8.2),(BADM,-32.6,226.5,4.4,8.4),(BADM,-145.4,248.8,3.6,7.4),(BASKET,232,-347,7.6,14.3),(BASKET,248.5,-342,7.6,14.3),(BASKET,265,-337,7.6,14.3),(BASKET,286,-331,7.6,14.3),(TENNIS,-30.5,-412,7,14),(TENNIS,-12.5,-407,7,14)] # courts the map does not have yet: type, middle, half sizes
 CANOPY=[(66,140.6),(69.3,150.4),(74.9,162.9),(76.3,169.3),(80.2,177.4),(83.5,186),(86.9,196.9),(-24.6,-1.5),(-19.2,8.1),(-15.3,18.1),(-11.7,28),(-9.5,36.8),(-2.6,48),(1.9,59.5),(7,73.3)]
 def hedges(N,Wd): # clipped borders: round the islands of the boulevard, and between the walking path and the rope
-    ring=lambda id:shapely.Polygon([N[n] for n in Wd[id][2]]).buffer(0);c=shapely.Point(CR[0],CR[1]);gate=shapely.unary_union([shapely.Point(35.9+79*np.cos(a),-317.1+79*np.sin(a)).buffer(r) for a,r in((1.08,20),(3.05,6),(0.05,6),(-1.57,6.5),(1.57,6.5),(-2.2,3),(-.7,3))])
+    ring=lambda id:shapely.Polygon([N[n] for n in Wd[id][2]]).buffer(0);c=shapely.Point(CR[0],CR[1]);gate=shapely.unary_union([shapely.Point(35.9+79*np.cos(a),-317.1+79*np.sin(a)).buffer(r) for a,r in((1.16,33),(3.05,6),(0.05,6),(-1.57,6.5),(1.57,6.5),(-2.2,3),(-.7,3))])
     L=[ring(id).buffer(-.95).exterior for id in('1164289247','1164289248','1164289498')+PARKS]+list(shapely.get_parts(c.buffer(77.3,96).exterior.difference(gate)))
     return [np.array(l.coords) for l in L]
 def palms(N,Wd):
-    O=[(113.5,107.8,5.6),(110.6,112.6,6.6),(107.2,115.6,5.2),(116.6,104.6,6.8)]
+    O=[tuple(np.array((106,107.4))+np.array((.80,.60))*b+np.array((.6,-.8))*a)+(h,) for a,b,h in((-5.6,4.4,2.0),(-3.2,5.2,2.6),(-.9,4.5,2.2),(1.5,5.3,2.8),(3.9,4.6,2.1),(6.4,5.4,2.7),(-6.9,8.2,3.2),(4.6,8.3,3.4))]
     for id,n,g in(('1164289247',5,8.6),('1164289248',5,8.6),('1164289498',2,8.)):
         c=shapely.Polygon([N[n_] for n_ in Wd[id][2]]).minimum_rotated_rectangle.centroid
         for i in range(n): p=np.array((c.x,c.y))+U*(i-(n-1)/2)*g;O.append((p[0],p[1],3.6+(i*37%5)*.45))
@@ -60,7 +61,16 @@ def trees(N,W,Wd,MODELS,rng): # x z height
     fill(shapely.Point(-58,-70).buffer(17),5.2,3.5,7);row(ln((-20,-150),(-36,-62)),4.6,5,8,.9);row(ln((-15,-150),(-31,-62)),5.2,5,8,.9)
     for id in MODELS[:3]: # round the academic blocks, and their courts full of trees
         g=ring(id);row(g.buffer(5.5,join_style=2).exterior,6.4,5,8.4,.9);[fill(shapely.Polygon(i).buffer(-4),6.2,4.5,8) for i in g.interiors]
+    B_=shapely.union_all([shapely.Polygon([N[n] for n in nn]).buffer(0) for _,t,nn in W if 'building' in t and len(nn)>3]);R_=shapely.union_all([shapely.LineString([N[n] for n in nn]).buffer(5.2 if t['highway'] in('service','residential','unclassified','tertiary','secondary') else 1.6) for _,t,nn in W if 'highway' in t and len(nn)>1])
+    Z=shapely.union_all([shapely.box(-20,-215,330,60),shapely.box(-60,60,300,125),shapely.box(-330,30,-55,300)]);G_=Z.intersection(shapely.union_all([B_.buffer(15),R_.buffer(9)])).difference(shapely.union_all([B_.buffer(3.6),R_,box((106,107),14,14),box((66,-250),25,17),shapely.Point(6,121).buffer(17),shapely.Point(244,208).buffer(20)]))
+    K=[(x,z) for x,z,h in O];T_=shapely.STRtree([shapely.Point(p) for p in K]) # and what is left open between the lanes and the walls
+    for g in shapely.get_parts(G_):
+        if g.area<30: continue
+        a_,b_,c_,d_=g.bounds;M=[]
+        for _ in range(int(g.area/6)):
+            p=(rng.uniform(a_,c_),rng.uniform(b_,d_));q=shapely.Point(p)
+            if g.contains(q) and all((p[0]-u)**2+(p[1]-v)**2>44 for u,v in M) and T_.query(q.buffer(4.6),'intersects').size==0: M.append(p);O.append((*p,rng.uniform(3.6,8.2)))
     for id in('1165313084','1165312334'): fill(ring(id).buffer(-4.5),6.4,4.5,7.5)
-    c=shapely.Point(CR[0],CR[1]);out=c.buffer(CR[2]+8.4,64).exterior;gate=shapely.unary_union([shapely.Point(35.9+86*np.cos(a),-317.1+86*np.sin(a)).buffer(r) for a,r in((1.08,24),(3.05,9))])
+    c=shapely.Point(CR[0],CR[1]);out=c.buffer(CR[2]+8.4,64).exterior;gate=shapely.unary_union([shapely.Point(35.9+86*np.cos(a),-317.1+86*np.sin(a)).buffer(r) for a,r in((1.16,36),(3.05,9))])
     row(out.difference(gate),3.3,4.2,7.6,.8);row(c.buffer(CR[2]+12.4,64).exterior.difference(gate),5.2,4.5,8.4,1.2)
     return np.array(O)

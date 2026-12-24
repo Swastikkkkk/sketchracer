@@ -89,15 +89,134 @@ def ab(name,o,holes,H,fl,tower,sun=None):
         return S
     return f
 def inward(R,p,m): c=np.array(shapely.Polygon(R).centroid.coords[0]);d=c-p;u=np.array([np.cos(np.radians(ANG0)),np.sin(np.radians(ANG0))]);v=np.array([-u[1],u[0]]);return np.array(p)+u*np.sign(d@u)*m+v*np.sign(d@v)*m
-def lhc(lods):
-    R=clean(ring('1359652183'));c=shapely.Polygon(R).centroid;H=17.;S=Site('Lecture Hall Complex',c.x,c.y,base(R));S.solid(shapely.Polygon(R),H);u=np.array([.9354,-.3535])
+def lhc(lods): # after photographs from the cricket ground: two brick towers with stacked balconies, a great curved balcony between them under a yellow top floor, tiled eaves and arcades
+    P0,P1=np.array((51.4,-229.9)),np.array((91.1,-243.6));P2=np.array((119.5,-110.5));m=(P0+P1)/2;ax=P2-m;D=float(np.hypot(*ax));nn=-ax/D;W=21.0;S=Site('Lecture Hall Complex',m[0],m[1],base(clean(ring('1359652183'))),2600,260);ry=float(np.degrees(np.arctan2(*nn)));cs=np.cos(np.radians(ry)),np.sin(np.radians(ry));wd=lambda a,e:(S.x+a*cs[0]+e*cs[1],S.z-a*cs[1]+e*cs[0])
+    YL,YD,BR,BD,WT,TL=(.60,.285,.045),(.46,.205,.030),(.335,.070,.048),(.17,.032,.024),(.74,.71,.64),(.36,.085,.055);HB_,ZT,XT,AR=17.4,-3.2,10.2,2.9 # wall height, front of the towers, inner side of the towers, depth of the arcades
+    def lat(b,x,y,w,h,z,arch_=False,cell=.62): # white pierced screen on a dark opening
+        b.quad((x-w/2,y,z),(x+w/2,y,z),(x+w/2,y+h,z),(x-w/2,y+h,z),DARK,(.045,.030,.022))
+        if arch_: t=np.linspace(0,np.pi,9);E=np.c_[x+np.cos(t)*w/2,y+h+np.sin(t)*w/2,np.full(9,z)];b.tri([[E[k],E[k+1],(x,y+h,z)] for k in range(8)],DARK,(.045,.030,.022))
+        if b.lod: b.quad((x-w/2,y,z+.02),(x+w/2,y,z+.02),(x+w/2,y+h,z+.02),(x-w/2,y+h,z+.02),13,(.40,.37,.33));return
+        z2=z+.035;q=lambda x0,y0,x1,y1:b.quad((x0,y0,z2),(x1,y0,z2),(x1,y1,z2),(x0,y1,z2),13,WT)
+        for u in(x-w/2,x+w/2-.09): q(u,y,u+.09,y+h)
+        for v in(y,y+h-.09): q(x-w/2,v,x+w/2,v+.09)
+        k,r=max(1,round(w/cell)),max(1,round(h/cell));cw,ch=w/k,h/r
+        for i in range(1,k): q(x-w/2+i*cw-.03,y,x-w/2+i*cw+.03,y+h)
+        for i in range(1,r): q(x-w/2,y+i*ch-.03,x+w/2,y+i*ch+.03)
+        for i in range(k):
+            for v in range(r):
+                x0,y0=x-w/2+i*cw,y+v*ch;x1,y1=x0+cw,y0+ch;t=.05
+                b.quad((x0,y0,z2),(x0+t,y0,z2),(x1,y1,z2),(x1-t,y1,z2),13,WT);b.quad((x1-t,y0,z2),(x1,y0,z2),(x0+t,y1,z2),(x0,y1,z2),13,WT)
+        if arch_:
+            t=np.linspace(0,np.pi,9)
+            for a in t: c,d=np.cos(a),np.sin(a);px,py=-d*.03,c*.03;b.quad((x-px,y+h-py,z2),(x+px,y+h+py,z2),(x+c*w/2+px,y+h+d*w/2+py,z2),(x+c*w/2-px,y+h+d*w/2-py,z2),13,WT) if a<np.pi*.999 or 1 else 0
+            for r0 in(.5,1.): E=np.c_[x+np.cos(t)*w/2*r0,y+h+np.sin(t)*w/2*r0];F=np.c_[x+np.cos(t)*(w/2*r0-.08),y+h+np.sin(t)*(w/2*r0-.08)];[b.quad((*F[k],z2),(*E[k],z2),(*E[k+1],z2),(*F[k+1],z2),13,WT) for k in range(8)]
+    def balcony(b,x0,x1,y,z,bul,h=1.05,drop=1.0,n=14,post=2): # curved yellow balcony with pierced panels
+        n=n if not b.lod else 6;t=np.linspace(0,1,n+1);X=x0+(x1-x0)*t;Z=z+bul*np.sin(np.pi*t)**.75;P=np.c_[X,Z];cx_=(x0+x1)/2
+        for i in range(n):
+            a,c=P[i],P[i+1];a2,c2=np.array((cx_+(a[0]-cx_)*.92,z+(a[1]-z)*.35)),np.array((cx_+(c[0]-cx_)*.92,z+(c[1]-z)*.35));e=c-a;L=np.hypot(*e);o=np.array((-e[1],e[0]))/L;o=o if o[1]>0 else -o
+            f=lambda v,yy,k=0:(v[0]+o[0]*k,yy,v[1]+o[1]*k)
+            b.quad(f(a2,y-drop),f(c2,y-drop),f(c,y-.12),f(a,y-.12),13,YD);b.quad(f(a,y-.12,.10),f(c,y-.12,.10),f(c,y+.16,.10),f(a,y+.16,.10),13,YL);b.quad(f(a,y+.16,.10),f(c,y+.16,.10),f(c,y+.16),f(a,y+.16),13,YL);b.quad(f(a,y+h-.16,.08),f(c,y+h-.16,.08),f(c,y+h,.08),f(a,y+h,.08),13,YL);b.quad(f(a,y+h,.08),f(c,y+h,.08),f(c,y+h,-.16),f(a,y+h,-.16),13,YL);b.quad(f(c,y+.05,-.12),f(a,y+.05,-.12),f(a,y+h,-.12),f(c,y+h,-.12),13,YL)
+            if i%post==0: b.quad(f(a,y+.16,.03),f(a+e*.22,y+.16,.03),f(a+e*.22,y+h-.16,.03),f(a,y+h-.16,.03),13,YL);u0=.22
+            else: u0=0
+            A_,C_=a+e*u0,c;b.quad(f(A_,y+.16),f(C_,y+.16),f(C_,y+h-.16),f(A_,y+h-.16),DARK if not b.lod else 13,(.10,.06,.03) if not b.lod else (.45,.40,.33))
+            if not b.lod:
+                k=max(1,int(L*(1-u0)/.45))
+                for q in range(k):
+                    g0,g1=A_+(C_-A_)*q/k,A_+(C_-A_)*(q+1)/k;d_=(g1-g0)*.13;y0,y1=y+.16,y+h-.16
+                    b.quad(f(g0,y0,.02),f(g0+d_,y0,.02),f(g1,y1,.02),f(g1-d_,y1,.02),13,WT);b.quad(f(g1-d_,y0,.02),f(g1,y0,.02),f(g0+d_,y1,.02),f(g0,y1,.02),13,WT);b.quad(f(g0,y0,.02),f(g0+d_*.7,y0,.02),f(g0+d_*.7,y1,.02),f(g0,y1,.02),13,WT)
+                    ym=(y0+y1)/2;b.quad(f(g0,ym-.03,.02),f(g1,ym-.03,.02),f(g1,ym+.03,.02),f(g0,ym+.03,.02),13,WT)
+        return P
+    def eave(b,x0,x1,y,z0,out,rise,fas=.42): # tiled pent roof along x, falling outwards from the wall at z0, white fascia
+        b.quad((x0,y,z0+out),(x1,y,z0+out),(x1,y+rise,z0),(x0,y+rise,z0),PLASTER,TL);b.quad((x0,y-fas,z0+out),(x1,y-fas,z0+out),(x1,y,z0+out),(x0,y,z0+out),13,WT);b.quad((x0,y-fas,z0),(x1,y-fas,z0),(x1,y-fas,z0+out),(x0,y-fas,z0+out),13,(.55,.50,.42))
+        if not b.lod: [b.bar((x0+(x1-x0)*q/int((x1-x0)/.62),y+.03,z0+out),(x0+(x1-x0)*q/int((x1-x0)/.62),y+rise+.03,z0),.07,PLASTER,tuple(np.array(TL)*1.12),3) for q in range(int((x1-x0)/.62)+1)];b.box(x1-x0,.10,.12,(x0+x1)/2,y-.05,z0+out+.03,13,WT,bottom=True)
+    def side(b,L): # the long yellow walls: x along the wall from 0 to L, arcade in front of it
+        k=int(round(L/4.4));w=L/k;kk=int(round(L/2.35));ww=L/kk
+        b.quad((0,4.3,0),(L,4.3,0),(L,HB_-.6,0),(0,HB_-.6,0),PLASTER,YL);b.quad((0,0,-.02),(L,0,-.02),(L,4.4,-.02),(0,4.4,-.02),PLASTER,YD)
+        for i in range(kk):
+            x=(i+.5)*ww
+            if b.lod: b.quad((x-ww*.5,0,AR-.4),(x-ww*.36,0,AR-.4),(x-ww*.36,3.4,AR-.4),(x-ww*.5,3.4,AR-.4),PLASTER,YL);i or b.quad((0,3.4,AR-.4),(L,3.4,AR-.4),(L,4.2,AR-.4),(0,4.2,AR-.4),PLASTER,YL)
+            else: panel(b,ww,4.2,ww*.70,2.55,ww*.35,.45,PLASTER,YL,x,0,AR-.4,back=None,kind='round',n=8,inner=PLASTER,icol=YD);b.box(ww*.32,.14,.55,x-ww/2,2.5,AR-.62,13,WT,bottom=True)
+        eave(b,0,L,4.45,0,AR+.35,1.25)
+        for i in range(k):
+            x=(i+.5)*w
+            for d in(-1.0,0,1.0):
+                lat(b,x+d,6.25,.52,1.75,.05,True,.52)
+                if not b.lod:
+                    for y in(10.5,13.4): window(b,x+d,y,.62,1.85,False,YD)
+                else:
+                    for y in(10.5,13.4): b.quad((x+d-.31,y,.08),(x+d+.31,y,.08),(x+d+.31,y+1.85,.08),(x+d-.31,y+1.85,.08),GLASS,WIN)
+        eave(b,0,L,9.15,0,1.35,.75,.34)
+        for i in range(k+1): b.box(.9,HB_-.9-9.9,.42,min(max(i*w,.45),L-.45),9.9,.16,PLASTER,YL)
+        b.box(L,.30,.75,L/2,HB_-1.0,.25,13,WT,bottom=True);b.box(L,.75,.3,L/2,HB_-.7,.02,PLASTER,YL);b.box(L,.14,.44,L/2,HB_+.05,.02,13,WT,bottom=True)
+        if not b.lod: [b.quad((x-.12,HB_-.55,.18),(x+.12,HB_-.55,.18),(x+.12,HB_-.08,.18),(x-.12,HB_-.08,.18),DARK,(.16,.07,.02)) for x in np.arange(.5,L,.95)]
+        c=L/2 # the stair bay in the middle, with three tall arches and the name over them
+        b.box(9.4,HB_+1.8,1.5,c,0,.2,PLASTER,YL);b.box(9.8,.32,1.9,c,HB_+1.5,.2,13,WT,bottom=True);[lat(b,c+d,9.9,1.25,4.9,.97,True,.62) for d in(-2.5,0,2.5)];b.quad((c-2.0,0,.98),(c+2.0,0,.98),(c+2.0,3.3,.98),(c-2.0,3.3,.98),DARK)
+    zb=-15.0;LB=D-15.0-AR;xi=W-AR
     for l in(0,1):
-        b=B(l);academic(b,S.loc(R),[],H,4)
-        for sg in(1,-1): # the middle of the long sides steps out under the name
-            with b.at(u[0]*sg*21.2,0,u[1]*sg*21.2,-ANG0+(90 if sg>0 else -90)):
-                b.box(23,H+1.6,2.4,0,0,0,PLASTER,OCH);b.box(23.4,.4,2.8,0,H+1.2,0,PLASTER,OCD,bottom=True);[panel(b,5.6,6.4,4.2,3.4,2.0,1.1,PLASTER,OCD,x,0,1.24,back=DARK,kind='round',n=8) for x in(-7,0,7)];[window(b,x+q,y,1.4,1.9) for x in(-7,0,7) for y in(8.2,12) for q in(-1.2,1.2)] if 0 else [b.quad((x+q-.7,y,1.26),(x+q+.7,y,1.26),(x+q+.7,y+1.9,1.26),(x+q-.7,y+1.9,1.26),GLASS,WIN) for x in(-7,0,7) for y in(8.4,12.4) for q in(-1.2,1.2)]
-        solar(b,shapely.Polygon(S.loc(R)),H-1,ANG0*0+20.7);lods.append(b)
-    for sg in(1,-1): board(S.x+u[0]*sg*22.6,S.y+7.5,S.z+u[1]*sg*22.6,u[0]*sg,u[1]*sg,13,1.1,'Lecture Hall Complex')
+        b=B(l)
+        with b.at(0,0,0,ry): # x across the front, +z towards the ground
+            # long body
+            with b.at(-xi,0,-D+AR,-90): side(b,LB)
+            with b.at(xi,0,zb,90): side(b,LB)
+            with b.at(xi,0,-D+AR,180):
+                b.quad((0,0,0),(2*xi,0,0),(2*xi,HB_,0),(0,HB_,0),PLASTER,YL)
+                for i in range(9): [window(b,(i+.5)*2*xi/9,y,1.3,1.9,False,YD) for y in(1.2,5.6,9.6,13.2)]
+            b.quad((-xi,HB_-.2,zb),(xi,HB_-.2,zb),(xi,HB_-.2,-D+AR),(-xi,HB_-.2,-D+AR),CONC,(.42,.38,.31))
+            # brick towers
+            for sg in(-1,1):
+                xa,xb=(XT,W-.9) if sg>0 else (-W+.9,-XT);xm=(xa+xb)/2;w=xb-xa;b.box(w,HB_,ZT-zb,xm,0,(ZT+zb)/2,15,BR,top=False)
+                yy=6.0;lat(b,xm,5.9,3.7,2.9,ZT+.04,cell=.92);P=balcony(b,xm-2.15,xm+2.15,9.55,ZT,1.15);lat(b,xm,10.75,3.7,1.75,ZT+.04,cell=.92);balcony(b,xm-2.15,xm+2.15,13.15,ZT,1.15);lat(b,xm,13.2,3.5,1.35,ZT+.04,True,.88)
+                for y in(9.6,13.2): b.quad((xm-2.1,y,ZT),(xm+2.1,y,ZT),(xm+1.2,y,ZT+1.05),(xm-1.2,y,ZT+1.05),PLASTER,(.4,.3,.2))
+                xs=W-.9;pp=[(sg*xs,-6.2,1.0),(sg*xs,-11.0,.42)]
+                for px,pz,pw in pp: # tall slits on the outer flank
+                    with b.at(px,0,pz,90*sg): lat(b,0,6.0,pw,8.6 if pw>.9 else 3.4,.05,True,.5);pw<.9 and lat(b,0,12.0,pw,2.6,.05,True,.5)
+                # arcade round the foot
+                ww=w/3
+                for i in range(3):
+                    x=xa+(i+.5)*ww
+                    if not l: panel(b,ww,4.35,ww*.80,2.45,ww*.38,.55,PLASTER,YL,x,0,-.35,back=None,kind='round',n=12,inner=PLASTER,icol=YD);b.box(ww*.22,.16,.75,x-ww/2,2.4,-.62,13,WT,bottom=True)
+                    else: b.box(ww*.2,4.35,.5,x-ww/2,0,-.6,PLASTER,YL)
+                eave(b,xa-.4 if sg>0 else xa-.8,xb+.8 if sg>0 else xb+.4,4.55,ZT,3.35,1.25);b.box(w,.45,3.2,xm,0,ZT+1.6,CONC,(.36,.30,.24));l or stairs(b,2.9,.45,1.0,xm,0,.02,CONC,(.30,.26,.21),3)
+                with b.at(sg*xs,0,zb if sg>0 else ZT,90*sg):
+                    LL=ZT-zb # the wall frame runs towards -x here
+                    eave(b,-LL,0,4.55,0,AR-.6,1.25)
+                    for i in range(4):
+                        x=-(i+.5)*LL/4
+                        if not l: panel(b,LL/4,4.35,LL/4*.74,2.5,LL/8*.74,.45,PLASTER,YL,x,0,AR-.95,back=None,kind='round',n=8,inner=PLASTER,icol=YD)
+            # between the towers: a deep brick hall open to the ground, columns, the great balcony, a shaded gallery and the yellow top floor
+            b.quad((-XT,0,-9.5),(XT,0,-9.5),(XT,9,-9.5),(-XT,9,-9.5),15,BD);b.quad((-XT,9.0,ZT-.2),(XT,9.0,ZT-.2),(XT,9.0,-9.5),(-XT,9.0,-9.5),PLASTER,(.20,.09,.05));b.quad((XT,8.95,ZT),(-XT,8.95,ZT),(-XT,8.95,-9.5),(XT,8.95,-9.5),PLASTER,(.26,.12,.06));b.box(2*XT,.30,9.5+ZT+2.5,0,0,(-9.5+ZT+2.5)/2+0,CONC,(.33,.25,.19))
+            for x in(-4.6,4.6): b.cyl(.55,8.9,x,.3,ZT-1.0,15,BR,16 if not l else 8)
+            if not l:
+                for i in range(5): xx=-8+i*4;b.quad((xx-1.3,.35,-9.42),(xx+1.3,.35,-9.42),(xx+1.3,3.4,-9.42),(xx-1.3,3.4,-9.42),DARK,(.05,.02,.016));b.box(2.8,.18,.12,xx,3.45,-9.4,13,YD,bottom=True)
+                stairs(b,2*XT-.6,.30,.8,0,0,ZT+2.5,CONC,(.30,.24,.19),2)
+            Pn=balcony(b,-XT+.02,XT-.02,9.55,ZT,3.3,1.15,1.35,34,2);b.box(2*XT,.55,.3,0,9.0,ZT-.1,13,YL,bottom=True)
+            TC=[(.36,.070,.055),(.52,.44,.33),(.055,.055,.06),(.50,.28,.07),(.58,.53,.44)];NX,NZ=(16,7) if not l else (4,2);zf0=-8.2
+            for i in range(NX): # the terrace floor of coloured triangles
+                for v in range(NZ):
+                    x0,x1=-XT+2*XT*i/NX,-XT+2*XT*(i+1)/NX;zo=lambda x:ZT+3.2*np.sin(np.pi*(x+XT)/(2*XT))**.75;z_=lambda x,q:zf0+(zo(x)-zf0)*q/NZ;A_,B_,C_,D_=(x0,9.62,z_(x0,v)),(x1,9.62,z_(x1,v)),(x1,9.62,z_(x1,v+1)),(x0,9.62,z_(x0,v+1));k=(i*3+v*5)%5
+                    if (i+v)%2: b.tri([[A_,D_,C_]],13,TC[k]);b.tri([[A_,C_,B_]],13,TC[(k+2)%5])
+                    else: b.tri([[A_,D_,B_]],13,TC[k]);b.tri([[B_,D_,C_]],13,TC[(k+3)%5])
+            b.quad((-XT,9.6,zf0),(XT,9.6,zf0),(XT,13,zf0),(-XT,13,zf0),15,BD)
+            if not l: [panel(b,2.4,3.1,1.5,1.7,.75,.3,13,BR,-8.4+i*2.8,9.62,zf0+.3,back=DARK,kind='round',n=8) for i in range(7)]
+            for x in(-5.1,5.1): b.box(.6,3.2,.6,x,9.6,ZT-.6,15,BR)
+            yt=12.9;b.box(2*XT,HB_-yt,-zf0+ZT-.3,0,yt,(zf0+ZT-.3)/2,PLASTER,YL,top=False,bottom=True);b.box(2*XT,.3,.5,0,yt-.05,ZT-.1,13,WT,bottom=True)
+            for i in range(10):
+                x=-XT+(i+.5)*2*XT/10;lat(b,x,yt+.95,.95,1.55,ZT-.27,True,.48);l or b.box(1.3,.14,.3,x,yt+.78,ZT-.2,13,WT,bottom=True)
+            # hipped tiles over the front, white boards and brackets
+            o=1.9;ya,yb=HB_-.1,HB_+2.0;X0,X1,Z1,Z0=-W+.9-o,W-.9+o,ZT+o,zb-.4;i0=5.6;A_=[(X0,ya,Z1),(X1,ya,Z1),(X1,ya,Z0),(X0,ya,Z0)];Bp=[(X0+i0,yb,Z1-i0),(X1-i0,yb,Z1-i0),(X1-i0,yb,Z0+.8),(X0+i0,yb,Z0+.8)]
+            for q in range(4): b.quad(A_[q],A_[(q+1)%4],Bp[(q+1)%4],Bp[q],PLASTER,TL)
+            b.quad(*[tuple(np.array(v)-[0,.45,0]) for v in A_[::-1]],13,(.60,.55,.47))
+            for q in range(4): p_,r_=np.array(A_[q]),np.array(A_[(q+1)%4]);b.quad(p_-[0,.45,0],r_-[0,.45,0],r_,p_,13,WT)
+            b.box(X1-X0-2*i0+.6,1.3,Z1-i0-Z0-.8,0,yb-.35,(Z1-i0+Z0+.8)/2,PLASTER,YL);b.box(X1-X0-2*i0+1.0,.22,Z1-i0-Z0-.4,0,yb+.9,(Z1-i0+Z0+.8)/2,13,WT,bottom=True)
+            if not l:
+                for q in np.arange(X0+.3,X1,.62): b.bar((q,ya+.03,Z1),(min(max(q,X0+i0),X1-i0),yb+.03 if X0+i0<=q<=X1-i0 else ya+(yb-ya)*(min(q-X0,X1-q)/i0)+.03,Z1-min(i0,q-X0,X1-q)) if X0+i0<=q<=X1-i0 else (q,ya+(yb-ya)*(min(q-X0,X1-q)/i0)+.03,Z1-min(q-X0,X1-q)),.07,PLASTER,tuple(np.array(TL)*1.12),3)
+                for x in[v*sg for sg in(-1,1) for v in(XT+.5,XT+1.0,W-1.6,W-2.1)]: # paired brackets
+                    for k in range(4): a0,a1=k/4*np.pi/2,(k+1)/4*np.pi/2;b.bar((x,HB_-2.0+np.sin(a0)*1.5,ZT+.1+(1-np.cos(a0))*1.5),(x,HB_-2.0+np.sin(a1)*1.5,ZT+.1+(1-np.cos(a1))*1.5),.14,13,WT)
+        lods.append(b)
+    S.solid(shapely.Polygon([wd(a,e) for a,e in((-xi,zb+.2),(xi,zb+.2),(xi,-D+AR),(-xi,-D+AR))]),HB_)
+    for sg in(-1,1): S.solid(shapely.Polygon([wd(sg*a,e) for a,e in((XT,zb),(W-.9,zb),(W-.9,ZT),(XT,ZT))]),HB_)
+    S.solid(shapely.Polygon([wd(a,e) for a,e in((-XT,zb),(XT,zb),(XT,-9.4),(-XT,-9.4))]),HB_)
+    for sg in(1,-1): q=wd(sg*(xi+1.05),zb-LB/2);board(q[0],S.y+16.2,q[1],cs[0]*sg,-cs[1]*sg,8.6,.95,'Lecture Hall Complex')
     return S
 def admin(lods):
     R=ring('1158522861');n=np.array([.364,.931]);t=np.array([.931,-.364]);po=np.array([223.5,140.5]);C=po-n*34;S=Site('Administrative Block',C[0],C[1],base(R));H=17.5;g=shapely.Polygon(R).simplify(.6)
@@ -105,28 +224,54 @@ def admin(lods):
     r=S.loc(np.array(body.simplify(.35).exterior.coords)[:-1]);ry=float(np.degrees(np.arctan2(n[0],n[1])));fh=(H-1.6-1.2)/3
     for l in(0,1):
         b=B(l);b.prism(r,H-1.0,H-.95,CONC,(.46,.42,.35),wall=False)
+        CR1,CR2,CR3=(.60,.475,.345),(.52,.40,.285),(.68,.575,.45)
+        def oculus(x,y,rr):
+            a=np.arange(17)/16*2*np.pi;o=np.c_[x+np.cos(a)*(rr+.2),y+np.sin(a)*(rr+.2),np.full(17,.10)];q=np.c_[x+np.cos(a)*rr,y+np.sin(a)*rr,np.full(17,.12)];c=np.array((x,y,.12))
+            for k in range(16): b.tri([[q[k],q[k+1],c]],GLASS,WIN);b.quad(o[k],o[k+1],q[k+1],q[k],PLASTER,CR3)
         for L in walls(b,r):
-            b.quad((0,0,0),(L,0,0),(L,H,0),(0,H,0),PLASTER,CRM);b.quad((L,H,-.3),(0,H,-.3),(0,H-1,-.3),(L,H-1,-.3),PLASTER,CRM);b.quad((0,H,0),(L,H,0),(L,H,-.3),(0,H,-.3),PLASTER,CRD)
-            if L<2.4: continue
-            k=max(1,int(round(L/4.2)));w=L/k
+            b.quad((L,H,-.3),(0,H,-.3),(0,H-1,-.3),(L,H-1,-.3),PLASTER,CR1);b.quad((0,H,0),(L,H,0),(L,H,-.3),(0,H,-.3),PLASTER,CR2)
+            if L<2.4: b.quad((0,0,0),(L,0,0),(L,H,0),(0,H,0),PLASTER,CR1);continue
+            end=8.6 if L>34 else 0;mid=L-2*end;k=max(1,int(round(mid/4.3)));w=mid/k
+            for x0,x1 in ((0,end),(L-end,L)) if end else (): # flat corner pavilions in coursed stone, square windows three over three
+                b.quad((x0,0,.25),(x1,0,.25),(x1,H,.25),(x0,H,.25),PLASTER,CR1);b.quad((x0,0,0),(x0,0,.25),(x0,H,.25),(x0,H,0),PLASTER,CR1);b.quad((x1,0,.25),(x1,0,0),(x1,H,0),(x1,H,.25),PLASTER,CR1)
+                with b.at(0,0,.25):
+                    for q in(-2.2,2.2):
+                        for y in(1.6,5.9,9.2,12.3): window(b,(x0+x1)/2+q,y,1.35,1.75,False,CR3)
+                    if not b.lod: [b.quad((x0,y,.012),(x1,y,.012),(x1,y+.05,.012),(x0,y+.05,.012),PLASTER,(.33,.25,.175)) for y in np.arange(.7,H-2.6,.62)]
+            if L<9: b.quad((end,0,0),(L-end,0,0),(L-end,H,0),(end,H,0),PLASTER,CR1)
+            else: b.quad((end,5.2,0),(L-end,5.2,0),(L-end,H,0),(end,H,0),PLASTER,CR1)
             for i in range(k):
-                x=(i+.5)*w
-                for f in range(3): window(b,x,1.2+f*fh+1.1,min(1.7,w*.5),2.3,f==0,CRD)
-                if not b.lod: b.box(.62,H-3.0,.42,i*w,1.2,.18,PLASTER,WHT)
-            if not b.lod: b.box(L+.6,.55,.9,L/2,H-1.9,.3,PLASTER,WHT,bottom=True);b.box(L+.3,1.2,.35,L/2,0,.12,PLASTER,CRD);b.box(L+.3,.3,.45,L/2,H-.3,.1,PLASTER,WHT,bottom=True)
+                x=end+(i+.5)*w
+                if L>=9: # arches below, tall round columns above, a round window under the entablature of every bay
+                    if not b.lod: panel(b,w,5.2,min(2.3,w*.55),2.6,min(1.15,w*.27),1.1,PLASTER,CR2,x,0,0,back=DARK,kind='round',n=8,inner=PLASTER,icol=CR2)
+                    else: b.quad((x-w/2,0,0),(x+w/2,0,0),(x+w/2,5.2,0),(x-w/2,5.2,0),PLASTER,CR2);b.quad((x-w*.27,.05,.10),(x+w*.27,.05,.10),(x+w*.27,3.4,.10),(x-w*.27,3.4,.10),DARK)
+                    window(b,x,6.1,1.45,2.05,False,CR3);window(b,x,9.3,1.45,1.95,False,CR3)
+                    if not b.lod:
+                        b.tri([[(x-1.05,11.5,.30),(x+1.05,11.5,.30),(x,12.05,.30)]],PLASTER,CR3);b.quad((x-1.05,11.5,.02),(x-1.05,11.5,.30),(x,12.05,.30),(x,12.05,.02),PLASTER,CR3);b.quad((x,12.05,.02),(x,12.05,.30),(x+1.05,11.5,.30),(x+1.05,11.5,.02),PLASTER,CR3);b.quad((x-1.05,11.5,.02),(x+1.05,11.5,.02),(x+1.05,11.5,.30),(x-1.05,11.5,.30),PLASTER,CR2)
+                    oculus(x,13.15,.62)
+                else:
+                    for y in(1.6,6.0,9.6): window(b,x,y,min(1.5,w*.5),1.9,False,CR3)
+            if L>=9:
+                for i in range(k+1):
+                    x=end+i*w
+                    if end==0 and i in(0,k): x+=.5 if i==0 else -.5
+                    b.box(1.15,.45,.95,x,5.2,.30,PLASTER,CR3);b.lathe([(.50,5.65),(.46,5.85),(.44,9.5),(.39,13.9),(.54,14.15),(.56,14.3)],14 if not b.lod else 7,PLASTER,CR3,x,.36)
+            z1=.30 if L>=9 else 0
+            b.box(L+.4,1.35,.62+z1,L/2,14.3,.14+z1/2,PLASTER,CR1,bottom=True);b.box(L+1.3,.32,1.15+z1,L/2,15.65,.32+z1/2,PLASTER,CR3,bottom=True);b.box(L+.9,.16,.85+z1,L/2,15.97,.22+z1/2,PLASTER,CR3,bottom=True)
+            if not b.lod: b.box(L+.3,.28,.40,L/2,5.02,.14,PLASTER,CR3,bottom=True);b.box(L+.3,.9,.30,L/2,0,.10,PLASTER,CR2);[b.box(.20,.22,.34,(q+.5)*L/int(L/.8),15.42,.62+z1/2,PLASTER,CR3,bottom=True) for q in range(int(L/.8))];b.box(L+.3,.20,.42,L/2,H-.16,-.05,PLASTER,CR3,bottom=True)
         with b.at(0,0,0,ry): # +z now looks out through the portico
             zf=34.
-            for x in np.linspace(-11,11,6): b.cyl(.95,1.0,x,2.2,zf-1.2,PLASTER,WHT,8);b.lathe([(.82,3.2),(.80,8),(.68,14.0),(.95,14.5),(.98,15.0)],14,PLASTER,WHT,x,zf-1.2)
-            b.box(26.6,2.9,13,0,15.0,zf-6.4,PLASTER,CRM,bottom=True);b.box(27.6,.5,14,0,17.3,zf-6.4,PLASTER,WHT,bottom=True);b.box(26.4,2.2,12.6,0,0,zf-6.2,PLASTER,CRD)
+            for x in np.linspace(-11,11,6): b.box(2.1,.55,2.1,x,2.2,zf-1.2,PLASTER,CR3);b.lathe([(.98,2.75),(1.0,2.95),(.86,3.1),(.84,8),(.72,13.9),(.80,14.1),(1.02,14.45),(1.05,14.6)],20 if not b.lod else 10,PLASTER,CR3,x,zf-1.2);b.box(2.1,.4,2.1,x,14.6,zf-1.2,PLASTER,CR3,bottom=True)
+            b.box(26.6,2.3,13,0,15.0,zf-6.4,PLASTER,CR1,bottom=True);b.box(28.2,.45,14.6,0,17.3,zf-6.4,PLASTER,CR3,bottom=True);b.box(27.4,.35,13.8,0,17.75,zf-6.4,PLASTER,CR3);b.box(26.4,2.2,12.6,0,0,zf-6.2,PLASTER,CR2);b.lod or [b.box(.34,.34,.4,-13.2+q*.75,16.95,zf+.32,PLASTER,CR3,bottom=True) for q in range(36)]
             for x in(-9,-4.5,4.5,9): [b.quad((x-.8,y,zf-11.3),(x+.8,y,zf-11.3),(x+.8,y+2.6,zf-11.3),(x-.8,y+2.6,zf-11.3),GLASS,WIN) for y in(3.4,7.6,11.6)]
-            b.box(5,6.5,.5,0,2.2,zf-11.6,PLASTER,WHT);b.quad((-1.7,2.2,zf-11.3),(1.7,2.2,zf-11.3),(1.7,7.4,zf-11.3),(-1.7,7.4,zf-11.3),DARK)
-            stairs(b,26,2.2,7,0,0,zf-.1,PLASTER,STEP,7)
-        b.lathe([(11.2,H-1),(11.2,18.6),(10.9,18.7),(9.7,18.7),(9.7,25.6),(10.4,26.1),(10.4,26.7),(8.9,26.8),(8.9,30.2),(9.4,30.6),(9.4,31.1),(8.2,31.2)],36,PLASTER,CRM,smooth=False)
+            b.box(5,6.5,.5,0,2.2,zf-11.6,PLASTER,CR3);b.lod or (b.quad((-1.5,9.6,zf-11.2),(1.5,9.6,zf-11.2),(1.5,13.4,zf-11.2),(-1.5,13.4,zf-11.2),PLASTER,(.10,.045,.02)),b.lathe([(.01,0),(.62,.02)],16,GOLD,(.6,.4,.1),0,zf-11.1));b.quad((-1.7,2.2,zf-11.3),(1.7,2.2,zf-11.3),(1.7,7.4,zf-11.3),(-1.7,7.4,zf-11.3),DARK)
+            stairs(b,26,2.2,7,0,0,zf-.1,PLASTER,STEP,14 if not b.lod else 5)
+        b.lathe([(11.2,H-1),(11.2,18.6),(10.9,18.7),(9.7,18.7),(9.7,25.6),(10.4,26.1),(10.4,26.7),(8.9,26.8),(8.9,30.2),(9.4,30.6),(9.4,31.1),(8.2,31.2)],36,PLASTER,CR1,smooth=False);b.lathe([(12.6,H-.4),(12.9,18.2),(12.9,18.75),(12.3,18.8),(9.6,18.8)],36,PLASTER,CR3)
         if not b.lod:
             for i in range(18):
                 with b.at(0,0,0,i*20):
-                    b.quad((-.65,20.2,9.76),(.65,20.2,9.76),(.65,23.6,9.76),(-.65,23.6,9.76),GLASS,WIN);b.box(.5,6.8,.5,1.7,18.7,9.72,PLASTER,WHT);b.quad((-.5,27.5,8.95),(.5,27.5,8.95),(.5,29.4,8.95),(-.5,29.4,8.95),GLASS,WIN)
-        dome(b,8.0,31.1,HEMI,GOLD,(.85,.36,.05),n=48,h=.95,stripe=(4,(.70,.56,.34)),fin=False,lotus=False);b.lathe([(2.0,38.4),(2.1,38.9),(1.1,39.2),(.9,40.2),(1.3,40.7),(.5,41.4),(.12,43.4)],12,PLASTER,CRM)
+                    b.quad((-.65,20.2,9.76),(.65,20.2,9.76),(.65,23.6,9.76),(-.65,23.6,9.76),GLASS,WIN);b.lathe([(.36,18.8),(.32,19.1),(.29,24.6),(.40,25.0),(.42,25.5)],8,PLASTER,CR3,1.28,9.86);b.lathe([(.36,18.8),(.32,19.1),(.29,24.6),(.40,25.0),(.42,25.5)],8,PLASTER,CR3,-1.28,9.86);b.box(1.6,.16,.22,0,23.7,9.8,PLASTER,CR3,bottom=True);b.box(1.6,.16,.25,0,20.0,9.8,PLASTER,CR3,bottom=True);b.box(1.25,.13,.2,0,29.45,8.98,PLASTER,CR3,bottom=True);b.quad((-.5,27.5,8.95),(.5,27.5,8.95),(.5,29.4,8.95),(-.5,29.4,8.95),GLASS,WIN)
+        dome(b,8.0,31.1,HEMI,GOLD,(.85,.36,.05),n=48,h=.95,stripe=(4,(.74,.68,.58)),fin=False,lotus=False);b.lathe([(2.0,38.4),(2.1,38.9),(1.1,39.2),(.9,40.2),(1.3,40.7),(.45,41.4),(.62,41.9),(.30,42.4),(.10,43.2),(.03,45.0)],14,PLASTER,CR3)
         lods.append(b)
     p=po+n*48+t*11;return S
 def knowledge(lods):
@@ -513,6 +658,7 @@ def hotspot(n,kind,x,z,r):
         else: solid(16,10,0,-1,7.2);sign('HIGHLAND',0,4.3,3.7,6.5,1.1)
         return S
     return f
+import shapely.ops
 def ground_things():
     from grounds import CR,plots,BASKET,TENNIS,VOLLEY,BADM,TURF,BOXES,U,V
     from matplotlib.textpath import TextPath;from matplotlib.font_manager import FontProperties
@@ -530,13 +676,31 @@ def ground_things():
             for h in p[1:]: g=g.difference(h) if g.contains(h.representative_point()) else g.union(h)
             g=g.buffer(size*.016,join_style=2);a,_,c,_=g.bounds;O.append(af.translate(g,x-a,0));x+=c-a+size*.075
         return O,x-size*.075
+    def tuft(b,p,n,s_,r,col): # a sprig of two leaves sticking out of the clipped surface
+        t=np.cross(n,(r.normal(),r.normal(),r.normal()));t/=np.linalg.norm(t)+1e-6;q=np.array(p)+np.array(n)*s_*r.uniform(.7,1.3)+t*s_*.4;a,c=np.array(p)-t*s_*.55,np.array(p)+t*s_*.55;c2=tuple(np.array(col)*r.uniform(.8,1.7));b.tri([[a,c,q],[c,a,q]],13,c2)
+    def shrub(b,x,y,z,s_,c,l,r): # three or four uneven lumps grown into each other, sprigs all over, some in flower
+        col=[(.070,.150,.028),(.085,.165,.040),(.055,.125,.030)][c%3];nl=4 if s_>.65 else 3
+        for k in range(nl):
+            a=k*2.2+c;o=0 if k==0 else s_*.62;R=s_*(1 if k==0 else r.uniform(.55,.78));X,Z=x+np.cos(a)*o,z+np.sin(a)*o;m,nr=(9,5) if not l else (5,3);G=np.zeros((nr+1,m+1,3))
+            for i in range(nr+1):
+                e=-.25+(np.pi/2+.25)*i/nr;ro,hh=np.cos(e)*R,(np.sin(e)*.95+.32)*R
+                for j in range(m+1): t=j%m/m*2*np.pi+c;w=1+(.13*np.sin(t*3+i*1.7+k)+.09*np.sin(t*5+i*2.9+c)) if 0<i<nr else 1;G[i,j]=(X+np.cos(t)*ro*w,y+max(-.08,hh*(2-w)),Z+np.sin(t)*ro*w)
+            Nn_=G-np.array((X,y+.15*R,Z));Nn_/=np.linalg.norm(Nn_,axis=2,keepdims=True)+1e-6;b.grid(G,14,col,N=Nn_,flip=True)
+            if l: continue
+            for q in range(int(26*R/.7)):
+                t,e=r.uniform(0,6.28),np.arcsin(r.uniform(.0,1));n=np.array((np.cos(e)*np.cos(t),np.sin(e),np.cos(e)*np.sin(t)));p=(X+n[0]*R*.96,y+(n[1]*.95+.32)*R*.98,Z+n[2]*R*.96);tuft(b,p,n,.10,r,col)
+                if c>4 and q%2: b.box(.07,.05,.07,p[0]+n[0]*.07,p[1]+n[1]*.07,p[2]+n[2]*.07,13,[(.62,.05,.26),(.66,.62,.56)][c-5],bottom=True)
     def hedge(b,P,y,w,h,l,cx=0,cz=0): # a lumpy extrusion along a line
         g=shapely.LineString(P);n=max(2,int(g.length/(.5 if not l else 2.2)));q=np.array([g.interpolate(i/n,normalized=True).coords[0] for i in range(n+1)]);closed=np.hypot(*(P[0]-P[-1]))<.01;d=np.gradient(q,axis=0)
         if closed: d[0]=d[-1]=q[1]-q[-2]
         d/=np.hypot(d[:,0],d[:,1])[:,None];nx=np.c_[-d[:,1],d[:,0]];pr=[(-w,0),(-w*1.04,h*.55),(-w*.82,h*.95),(0,h*1.04),(w*.82,h*.95),(w*1.04,h*.55),(w,0)] if not l else [(-w,0),(-w*.9,h),(w*.9,h),(w,0)];r=np.random.default_rng(int(abs(P[0][0])*10)+3)
         G=np.zeros((len(pr),n+1,3))
         for i,(a,t) in enumerate(pr): j=r.uniform(-.05,.05,(n+1,2)) if not l else np.zeros((n+1,2));j[-1]=j[0];p=q+nx*(a+j[:,:1]);G[i]=np.c_[p[:,0],[y(*o)+t*(1+1.2*k)-(.08 if t==0 else 0) for o,k in zip(p,j[:,1])],p[:,1]]
-        b.grid(G,14,(.085,.165,.034),flip=True);A,C=G[len(pr)//2 if not l else 1,0],G[len(pr)//2 if not l else 1,-1]
+        b.grid(G,14,(.085,.165,.034),flip=True);
+        if not l and g.length<60:
+            for i in range(int(g.length*5)):
+                k=int(r.integers(0,n));f=r.random();u=int(r.integers(1,len(pr)-1));p=G[u,k]*(1-f)+G[u,k+1]*f;sd=pr[u][0]/w;nn_=np.array((nx[k,0]*sd*.8,.25+.75*(1-abs(sd)),nx[k,1]*sd*.8));tuft(b,p,nn_/np.linalg.norm(nn_),.075,r,(.085,.165,.034))
+        A,C=G[len(pr)//2 if not l else 1,0],G[len(pr)//2 if not l else 1,-1]
         if not closed:
             for k,sg in((0,1),(-1,-1)):
                 for i in range(1,len(pr)-1): t=[G[0,k],G[i,k],G[i+1,k]];b.tri([t if sg>0 else t[::-1]],14,(.08,.16,.034));b.tri([t[::-1] if sg>0 else t],14,(.08,.16,.034))
@@ -567,14 +731,14 @@ def ground_things():
         for l in(0,1):
             b=B(l)
             with b.at(0,0,0,ry):
-                b.box(tot+1.5,.30,1.9,0,-.12,0,CONC,(.52,.49,.44));b.box(tot+.9,.42,1.15,0,.18,0,13,(.035,.035,.038))
+                b.box(tot+1.9,.34,2.5,0,-.14,.25,13,(.030,.030,.033));b.box(tot+1.5,.22,1.9,0,.20,.12,13,(.036,.036,.040));b.box(tot+1.1,.18,1.2,0,.42,0,13,(.042,.042,.046))
                 for g in I: solidtext(b,af.translate(g,x0,.60),.42,WHT2)
                 solidtext(b,af.translate(af.scale(heart,hw,hw*1.04,origin=(0,0)),x0+wi+.31+hw/2,.60+1.02),.46,RED2)
                 for g in M: solidtext(b,af.translate(g,x0+wi+.62+hw,.60),.42,WHT2)
                 if not l:
                     rng=np.random.default_rng(4)
-                    for i in range(46): px=-tot/2-.6+i*(tot+1.2)/45;b.lathe([(.10,.42),(.12,.50),(.01,.57)],5,13,[(.60,.03,.05),(.62,.36,.03),(.55,.08,.30)][i%3],px+rng.uniform(-.1,.1),1.22+rng.uniform(-.16,.16))
-                hedge(b,np.array([(-tot/2-.9,1.22),(tot/2+.9,1.22)]),lambda x,z:-.05,.30,.48,l)
+                    for i in range(170): # marigolds and low shrubs in a bed at the back
+                        px,pz=rng.uniform(-tot/2-1.4,tot/2+.8),rng.uniform(-2.6,-1.0);b.lathe([(.10,.0),(.13,.26),(.02,.42)],5,14,(.08,.16,.03),px,pz);i%2 and b.lathe([(.07,.36),(.09,.43),(.01,.49)],5,13,[(.70,.28,.02),(.74,.48,.03),(.62,.05,.20)][i%3],px+.05,pz)
             lods.append(b)
         c,s=np.cos(np.radians(ry)),np.sin(np.radians(ry));wd=lambda a,e:(S.x+a*c+e*s,S.z-a*s+e*c);S.solid(shapely.Polygon([wd(a,e) for a,e in((-tot/2-.7,-.9),(tot/2+.7,-.9),(tot/2+.7,.9),(-tot/2-.7,.9))]),2.6);GATES.append((x,z,9));return S
     def cricket(lods): # rope, stumps, sight screens, scoreboard, players' shelters
@@ -582,12 +746,13 @@ def ground_things():
         def solid(x,z,w,d,ry,h): c,s=np.cos(np.radians(ry)),np.sin(np.radians(ry));S.solid(shapely.Polygon([(cx+x+a*c+e*s,cz+z-a*s+e*c) for a,e in((-w/2,-d/2),(w/2,-d/2),(w/2,d/2),(-w/2,d/2))]),h)
         for l in(0,1):
             b=B(l);m=160 if not l else 40;a=np.arange(m)/m*2*np.pi;P=[(np.sin(t)*70,at(np.sin(t)*70,np.cos(t)*70)+.07,np.cos(t)*70) for t in a]
-            for i in range(m): b.bar(P[i],P[(i+1)%m],.055 if not l else .09,PLASTER,(.80,.79,.74) if i%8 else (.62,.03,.03),4)
+            pass
             for sg in(-1,1):
                 y=at(0,sg*10.06)
                 if not l:
                     for q in(-.115,0,.115): b.cyl(.022,.72,q,y+.02,sg*10.06,PLASTER,(.70,.52,.27),6)
                     b.box(.25,.02,.03,0,y+.74,sg*10.06,PLASTER,(.62,.44,.22))
+                if sg>0: continue
                 z=sg*75.2;y=at(0,z)
                 with b.at(0,y,z,180 if sg>0 else 0): # sight screen on wheels
                     b.box(9.5,4.4,.10,0,.55,0,PLASTER,(.80,.80,.78),bottom=True)
@@ -600,15 +765,8 @@ def ground_things():
                 if not l:
                     for r in range(4): b.box(6.4,.03,.02,0,2.2+r*.86,.19,PLASTER,(.35,.35,.33)); 
                     for r in range(4): [b.box(.34,.5,.02,1.2+q*.62,2.36+r*.86,.19,PLASTER,(.62,.45,.08) if r else (.65,.06,.04)) for q in range(3)];[b.box(.9+.3*(r%2),.18,.02,-2.2,2.52+r*.86,.19,PLASTER,(.62,.62,.58))]
-            for k,t in enumerate((1.02,1.17)): # shelters by the pavilion
-                x,z=np.cos(t)*74.6,np.sin(t)*74.6;y=at(x,z);ry=float(np.degrees(np.arctan2(-x,-z)))
-                with b.at(x,y,z,ry):
-                    [b.cyl(.04,2.3,sx,0,sz,STEEL,(.7,.7,.7),6) for sx in(-2.6,2.6) for sz in(-1.2,1.2)];b.quad((-2.9,2.35,1.6),(2.9,2.35,1.6),(2.9,2.95,0),(-2.9,2.95,0),PLASTER,(.74,.73,.70));b.quad((-2.9,2.95,0),(2.9,2.95,0),(2.9,2.35,-1.6),(-2.9,2.35,-1.6),PLASTER,(.70,.69,.66));b.quad((-2.9,2.95,0),(2.9,2.95,0),(2.9,2.35,1.6),(-2.9,2.35,1.6),PLASTER,(.4,.4,.38));b.quad((-2.9,2.35,-1.6),(2.9,2.35,-1.6),(2.9,2.95,0),(-2.9,2.95,0),PLASTER,(.4,.4,.38))
-                    if not l:
-                        for i in range(8): px=-2.3+i*.66;b.box(.44,.05,.42,px,.42,0,PLASTER,(.03,.10,.34));b.box(.44,.42,.05,px,.47,-.2,PLASTER,(.03,.10,.34));[b.box(.04,.42,.04,px+u,0,v,STEEL,(.1,.1,.1)) for u in(-.18,.18) for v in(-.17,.17)]
-                if l==0: solid(x,z,5.6,2.6,ry,2.4)
             lods.append(b)
-        solid(0,75.2,9.6,.6,0,4.8);solid(0,-75.2,9.6,.6,0,4.8);solid(74.8,6,7.7,.6,-94,5);return S
+        solid(0,-75.2,9.6,.6,0,4.8);solid(74.8,6,7.7,.6,-94,5);return S
     def courts(part): # hoops, nets, posts with lamps, and the wire round the turf
         def f(lods):
             L=[p for p in plots(Nn,W,Wd) if p[7] in(BASKET,TENNIS,VOLLEY,BADM,TURF,BOXES) and part==(0 if p[1]<-200 else 1 if p[1]<20 else 2 if p[1]<300 else 3)];cx,cz=np.mean([p[0] for p in L]),np.mean([p[1] for p in L]);S=Site('Courts',cx,cz,dem(cx,cz),700,190);MET=(.62,.63,.64)
@@ -652,6 +810,7 @@ def ground_things():
             return S
         return f
     HB=[(i,t,np.array([Nn[q] for q in n])) for i,t,n in W if 'building' in t and t.get('building') not in('roof','shed')]
+    HB+=[(i,{},np.array(ring(i))) for i in MODELS if i not in{h[0] for h in HB}]
     def shops(lods): # fronts of the shops and cafes in the hostel blocks. Which wall each has is the nearest one to its place on the map; the general ones are those the university lists
         F=[('CAFE DIALOG',-81,123,(.09,.045,.03),(.70,.55,.35)),('DEV SWEETS AND SNACKS',-166,169,(.55,.04,.05),(.85,.70,.10)),('KEBAB NATION',-41,183,(.07,.07,.075),(.75,.12,.04)),('LETS GO LIVE',-129,203,(.62,.33,.03),(.75,.75,.72)),('McCAIN',-295,-40,(.65,.45,.03),(.05,.05,.05)),('GENERAL STORE',-272,78,(.45,.045,.045),(.8,.8,.78)),('SALON',-268,68,(.10,.10,.11),(.8,.8,.78)),('STATIONERY AND PRINTS',-276,90,(.05,.15,.36),(.8,.8,.78)),('LAUNDRY',-280,100,(.05,.28,.30),(.8,.8,.78)),('JUICE CORNER',-262,60,(.08,.30,.07),(.8,.8,.78))]
         S=Site('Hostel shops',-170,120,dem(-170,120),500,120);used=[];rng=np.random.default_rng(12);place=[]
@@ -719,6 +878,33 @@ def ground_things():
                         for i in range(90): a,q=i*2.4,(rr-.35)*np.sqrt((i+.5)/90);b.lathe([(.11,.34),(.13,.44),(.02,.52)],5,14 if i%3==0 else 13,(.09,.17,.03) if i%3==0 else [(.70,.28,.02),(.74,.48,.03)][i%2],np.cos(a)*q,np.sin(a)*q)
             lods.append(b)
         S.solids+=[[[round(x-S.x+np.cos(a)*q,1),round(z-S.z+np.sin(a)*q,1)] for a in np.arange(8)*np.pi/4] for x,z,q in((194,56,2.5),(185,60,2.5),(176,63,2.5),(220,176.5,2.6),(221.5,190.5,2.6))];S.tops+=[.5]*5;return S
+    def groundside(lods): # round the ground: floodlight masts, red benches at the hedge, a white pagoda tent on two sides, flags
+        from grounds import CR;cx,cz,_=CR;S=Site('Ground Side',cx,cz,dem(cx,cz),1000,170);at=lambda x,z:dem(cx+x,cz+z)-S.y
+        for l in(0,1):
+            b=B(l)
+            for a in(.35,2.5,3.9,5.5): # masts with a rack of lamps, turned to the middle
+                x,z=np.cos(a)*85.5,np.sin(a)*85.5;y=at(x,z)
+                with b.at(x,y,z,float(np.degrees(np.arctan2(-x,-z)))):
+                    b.lathe([(.26,0),(.22,8),(.13,22)],8 if not l else 5,STEEL,(.42,.43,.44),0,0);[b.box(3.4,.12,.12,0,20.6+q*1.0,.18,STEEL,(.30,.31,.32),bottom=True) for q in(0,1)];[b.box(.62,.62,.22,(k-1.5)*.95,20.4+q*1.0,.34,STEEL,(.55,.56,.57),bottom=True) for k in range(4) for q in(0,1)];[b.quad(((k-1.5)*.95-.27,20.45+q,.46),((k-1.5)*.95+.27,20.45+q,.46),((k-1.5)*.95+.27,20.97+q,.46),((k-1.5)*.95-.27,20.97+q,.46),GLASS,(.75,.76,.74)) for k in range(4) for q in(0,1)]
+                S.solid(shapely.Point(cx+x,cz+z).buffer(.35,2),6)
+            for a in(2.62,5.95):
+                x,z=np.cos(a)*74.8,np.sin(a)*74.8;y=at(x,z)
+                with b.at(x,y,z,float(np.degrees(np.arctan2(-x,-z)))):
+                    c=2.6;[b.cyl(.05,2.5,sx*c,0,sz*c,STEEL,(.75,.75,.74),6) for sx in(-1,1) for sz in(-1,1)];V_=[(-c-.1,2.5,c+.1),(c+.1,2.5,c+.1),(c+.1,2.5,-c-.1),(-c-.1,2.5,-c-.1)]
+                    for i in range(4):
+                        p,q=np.array(V_[i]),np.array(V_[(i+1)%4]);pr=[(1,0),(.55,.75),(.22,1.7),(.03,2.9)]
+                        for (r0,h0),(r1,h1) in zip(pr,pr[1:]): f=lambda v,r_,h_:(v[0]*r_,2.5+h_,v[2]*r_);b.quad(f(p,r0,h0),f(q,r0,h0),f(q,r1,h1),f(p,r1,h1),13,(.80,.80,.78));b.quad(f(p,r1,h1),f(q,r1,h1),f(q,r0,h0),f(p,r0,h0),13,(.5,.5,.49))
+                        b.quad(p-[0,.35,0],q-[0,.35,0],q,p,13,(.78,.78,.76));i==2 and [b.quad(p-[0,2.5,0],q-[0,2.5,0],q,p,13,(.72,.72,.70)),b.quad(q-[0,2.5,0],p-[0,2.5,0],p,q,13,(.6,.6,.58))]
+            if not l:
+                for k in range(44): # benches just inside the hedge
+                    a=k/44*2*np.pi+.05
+                    if abs((a-1.16+np.pi)%(2*np.pi)-np.pi)<.42: continue
+                    x,z=np.cos(a)*76.1,np.sin(a)*76.1
+                    with b.at(x,at(x,z)+.02,z,float(np.degrees(np.arctan2(-x,-z)))): b.box(1.8,.06,.42,0,.43,0,13,(.36,.035,.03),bottom=True);b.box(1.8,.36,.05,0,.52,-.22,13,(.36,.035,.03),bottom=True);[b.box(.08,.43,.38,q,0,0,13,(.30,.03,.028)) for q in(-.7,.7)]
+                for k,a in enumerate((.1,.8,1.9,2.9,3.6,4.4,5.2)): # small flags on the line
+                    x,z=np.cos(a)*70.4,np.sin(a)*70.4;y=at(x,z);b.cyl(.02,1.7,x,y,z,13,(.8,.8,.8),5);c=[(.62,.03,.04),(.75,.50,.03)][k%2];Q=[(x,y+1.25,z),(x+.55,y+1.28,z+.1),(x+.55,y+1.66,z+.1),(x,y+1.68,z)];b.quad(*Q,13,c);b.quad(*Q[::-1],13,c)
+            lods.append(b)
+        return S
     def tents(lods):
         S=Site('Tents',-59,-97,dem(-59,-97),700,170);at=lambda x,z:dem(x,z)-S.y
         for l in(0,1):
@@ -754,8 +940,89 @@ def ground_things():
                 lods.append(b)
             return S
         return f
+    def verge_lines(): # what lines the campus lanes on both sides wherever there is room: drain, hedge, shrubs
+        from grounds import CR,CANOPY,HOSTELS,PARKS;C=shapely.union_all([shapely.Polygon(ring(i)).buffer(0) for i in CAMPUSAREA]).buffer(4)
+        HA=shapely.union_all([shapely.Polygon(P).buffer(0) for _,_,P in HB]);PL=shapely.union_all([shapely.Polygon([(x+i*(w+.6)*c-j*(h+.6)*sn,z+i*(w+.6)*sn+j*(h+.6)*c) for i,j in((-1,-1),(1,-1),(1,1),(-1,1))]) for x,z,c,sn,w,h,rr,ty in plots(Nn,W,Wd) if ty!=9 or w>25]);PK=shapely.union_all([shapely.Point(p).buffer(19) for p in CANOPY[:7]]+[shapely.Point(p).buffer(13) for p in CANOPY[7:]])
+        G8=[(shapely.LineString(e[8]),e[6]/2) for e in E if e[2] in(6,7,8) and not e[9] and C.buffer(-3).intersects(shapely.LineString(e[8])) and shapely.LineString(e[8]).length>9];RA=shapely.union_all([l.buffer(w+.45) for l,w in G8]+[shapely.LineString(e[8]).buffer(e[6]/2+1.2) for e in E if e[2]<=10]);MOUTH=shapely.union_all([shapely.Point(q).buffer(5.5) for l,w in G8 for q in(l.coords[0],l.coords[-1])]);LMS=shapely.union_all([shapely.Point(x,z).buffer(q) for x,z,q in((6.2,120.9,13),(244.2,207.8,15),(106,107.4,8.5),(130,20,16),(223,140,17))])
+        def side(off,keep,clip=C): # both sides at a distance from the edge of the lane
+            out=[]
+            for l,w in G8:
+                for sg in(1,-1):
+                    try: o=l.parallel_offset(w+off,'left' if sg>0 else 'right',join_style=1)
+                    except Exception: continue
+                    g=o.intersection(clip).difference(keep)
+                    out+=[p for p in shapely.get_parts(shapely.line_merge(g) if g.geom_type=='MultiLineString' else g) if p.geom_type=='LineString' and p.length>3]
+            return out
+        blk=shapely.union_all([RA,HA.buffer(1.2),PL,PK,LMS,shapely.Point(CR[0],CR[1]).buffer(CR[2]+14)])
+        return G8,C,HA,blk,MOUTH,side
+    VL=verge_lines();G8,CZ,HA,BLK,MOUTH,sideof=VL
+    drains=sideof(1.35,shapely.union_all([BLK,MOUTH.buffer(-2.6)]));hd=sideof(2.75,shapely.union_all([BLK.buffer(.35),MOUTH]))
+    BIG=[shapely.Polygon(P).buffer(0) for i,_,P in HB if i in MODELS or i in('1158522861','1162173991','1249398706')]
+    prt=lambda g:[p for p in shapely.get_parts(g) if p.geom_type=='LineString' and p.length>3];BK2=shapely.union_all([BLK]) ;RDW=shapely.union_all([shapely.LineString(e[8]).buffer(e[6]/2+1.2) for e in E if e[2]<=10])
+    for g in BIG: # round the big blocks: a drain at the foot of the wall, two lines of hedge with the trees between them
+        g=shapely.Polygon(g.exterior).simplify(1.);o_=HA.difference(g).buffer(1.2);stop=shapely.union_all([RDW,o_,shapely.Point(106,107).buffer(10),shapely.Point(223,140).buffer(24)])
+        drains+=prt(shapely.line_merge(g.buffer(2.1,join_style=2).exterior.difference(stop)) if g.buffer(2.1,join_style=2).exterior.difference(stop).geom_type=='MultiLineString' else g.buffer(2.1,join_style=2).exterior.difference(stop))
+        for o,q_ in((3.4,1.),(9.2,1.)):
+            d_=g.buffer(o,join_style=1).exterior.difference(stop.buffer(.4));hd+=prt(shapely.line_merge(d_) if d_.geom_type=='MultiLineString' else d_)
+    # hedges leave a way through every so often
+    HL=[]
+    for l in hd:
+        a=0
+        while a<l.length-3: b_=min(l.length,a+20+ (hash((round(l.length,1),a))%9));p=shapely.ops.substring(l,a,b_);HL.append(p);a=b_+2.6
+    # shrubs at the corners of the buildings and where lanes meet
+    CO_=[]
+    for _,t,P in HB:
+        g=shapely.Polygon(P).buffer(0)
+        if not CZ.contains(g.representative_point()) or g.area<120: continue
+        q=np.array(g.simplify(1.5).exterior.coords)[:-1];c=np.array(g.centroid.coords[0])
+        for i in range(len(q)):
+            u,v=q[i]-q[i-1],q[(i+1)%len(q)]-q[i];n_=(u/np.hypot(*u)-v/np.hypot(*v))
+            if np.hypot(*n_)<.9: continue
+            p=q[i]+n_/np.hypot(*n_)*2.3
+            if not g.contains(shapely.Point(*p)): CO_.append((p,2.1))
+    for l,w in G8:
+        for q in(l.coords[0],l.coords[-1]):
+            for a in np.arange(8)*np.pi/4: CO_.append((np.array(q)+np.array((np.cos(a),np.sin(a)))*(w+4.4),1.5))
+    rs=np.random.default_rng(21);SH=[]
+    for p,rad in CO_:
+        for i in range(5 if rad>2 else 3):
+            q=p+rs.uniform(-rad,rad,2)
+            if not BLK.contains(shapely.Point(*q)) and all((q[0]-a)**2+(q[1]-b_)**2>.7 for a,b_,*_ in SH[-60:]): SH.append((q[0],q[1],rs.uniform(.45,.95),int(rs.integers(0,7))))
+    zone=shapely.union_all([g.buffer(24) for g in BIG]+[l.buffer(w+11) for l,w in G8]).intersection(CZ).difference(shapely.union_all([BLK,HA.buffer(1.6)]));zx=zone.bounds;shapely.prepare(zone);hx=shapely.union_all([l.buffer(.9) for l in HL+drains]);shapely.prepare(hx);st=len(SH)
+    while len(SH)<st+620: # and loose ones wherever the ground would lie bare
+        q=(rs.uniform(zx[0],zx[2]),rs.uniform(zx[1],zx[3]));pt=shapely.Point(q)
+        if zone.contains(pt) and not hx.contains(pt):
+            for i in range(int(rs.integers(1,4))): SH.append((q[0]+(rs.uniform(-1.3,1.3) if i else 0),q[1]+(rs.uniform(-1.3,1.3) if i else 0),rs.uniform(.35,.85),int(rs.integers(0,7))))
+    CELLS={}
+    for kind,LS_ in(('d',drains),('h',HL)):
+        for l in LS_:
+            a=0
+            while a<l.length-.5: b_=min(l.length,a+36);p=shapely.ops.substring(l,a,b_);m=p.interpolate(.5,normalized=True);CELLS.setdefault((int(m.x//110),int(m.y//110)),{'d':[],'h':[],'s':[]})[kind].append(np.array(p.coords));a=b_
+    for q in SH: CELLS.setdefault((int(q[0]//110),int(q[1]//110)),{'d':[],'h':[],'s':[]})['s'].append(q)
+    if os.environ.get('VDBG'):
+        import pickle as pk_;pk_.dump(([np.array(l.coords) for l in drains],[np.array(l.coords) for l in HL],SH,[(np.array(l.coords),w) for l,w in G8],[np.array(g.exterior.coords) for g in shapely.get_parts(BLK)]),open('/tmp/v.pkl','wb'));sys.exit()
+    print('verges: drains',round(sum(l.length for l in drains)),'m, hedges',round(sum(l.length for l in HL)),'m, shrubs',len(SH),'cells',len(CELLS))
+    def verge(k,D):
+        def f(lods):
+            cx,cz=(k[0]+.5)*110,(k[1]+.5)*110;S=Site('Verge',cx,cz,dem(cx,cz),330,80);at=lambda x,z:dem(S.x+x,S.z+z)-S.y;r=np.random.default_rng(abs(k[0]*31+k[1])+2)
+            for l in(0,1):
+                b=B(l)
+                for P in D['h']: hedge(b,P-[S.x,S.z],at,.30,.58,l)
+                for P in D['d']: # an open concrete channel, most of it under slabs
+                    g=shapely.LineString(P-[S.x,S.z]);n=max(1,int(g.length/1.2)) if not l else max(1,int(g.length/6));q=np.array([g.interpolate(i/n,normalized=True).coords[0] for i in range(n+1)]);d=np.gradient(q,axis=0) if n>1 else np.array([q[1]-q[0]]*2);d/=np.hypot(d[:,0],d[:,1])[:,None];nx=np.c_[-d[:,1],d[:,0]];y=np.array([at(*p) for p in q])
+                    ln=lambda o,h:np.c_[q[:,0]+nx[:,0]*o,y+h,q[:,1]+nx[:,1]*o];CC=(.40,.385,.35)
+                    b.grid(np.stack([ln(-.44,.05),ln(-.44,.13),ln(-.31,.13),ln(-.31,.02)]),CONC,CC,flip=True);b.grid(np.stack([ln(.31,.02),ln(.31,.13),ln(.44,.13),ln(.44,.05)]),CONC,CC,flip=True);b.grid(np.stack([ln(-.31,.03),ln(.31,.03)]),CONC,(.055,.050,.042),flip=True)
+                    if l: b.grid(np.stack([ln(-.36,.15),ln(.36,.15)]),CONC,(.37,.355,.32),flip=True);continue
+                    for i in range(n):
+                        if (i*7+int(abs(q[0][0])))%23 in(3,4): continue # open here
+                        m=(q[i]+q[i+1])/2;ry=float(np.degrees(np.arctan2(*(q[i+1]-q[i]))));Ln=float(np.hypot(*(q[i+1]-q[i])))
+                        with b.at(m[0],(y[i]+y[i+1])/2+.115+r.uniform(-.008,.012),m[1],ry+r.uniform(-1.2,1.2)): b.box(.74,.07,Ln-.035,0,0,0,CONC,tuple(np.array((.41,.39,.35))*r.uniform(.82,1.08)))
+                for x,z,s_,c in D['s']: shrub(b,x-S.x,at(x-S.x,z-S.z),z-S.z,s_,c,l,r)
+                lods.append(b)
+            return S
+        return f
     from grounds import CANOPY
-    return {'solar0':carport(0,CANOPY[:7],16.5),'solar1':carport(1,CANOPY[7:],11.2),'planters':planters,'tents':tents,'green':green,'love':sign,'cricket':cricket,**{f'courts{i}':courts(i) for i in range(4)},'shops':shops,'garden':campuslife}
+    return {**{f'verge{i}':verge(k,D) for i,(k,D) in enumerate(sorted(CELLS.items()))},'solar0':carport(0,CANOPY[:7],16.5),'solar1':carport(1,CANOPY[7:],11.2),'planters':planters,'groundside':groundside,'tents':tents,'green':green,'love':sign,'cricket':cricket,**{f'courts{i}':courts(i) for i in range(4)},'shops':shops,'garden':campuslife}
 def main():
     R1,R2,R3=ring('1165313085'),ring('1165312335'),ring('1244851612')
     ALL={'ab1':ab('Academic Block 1','1165313085',['1165313084'],16.2,4,(inward(R1,(43,81),4.2),9.5,(90,180)),20.7),'ab2':ab('Academic Block 2','1165312335',['1165312334'],17.4,4,(inward(R2,(214,9),4.2),9.5,(90,180)),20.7),'ab3':ab('Academic Block 3','1244851612',[],16.2,4,(inward(R3,(31,-225),4.2),9.5,(0,270)),20.7),
