@@ -55,6 +55,14 @@
     {
       "source": "/muj/",
       "destination": "/index.html"
+    },
+    {
+      "source": "/MUJ",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/Muj",
+      "destination": "/index.html"
     }
   ],
   "headers": [
