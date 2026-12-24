@@ -119,23 +119,23 @@ for i in range(8): # its columns
 # campus gate: boards and cones first, then the rows
 for z in(82,96,133,147): one('nopark',MU,z,1 if z in(96,133) else -1,1.15,np.pi/2*(1 if z%2 else -1))
 for z in(84.5,87,89.5,92,99,130.5,136,138.5,141,143.5): one("cone",MU,z,1 if z>95 else -1,.95)
-a,b=span(MU,40,200);print('bikes at the gate',row(MU,a,b,-1,1.47,gap=.05),row(MU,*span(MU,44,150),-1,3.6,ang=1.25,gap=.07),row(MU,*span(MU,150,198),1,1.47,gap=.3))
+a,b=span(MU,40,200);print('bikes at the gate',row(MU,a,b,-1,1.56,gap=.05),row(MU,*span(MU,44,150),-1,3.6,ang=1.25,gap=.07),row(MU,*span(MU,150,198),1,1.56,gap=.3))
 a,b=span(MU,-60,290);print('cars',cars(MU,*span(MU,-58,-2),1,1.95,nose=True,fill=.75),cars(MU,a,b,1,1.95,fill=.7),cars(MU,*span(MU,205,285),-1,1.95,fill=.4))
 s0,s1=span(MU,-330,-60);n=0
 for s in np.arange(s0+4,s1,22):
     for d in(0,1.5,-1.5,3,-3,5,-5):
         x,z,t,o=at(MU,s+d,-1.36)
         if put('bench',x,z,o+np.pi): n+=1;break
-print('benches',n);row(MU,*span(MU,-80,-62),-1,3.4,ang=1.2,gap=.2);row(MU,*span(MU,-56,-28),1,1.47,gap=.15);row(MU,*span(MU,-330,-318),1,1.47,gap=.3)
+print('benches',n);row(MU,*span(MU,-80,-62),-1,3.4,ang=1.2,gap=.2);row(MU,*span(MU,-56,-28),1,1.56,gap=.15);row(MU,*span(MU,-330,-318),1,1.56,gap=.3)
 # food court
-print('food court',sum(row(MU,*span(MU,p,q),d,1.47,gap=.10) for p,q,d in((292,322,-1),(330,352,-1),(362,398,-1),(405,428,-1))),row(MU,*span(MU,300,318),-1,4.4,ang=1.4),cars(MU,*span(MU,322,425),-1,4.0,nose=True,fill=.35))
+print('food court',sum(row(MU,*span(MU,p,q),d,1.56,gap=.10) for p,q,d in((292,322,-1),(330,352,-1),(362,398,-1),(405,428,-1))),row(MU,*span(MU,300,318),-1,4.4,ang=1.4),cars(MU,*span(MU,322,425),-1,4.0,nose=True,fill=.35))
 for z,o in((398,1.2),(400.5,1.2),(403,1.25)): one('barr',MU,z,1,o,np.pi/2)
 one('thela',MU,326,-1,3.4,0);one('auto',MU,358,-1,2.8,0);one('thela',MU,402,-1,3.2,.1)
 # Dahmi Kalan market
 a,b=span(DK,450,960);s=a+3;c=0
 while s<b: # groups in front of the shops, now one side, now the other
     d=1 if R.random()<.5 else -1;u=R.random()
-    if u<.50: L=R.uniform(3,8);c+=row(DK,s,s+L,d,*((1.47,.62) if R.random()<.5 else (1.75,1.2)),gap=.08)
+    if u<.50: L=R.uniform(3,8);c+=row(DK,s,s+L,d,*((1.56,.62) if R.random()<.5 else (1.75,1.2)),gap=.08)
     elif u<.66: L=9;c+=cars(DK,s,s+5,d,1.95,fill=1,kinds=('hatch','hatch','suv'))
     elif u<.76: L=6;c+=put('auto',*(lambda q:(q[0],q[1],q[2]+(np.pi if d>0 else 0)+jit(.08)))(at(DK,s+2,d*2.75)))
     else: L=2.5
