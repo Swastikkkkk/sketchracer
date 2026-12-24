@@ -2,7 +2,7 @@
 import xml.etree.ElementTree as ET,numpy as np
 from pyproj import Transformer
 LON,LAT=75.5638,26.84265;T=Transformer.from_crs(4326,32643,always_xy=True);OX,OY=T.transform(LON,LAT)
-def read(f='osm/map.osm'):
+def read(f='osm2/map.osm'):
     r=ET.parse(f).getroot();N={};NT={}
     for n in r.iter('node'):
         x,y=T.transform(float(n.get('lon')),float(n.get('lat')));N[n.get('id')]=(x-OX,OY-y);t={k.get('k'):k.get('v') for k in n.findall('tag')}

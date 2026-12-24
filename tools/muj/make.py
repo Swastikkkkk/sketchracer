@@ -5,7 +5,7 @@
 import sys,os,json,pickle,re,collections,numpy as np,cv2,shapely,duckdb,shapely.affinity as af
 from shapely.ops import split,unary_union
 sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)));from osm import *
-N,NT,W,Wd,REL=read();S=1023.;R=1000.;ANG=-20.7 # the campus grid runs 20.7 degrees north of east
+N,NT,W,Wd,REL=read();S=2047.;R=1720.;ANG=-20.7 # the campus grid runs 20.7 degrees north of east
 sys.path.insert(0,os.path.join(os.path.dirname(os.path.abspath(__file__))));from campus import *
 z=np.load('height4m.npz');HM=z['h'];HX=float(z['x0'])-OX;HZ=OY-float(z['y1']);poly=lambda w:shapely.Polygon([N[n] for n in Wd[w][2]]).buffer(0)
 def height(g,q=85): # the measured height inside an outline
@@ -13,7 +13,7 @@ def height(g,q=85): # the measured height inside an outline
     if not len(x): return 0
     return float(np.percentile(HM[np.clip(((y-HZ)/4).astype(int),0,HM.shape[0]-1),np.clip(((x-HX)/4).astype(int),0,HM.shape[1]-1)]/2.,q))
 # ---- streets
-CL={'motorway':0,'trunk':1,'trunk_link':1,'primary':2,'secondary':3,'tertiary':4,'tertiary_link':4,'unclassified':5,'residential':6,'living_street':7,'service':8,'pedestrian':10,'track':11};W2={1:14.5,4:8.4,5:6,6:5.2,7:4.6,8:4.6,10:4.4,11:3.2};use=collections.Counter()
+CL={'motorway':0,'trunk':1,'trunk_link':1,'primary':2,'secondary':3,'tertiary':4,'tertiary_link':4,'unclassified':5,'residential':6,'living_street':7,'service':8,'pedestrian':10,'track':11};W2={0:11,1:11,2:9,3:7,4:8.4,5:6,6:5.2,7:4.6,8:4.6,10:4.4,11:3.2};use=collections.Counter()
 RW=[w for w in W if CL.get(w[1].get('highway'))is not None and w[1].get('area')!='yes' and not (w[1]['highway']=='pedestrian' and w[1].get('tunnel:name'))]
 for _,t,nn in RW:
     for n in dict.fromkeys(nn): use[n]+=1
@@ -36,6 +36,7 @@ def edges(clip):
     LEN=[float(np.hypot(*np.diff(e[8],axis=0).T).sum()) for e in E];return E,{},dict(deg),[],LEN,(OX,OY)
 E=edges(None);pickle.dump(E,open('roads.pkl','wb'));os.makedirs('g/tiles',exist_ok=True);G=edges(shapely.Point(0,0).buffer(R-22,64));pickle.dump(G,open('g/roads.pkl','wb'));json.dump([[1e6,1e6,1e6,1e6]],open('g/hidden.json','w'));print('streets',len(E[0]),'inside',len(G[0]),round(sum(G[4])/1000,1),'km')
 # ---- buildings
+HOTC=unary_union([shapely.Point(x,z).buffer(r) for _,_,x,z,r in hot(E[0])])
 UNI=unary_union([poly(i) for i in CAMPUSAREA])
 def pieces(g,L,out,seed=0): # an outline falls apart into sections of about L metres along the campus grid; courtyards end up between them
     g=af.rotate(g,-ANG,origin=(0,0));st=[g]
@@ -52,7 +53,7 @@ def add(g,cls,name,h,fl=None,paint=None,seed=0):
     if g.is_empty or g.area<7: return
     B.append((g,cls,name,h,fl));have.append(g)
     if paint is not None: q=g.representative_point();EST.append([q.x,q.y,paint,seed,0])
-outer={i for _,t,m in REL if 'building' in t for k,i,ro in m if k=='way'};hostel=0;box=shapely.box(-1500,-1500,1500,1500)
+outer={i for _,t,m in REL if 'building' in t for k,i,ro in m if k=='way'};hostel=0;box=shapely.box(-2100,-2100,2100,2100)
 items=[(id,t,poly(id)) for id,t,nn in W if 'building' in t and id not in outer and id not in SKIP and len(nn)>3]
 for id,t,m in REL:
     if 'building' in t and any(k=='way' for k,_,_ in m): g=unary_union([poly(i) for k,i,ro in m if ro=='outer']);items.append((id,t,g.difference(unary_union([poly(i) for k,i,ro in m if ro=='inner']))))
@@ -63,7 +64,7 @@ for id,t,g in items:
         P=pieces(g,HOSTELS.get(id,{}).get('L',17),[]);k0=HOSTELS.get(id,{});col=k0.get('paint',OLDSET);fl=k0.get('floors');big=max(P,key=lambda q:q.area);rng=np.random.default_rng(int(id)%9973);last=None;nm=NAMES.get(id,name)
         for q in sorted(P,key=lambda q:(round((q.centroid.x*np.cos(np.radians(ANG))+q.centroid.y*np.sin(np.radians(ANG)))/6),q.centroid.y)):
             m=height(q);h=(fl+int(rng.integers(-1,2) if k0.get('step') else 0)+int(q is big and bool(k0.get('step'))))*3.2+1 if fl else max(9.5,round(m/3.2)*3.2+1) if m>5 else 13.8
-            w=[c for c in col if c!=last];last=w[int(rng.integers(len(w)))];add(q,'university',nm if q is big else '',h,None,last,int(rng.integers(255)))
+            w=[c for c in col if c!=last];last=w[int(rng.integers(len(w)))];add(q,'university',nm if q is big else '',h,None,last,200+int(rng.integers(32)))
         hostel+=len(P);continue
     m=height(g);lv=t.get('building:levels');h=float(re.sub('[^0-9.]','',t['height'])) if t.get('height') else None;K=K or {}
     h=K.get('h') or h or (m if m>2.2 else 0) or (float(lv)*3.3+.6 if lv else 0) or 3.4;name=NAMES.get(id,name);cls=K.get('cls') or {'apartments':'apartments','university':'university','commercial':'commercial','shed':'shed','transformer':'shed'}.get(t['building'])
@@ -72,22 +73,24 @@ for k in EXTRA:
     g=shapely.Polygon(k['p']).buffer(0)
     if 'floors' in k:
         P=pieces(g,k['L'],[]);rng=np.random.default_rng(k['id']);last=None
-        for q in sorted(P,key=lambda q:q.centroid.x+q.centroid.y*.3): w=[c for c in k['paint'] if c!=last];last=w[int(rng.integers(len(w)))];add(q,'university','',(k['floors']+int(rng.integers(-1,2)))*3.2+1,None,last,int(rng.integers(255)))
+        for q in sorted(P,key=lambda q:q.centroid.x+q.centroid.y*.3): w=[c for c in k['paint'] if c!=last];last=w[int(rng.integers(len(w)))];add(q,'university','',(k['floors']+int(rng.integers(-1,2)))*3.2+1,None,last,200+int(rng.integers(32)))
     else: add(g,'commercial',k.get('name',''),k['h'],None,k['paint'],5)
 no=len(B);T1=shapely.STRtree(have+[poly(o) for o in MODELS]);c=duckdb.connect();c.execute('load spatial')
 def loc(b): return shapely.transform(shapely.from_wkb(bytes(b)),lambda a:np.c_[np.array(T.transform(a[:,0],a[:,1])[0])-OX,OY-np.array(T.transform(a[:,0],a[:,1])[1])])
 for b,src,lv,cl in c.execute("select st_aswkb(geometry),src,num_floors,class from 'bld.src.parquet' where src!='OpenStreetMap'").fetchall():
     g=max(shapely.get_parts(loc(b)),key=lambda q:q.area)
-    if not g.within(shapely.box(-2300,-2300,2300,2300)) or T1.query(g,'intersects').size and sum(g.intersection(T1.geometries[i]).area for i in T1.query(g,'intersects'))>.08*g.area: continue
+    if not g.within(shapely.box(-3300,-3300,3300,3300)) or T1.query(g,'intersects').size and sum(g.intersection(T1.geometries[i]).area for i in T1.query(g,'intersects'))>.08*g.area: continue
     q=g.representative_point();sh=[s for s in SHEDS if shapely.Polygon(s).contains(q)]
-    if min(np.hypot(q.x-x,q.y-y) for x,y in GATES)<17: continue
+    if min(np.hypot(q.x-x,q.y-y) for x,y in GATES)<17 or any(np.hypot(q.x-x,q.y-y)<r for _,_,x,z_,r in () ): continue
+    if HOTC.distance(g)<1: continue
     if not sh and UNI.contains(q): EST.append([q.x,q.y,OCHRE,int(abs(q.x*7+q.y))%255,0])
+    if g.contains(shapely.Point(HK).buffer(.1)) or g.distance(shapely.Point(HK))<14 and g.area>350: EST.append([q.x,q.y,17,71,0]);B.append((g,'apartments','Hotel Highway King',max(13.5,height(g)),None));print('Highway King',round(g.area),height(g));continue
     m=height(g);B.append((g,'roof' if sh else None,'',2.6 if sh else m if m>2.2 else 3.2,None))
 print('buildings',no,'from OSM of which hostel sections',hostel,'and',len(B)-no,'from Overture')
 def out(f,rows,cols):
     c.execute(f"create or replace table t({cols},w blob)");c.executemany(f"insert into t values({','.join('?'*(cols.count(',')+2))})",rows) if rows else None;n=','.join(k.split()[0] for k in cols.split(','));c.execute(f"copy (select {n},st_geomfromwkb(w) as geometry from t) to '{f}' (format parquet)")
 I=Transformer.from_crs(32643,4326,always_xy=True);wkb=lambda g:shapely.to_wkb(shapely.transform(g,lambda a:np.c_[I.transform(a[:,0]+OX,OY-a[:,1])]))
-near=[b for b in B if shapely.box(-1024,-1024,1024,1024).contains(b[0].centroid)];out('bld.parquet',[(b[1],None,b[2] or None,b[3],b[4],None,False,False,wkb(b[0])) for b in near],'class varchar,subtype varchar,name varchar,height double,num_floors int,min_height double,has_parts boolean,is_underground boolean')
+near=[b for b in B if shapely.box(-2048,-2048,2048,2048).contains(b[0].centroid)];out('bld.parquet',[(b[1],None,b[2] or None,b[3],b[4],None,False,False,wkb(b[0])) for b in near],'class varchar,subtype varchar,name varchar,height double,num_floors int,min_height double,has_parts boolean,is_underground boolean')
 # ---- ground: what the map says grows or is paved there
 U=[]
 for id,t,nn in W:
@@ -100,13 +103,20 @@ bb=[b[0] for b in near[:no]]+[poly(o) for o in MODELS];U.append(('pedestrian',wk
 for q in shapely.get_parts(unary_union([shapely.LineString([N[n] for n in nn]).buffer(1.6) for id,t,nn in W if t.get('highway') in('footway','path','steps') and len(nn)>1 and not t.get('tunnel') and np.hypot(*np.array(N[nn[0]]))<900 and 'corridor' not in t.get('name','').lower()])): U.append(('pedestrian',wkb(q)))
 out('use.parquet',[(k,None,b) for k,b in U if k not in('water','wood')],'class varchar,subtype varchar');out('land.parquet',[(k,None,b) for k,b in U if k=='wood'],'class varchar,subtype varchar');out('water.parquet',[('reservoir',None,b) for k,b in U if k=='water'],'class varchar,subtype varchar')
 json.dump(EST,open('est.json','w'))
+# ---- names of cafes and shops, put on the building they are in
+c.execute("create or replace table pp as select name,cat,confidence,geometry from 'place.src.parquet'");TT=shapely.STRtree([b[0] for b in near])
+for n,cat,x,z in SHOPS:
+    p=shapely.Point(x,z);i=[j for j in TT.query(p.buffer(45),'intersects') if near[j][0].area>30];q=p
+    if i: g=near[min(i,key=lambda j:near[j][0].distance(p))][0];q=g.representative_point() if not g.contains(p) else p
+    a,b=I.transform(q.x+OX,OY-q.y);c.execute("delete from pp where name=?",[n]);c.execute("insert into pp values(?,?,0.99,st_point(?,?))",[n,cat,a,b])
+c.execute("copy pp to 'place.parquet' (format parquet)")
 # ---- beyond the four tiles: the buildings as plain boxes, the trees thinned out, for the view over the edge
 A=[]
 for g,_,_,h,_ in B:
     c0=g.centroid
-    if max(abs(c0.x),abs(c0.y))<1030 or max(abs(c0.x),abs(c0.y))>2300 or g.area<25: continue
+    if max(abs(c0.x),abs(c0.y))<2054 or max(abs(c0.x),abs(c0.y))>3300 or g.area<25: continue
     (x,y),(w,d),a=cv2.minAreaRect(np.array(g.exterior.coords,np.float32));f=np.sqrt(min(1,g.area/max(w*d,1)));A.append([round(x),round(y),round(w*f*10),round(d*f*10),round(a*10),round(min(h,30)*10)])
-q=np.load('trees2.src.npz');k=(np.maximum(abs(q['x']),abs(q['z']))>1026)&(np.maximum(abs(q['x']),abs(q['z']))<1800)&(q['h']>=3);x,y,h=q['x'][k],q['z'][k],q['h'][k];rng=np.random.default_rng(3);o=rng.permutation(len(x))[:1500];json.dump({'b':A,'t':[[round(float(x[i])),round(float(y[i])),int(h[i])] for i in o]},open('far.json','w'),separators=(',',':'));print('beyond',len(A),'buildings',k.sum(),'trees')
+q=np.load('trees2.src.npz');k=(np.maximum(abs(q['x']),abs(q['z']))>2050)&(np.maximum(abs(q['x']),abs(q['z']))<2850)&(q['h']>=3);x,y,h=q['x'][k],q['z'][k],q['h'][k];rng=np.random.default_rng(3);o=rng.permutation(len(x))[:1500];json.dump({'b':A,'t':[[round(float(x[i])),round(float(y[i])),int(h[i])] for i in o]},open('far.json','w'),separators=(',',':'));print('beyond',len(A),'buildings',k.sum(),'trees')
 # trees stand in rows along both campus streets and the boulevard between the hostels, seen from the road; the canopy map is older than they are
 q=dict(np.load('trees2.src.npz'));TX=[];rng=np.random.default_rng(11)
 for id,z0,z1 in(('758426673',-330,425),('160118929',-90,425)):

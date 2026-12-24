@@ -222,13 +222,13 @@ def wall(pieces,i):
         return S
     return f
 def blocks(lods): # police barricades where the streets leave the map
-    S=Site('Barricades',0,0,0,2400,300);C=shapely.Point(0,0).buffer(988,128).exterior;Q=[]
+    S=Site('Barricades',0,0,0,2400,300);C=shapely.Point(0,0).buffer(1708,128).exterior;Q=[]
     for e in E:
         if e[2]>8: continue
         ln=shapely.LineString(e[8]);x=ln.intersection(C)
         for p in shapely.get_parts(x):
             if p.geom_type!='Point': continue
-            s=ln.project(p);a,c=ln.interpolate(max(0,s-2)),ln.interpolate(s+2);t=np.array([c.x-a.x,c.y-a.y]);t/=np.hypot(*t);n=np.array([p.x,p.y])/988.;t=t if t@n>0 else -t;Q.append((p.x,p.y,t,e[6]))
+            s=ln.project(p);a,c=ln.interpolate(max(0,s-2)),ln.interpolate(s+2);t=np.array([c.x-a.x,c.y-a.y]);t/=np.hypot(*t);n=np.array([p.x,p.y])/1708.;t=t if t@n>0 else -t;Q.append((p.x,p.y,t,e[6]))
     for l in(0,1):
         b=B(l)
         for x,z,t,w in Q:
@@ -240,6 +240,51 @@ def blocks(lods): # police barricades where the streets leave the map
             if l==0: h=u*(k*2.3/2+.2);FENCE.append([round(float(v),1) for v in(x-h[0],z-h[1],x+h[0],z+h[1])])
         lods.append(b)
     print('streets closed at the edge',len(Q));return S
+TIN=(.20,.23,.25);TARP=[(.03,.10,.36),(.02,.20,.10),(.30,.06,.28),(.42,.26,.03)];WOOD=(.16,.08,.035)
+def hotspot(n,kind,x,z,r):
+    def f(lods):
+        e=min((shapely.LineString(e[8]) for e in E if e[2] in(3,4,5,6)),key=lambda l:l.distance(shapely.Point(x,z)));q=e.interpolate(e.project(shapely.Point(x,z)));ry=float(np.degrees(np.arctan2(q.x-x,q.y-z)));S=Site(n,x,z,dem(x,z),700,150);c,s=np.cos(np.radians(ry)),np.sin(np.radians(ry));wd=lambda a,b:(S.x+a*c+b*s,S.z-a*s+b*c);nx,nz=s,c
+        def solid(w,d,a=0,b=0,h=3): S.solid(shapely.Polygon([wd(a+u,b+v) for u,v in((-w/2,-d/2),(w/2,-d/2),(w/2,d/2),(-w/2,d/2))]),h)
+        def sign(txt,a,b,y,w,h): p=wd(a,b);board(p[0],S.y+y,p[1],nx,nz,w,h,txt)
+        rng=np.random.default_rng(int(abs(x*7+z)))
+        def stall(b,w=6.4,d=3.6,a=0,tarp=0):
+            with b.at(a,0,0):
+                for px in(-w/2,0,w/2):
+                    for pz,h in((-d/2,2.35),(d/2,2.75)): b.cyl(.045,h,px,0,pz,STEEL,WOOD,5)
+                for i in range(int(w/.8)+1): # sheets of tin, none quite level with the next
+                    px=-w/2-.3+i*.8;y=.03*(i%2);b.quad((px,2.32+y,-d/2-.4),(px,2.82+y,d/2+.9),(px+.86,2.82+y,d/2+.9),(px+.86,2.32+y,-d/2-.4),STEEL,TIN if i%3 else (.30,.17,.09));b.quad((px+.86,2.30+y,-d/2-.4),(px+.86,2.80+y,d/2+.9),(px,2.80+y,d/2+.9),(px,2.30+y,-d/2-.4),STEEL,(.10,.10,.10))
+                b.box(w,2.2,.05,0,.1,-d/2,PLASTER,TARP[tarp],bottom=True);b.box(.05,1.9,d*.9,-w/2,.3,0,PLASTER,TARP[(tarp+1)%4],bottom=True);b.box(w*.62,.92,.7,-w*.12,0,d/2-.5,PLASTER,(.34,.30,.25));b.box(w*.66,.05,.8,-w*.12,.92,d/2-.5,PLASTER,(.45,.42,.38))
+                if b.lod: return
+                for i in range(9): b.cyl(.085,.24,-w*.40+i*.27,.97,d/2-.35,PLASTER,[(.55,.06,.05),(.62,.40,.06),(.55,.50,.42),(.10,.30,.10)][i%4],8);b.cyl(.09,.05,-w*.40+i*.27,1.21,d/2-.35,PLASTER,(.5,.04,.04),8)
+                b.cyl(.17,.22,w*.13,.97,d/2-.6,STEEL,(.5,.5,.5),10);b.box(.5,.75,.5,w*.32,0,d/2-.5,STEEL,(.12,.12,.12));b.cyl(.2,.26,w*.32,.75,d/2-.5,STEEL,(.55,.55,.55),10);b.box(.6,1.75,.55,w*.42,0,-d/2+.5,PLASTER,(.62,.04,.04))
+                for i in range(3): px=-w*.36+i*2.2;b.box(1.6,.07,.36,px,.42,d/2+1.9,PLASTER,WOOD,bottom=True);[b.box(.07,.42,.3,px+u,0,d/2+1.9,PLASTER,WOOD) for u in(-.65,.65)]
+                for i in range(5): px,pz=rng.uniform(-w/2,w/2),d/2+rng.uniform(2.7,4);b.cyl(.17,.42,px,0,pz,PLASTER,[(.55,.03,.03),(.03,.12,.45)][i%2],8,r1=.14);b.disc(.15,px,.42,pz,PLASTER,[(.55,.03,.03),(.03,.12,.45)][i%2],8)
+        for l in(0,1):
+            b=B(l)
+            with b.at(0,0,0,ry):
+                if kind=='thadi': stall(b,6.4,3.6,0,0);b.box(4.2,.75,.06,0,2.95,2.45,PLASTER,(.55,.04,.03),bottom=True)
+                elif kind=='janak':
+                    stall(b,6.4,3.8,-2.6,1);b.box(6.1,2.55,2.45,4.4,.35,-.4,STEEL,(.02,.13,.36),bottom=True);[b.box(.05,2.4,.04,1.5+i*.28,.42,.84,STEEL,(.015,.09,.28)) for i in range(0 if l else 21)];b.box(1.3,1.0,.04,3.6,1.35,.88,PLASTER,(.62,.45,.05));b.box(.9,1.0,.04,5.6,1.35,.88,PLASTER,(.6,.08,.05));b.box(4.2,.75,.06,-2.6,3.05,2.55,PLASTER,(.62,.42,.03),bottom=True)
+                elif kind=='stoa': # a white garden restaurant behind a row of columns
+                    W_,D_=20,11;b.box(W_+2,.35,D_+3,0,0,1,PLASTER,(.42,.38,.32));b.box(W_,3.9,D_-4,0,.35,-2,PLASTER,WHT);b.box(W_+.8,.5,D_+.6,0,4.2,.2,PLASTER,WHT,bottom=True);b.box(W_+1.2,.16,D_+1,0,4.7,.2,PLASTER,(.74,.72,.67),bottom=True)
+                    for i in range(8): px=-W_/2+.5+i*(W_-1)/7;b.cyl(.2,3.4,px,.6,D_/2-.1,PLASTER,WHT,12);b.box(.62,.25,.62,px,.35,D_/2-.1,PLASTER,WHT);b.box(.6,.22,.6,px,3.98,D_/2-.1,PLASTER,WHT,bottom=True)
+                    for i in range(7):
+                        px=-W_/2+.5+(i+.5)*(W_-1)/7
+                        if i!=3: b.box(2.3,.1,.16,px,1.2,D_/2-.1,PLASTER,WHT,bottom=True);[b.cyl(.05,.85,px-1+u*.33,.35,D_/2-.1,PLASTER,WHT,6) for u in range(0 if l else 7)]
+                        panel(b,2.4,3.5,1.7,2.2,.6,.3,PLASTER,WHT,px,.35,1.55,back=DARK,kind='round',n=8);l or [b.cyl(.35,.04,px,1.1,3.3,PLASTER,WOOD,10),b.cyl(.04,.75,px,.35,3.3,STEEL,BLK,5)]
+                    for i in range(-3,4): b.box(.9,.6,.9,i*3.2+1.2,0,D_/2+3.2,PLASTER,(.50,.30,.18));b.cyl(.42,.9,i*3.2+1.2,.6,D_/2+3.2,PLASTER,(.03,.10,.025),8,r1=.12)
+                else: # bar: dark front, terrace on the roof with a pergola
+                    b.box(16,7.2,10,0,0,-1,PLASTER,(.10,.09,.085));b.box(16.4,.3,10.4,0,3.55,-1,PLASTER,(.42,.20,.05),bottom=True);b.box(16.4,.35,10.4,0,7.1,-1,PLASTER,(.05,.05,.05));[b.box(2.3,2.5,.1,-6+i*3,.5,4.02,STEEL,(.35,.22,.08)) for i in range(5)];[b.box(2.3,2.0,.1,-6+i*3,4.4,4.02,STEEL,(.06,.10,.12)) for i in range(5)]
+                    for px in(-7.5,-2.5,2.5,7.5):
+                        for pz in(-5,3.5): b.box(.14,2.6,.14,px,7.4,pz,STEEL,WOOD)
+                    [b.box(16,.12,.1,0,10,-5+i*.95,STEEL,WOOD,bottom=True) for i in range(10)]
+            lods.append(b)
+        if kind=='thadi': solid(6.6,3.8,0,0,2.6);sign('Baba Ki Thadi',0,2.5,3.32,3.9,.6)
+        elif kind=='janak': solid(6.6,4,-2.6,0,2.6);solid(6.2,2.6,4.4,-.4,2.9);sign('Janak Ki Thadi',-2.6,2.6,3.42,3.9,.6)
+        elif kind=='stoa': solid(20.4,11.4,0,0,4.7);sign('STOA',0,5.95,4.95,3.6,1.0)
+        else: solid(16,10,0,-1,7.2);sign('HIGHLAND',0,4.1,3.7,6.5,1.1)
+        return S
+    return f
 def main():
     R1,R2,R3=ring('1165313085'),ring('1165312335'),ring('1244851612')
     ALL={'ab1':ab('Academic Block 1','1165313085',['1165313084'],16.2,4,(inward(R1,(43,81),4.2),9.5,(90,180)),20.7),'ab2':ab('Academic Block 2','1165312335',['1165312334'],17.4,4,(inward(R2,(214,9),4.2),9.5,(90,180)),20.7),'ab3':ab('Academic Block 3','1244851612',[],16.2,4,(inward(R3,(31,-225),4.2),9.5,(0,270)),20.7),
@@ -261,6 +306,7 @@ def main():
             for j in range(m): s,t=a+(e-a)*j/m,a+(e-a)*(j+1)/m;c=(s+t)/2;cells.setdefault((int(c[0]//220),int(c[1]//220)),[]).append((shapely.LineString([s,t]),k))
     for i,(c,l) in enumerate(sorted(cells.items())): run(f'wall{i}',wall(l,i))
     run('edge',blocks)
+    for i,(n,k,x,z,r) in enumerate(hot(E)): run(f'hot{i}',hotspot(n,k,x,z,r))
     json.dump({'lm':dict(J),'stations':[],'station':[]},open(OUT+'index.json','w'),separators=(',',':'));json.dump({'boards':BOARDS,'fence':FENCE},open(P_+'/extra.json','w'),separators=(',',':'),ensure_ascii=False);print('walls',len(W_),'boards',len(BOARDS),'fence pieces',len(FENCE))
 if __name__=='__main__':
     # where the campus roads cross the wall lines
