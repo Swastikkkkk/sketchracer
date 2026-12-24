@@ -116,6 +116,9 @@ out('use.parquet',[(k,None,b) for k,b in U if k not in('water','wood')],'class v
 json.dump(EST,open('est.json','w'))
 # ---- names of cafes and shops, put on the building they are in
 c.execute("create or replace table pp as select name,cat,confidence,geometry from 'place.src.parquet'");TT=shapely.STRtree([b[0] for b in near])
+c.execute("delete from pp where regexp_matches(lower(name),'sund[ae]r *one')")
+for n,b_ in c.execute('select name,st_aswkb(geometry) from pp').fetchall(): # inside the campus only what is known to be there
+    if UNI.contains(loc(b_).centroid): c.execute('delete from pp where name=?',[n])
 for n,cat,x,z in SHOPS:
     p=shapely.Point(x,z);i=[j for j in TT.query(p.buffer(45),'intersects') if near[j][0].area>30];q=p
     if i: g=near[min(i,key=lambda j:near[j][0].distance(p))][0];q=g.representative_point() if not g.contains(p) else p

@@ -312,7 +312,8 @@ def pole(b,x,z,h,flag):
     if flag:
         for i,c in enumerate(((.02,.18,.03),(.7,.7,.68),(.70,.22,.02))):
             for q in(1,-1): P=[(x+.1,h-2.6+i*.8,z),(x+3.5,h-2.9+i*.8,z+.35),(x+3.5,h-2.1+i*.8,z+.35),(x+.1,h-1.8+i*.8,z)];b.quad(*(P if q>0 else P[::-1]),PLASTER,c)
-def gate(name,x,z,ry,opens,flag=None,reception=None): # opens: the clear widths between piers, along the wall. +z looks to the road
+GLIST=[]
+def gate(name,x,z,ry,opens,flag=None,reception=None,ghs=False): # opens: the clear widths between piers, along the wall. +z looks to the road
     def f(lods):
         S=Site(name,x,z,dem(x,z),1500,260);c,s=np.cos(np.radians(ry)),np.sin(np.radians(ry));wd=lambda a,e:(S.x+a*c+e*s,S.z-a*s+e*c);tot=sum(opens)+1.5*len(opens)
         for l in(0,1):
@@ -323,6 +324,8 @@ def gate(name,x,z,ry,opens,flag=None,reception=None): # opens: the clear widths 
                 for sg in(-1,1):
                     q=sg*(tot/2+3.1);archway(b,q,0);pillar(b,q+sg*3.0,0,3.4,1.3,cap=False);S_=1
                 if flag: pole(b,*flag,22,True)
+                q0=-(tot/2+3.1);b.box(4.6,1.5,1.3,q0,4.25,0,13,(.78,.77,.75)) # the white block with the name on the arch
+                if ghs: b.box(1.5,1.7,1.5,tot/2,4.7,0,13,(.02,.05,.22));b.box(2.6,2.5,2.6,tot/2+3.4,0,-3.4,PLASTER,OCH);b.box(3.0,.2,3.0,tot/2+3.4,2.5,-3.4,PLASTER,OCD,bottom=True);b.box(1.5,1.0,.06,tot/2+3.4,1.05,-2.08,GLASS,(.05,.07,.08),bottom=True)
                 if reception:
                     rx,rz,rw,rd=reception
                     with b.at(rx,0,rz):
@@ -334,7 +337,7 @@ def gate(name,x,z,ry,opens,flag=None,reception=None): # opens: the clear widths 
         for a in pts: S.solid(shapely.Polygon([wd(a+u,v) for u,v in((-.8,-.8),(.8,-.8),(.8,.8),(-.8,.8))]),4.5)
         for sg in(-1,1): q=sg*(tot/2+3.1);S.solid(shapely.Polygon([wd(q+u,v) for u,v in((-3.6,-.5),(3.6,-.5),(3.6,.5),(-3.6,.5))]),3.6)
         if reception: rx,rz,rw,rd=reception;S.solid(shapely.Polygon([wd(rx+u,rz+v) for u,v in((-rw/2,-rd/2),(rw/2,-rd/2),(rw/2,rd/2),(-rw/2,rd/2))]),5.2);nx,nz=s,c;p=wd(rx+rw*.12,rz+rd/2+.1);board(p[0],S.y+4.35,p[1],nx,nz,5.5,.55,'Reception')
-        p=wd(0,.85);GATES.append((S.x,S.z,tot/2+7));reception and GATES.append((*wd(reception[0],2),reception[2]/2+2));return S
+        p=wd(-(tot/2+3.1),.68);board(p[0],S.y+5.0,p[1],s,c,4.3,1.1,'MANIPAL UNIVERSITY JAIPUR');ghs and (lambda q:board(q[0],S.y+5.55,q[1],s,c,1.3,.9,'GHS'))(wd(tot/2,.78));GLIST.append([round(float(v),2) for v in(S.x,S.z,S.y,ry,opens[0]+.02)]+[int(ghs)]);GATES.append((S.x,S.z,tot/2+7));reception and GATES.append((*wd(reception[0],2),reception[2]/2+2));return S
     return f
 GATES=[]
 E=pickle.load(open('roads.pkl','rb'))[0]
@@ -1028,7 +1031,7 @@ def main():
     ALL={'ab1':ab('Academic Block 1','1165313085',['1165313084'],16.2,4,(inward(R1,(43,81),4.2),9.5,(90,180)),20.7),'ab2':ab('Academic Block 2','1165312335',['1165312334'],17.4,4,(inward(R2,(214,9),4.2),9.5,(90,180)),20.7),'ab3':ab('Academic Block 3','1244851612',[],16.2,4,(inward(R3,(31,-225),4.2),9.5,(0,270)),20.7),
     'lhc':lhc,'admin':admin,'knowledge':knowledge,'mess':mess}
     # the main gate stands where the campus road leaves Manipal University Road, the ceremonial one on Vinayak Marg in front of the portico
-    ALL['gate']=gate('Main Gate',GX,GZ,GR,(9.6,),reception=(-24,-6,20,8));ALL['gate_vip']=gate('VIP Gate',VX,VZ,VR,(8.0,),flag=(-7,-9))
+    ALL['gate']=gate('Main Gate',GX,GZ,GR,(9.6,),reception=(-24,-6,20,8));ALL['gate_vip']=gate('VIP Gate',VX,VZ,VR,(8.0,),flag=(-7,-9));ALL['gate_ghs']=gate('Hostel Gate',-26.5,134.2,float(np.degrees(np.arctan2(.948,-.316))),(10.6,),ghs=True)
     ALL.update(ground_things())
     J=[];want=sys.argv[2:]
     def run(id,f):
@@ -1047,7 +1050,7 @@ def main():
     run('edge',blocks)
     for i,(n,k,x,z,r) in enumerate(hot(E)): run(f'hot{i}',hotspot(n,k,x,z,r))
     ZW={'mm2':8.5,'theka':12.5,'dtown':23,'mm':10,'cross':7.5,'thadi':6,'janak':9,'stoa':11,'bar':9.5};cleared([front(x,z,ZW[k],-13 if k=='dtown' else -6,shapely.Point(x,z).distance(min((shapely.LineString(e[8]) for e in E if e[2] in(3,4,5,6)),key=lambda l:l.distance(shapely.Point(x,z))))+2) for n,k,x,z,r in hot(E)])
-    json.dump({'lm':dict(J),'stations':[],'station':[]},open(OUT+'index.json','w'),separators=(',',':'));from grounds import plots;json.dump({'plots':plots(Nn,W,Wd),'boards':BOARDS,'fence':FENCE},open(P_+'/extra.json','w'),separators=(',',':'),ensure_ascii=False);print('walls',len(W_),'boards',len(BOARDS),'fence pieces',len(FENCE))
+    json.dump({'lm':dict(J),'stations':[],'station':[]},open(OUT+'index.json','w'),separators=(',',':'));from grounds import plots;json.dump({'plots':plots(Nn,W,Wd),'boards':BOARDS,'fence':FENCE,'gates':GLIST},open(P_+'/extra.json','w'),separators=(',',':'),ensure_ascii=False);print('walls',len(W_),'boards',len(BOARDS),'fence pieces',len(FENCE))
 if __name__=='__main__':
     # where the campus roads cross the wall lines
     g=shapely.Polygon(ring(CAMPUSAREA[0])).buffer(0)

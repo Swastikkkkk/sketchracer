@@ -16,7 +16,7 @@ CAMPUS={**{i:dict(paint=17,cls='apartments',seed=22) for i in('1159753599','1164
 # built after the footprint sets were made and not in OSM yet: outlines read off Sentinel-2 (about 8 m exact), eight to ten floors counted from the road. In campus grid metres (along, across)
 def grid(P): c,s=.9354,-.3535;return [(u*c-v*s,u*s+v*c) for u,v in P]
 EXTRA=[dict(p=grid([(-276,-192),(-160,-192),(-160,-174),(-258,-174),(-258,-152),(-183,-152),(-183,-134),(-276,-134)]),floors=9,step=1,L=17,paint=NEWSET,id=1),dict(p=grid([(-48,-109),(-26,-109),(-26,-97),(-48,-97)]),h=4,paint=OCHRE,name='Nothing Before Coffee'),dict(p=grid([(-14,-106),(8,-106),(8,-94),(-14,-94)]),h=4,paint=OCHRE)]
-GATES=[(6.2,120.9),(244.2,207.8)]
+GATES=[(6.2,120.9),(244.2,207.8),(-26.5,134.2)]
 
 # the places everyone goes to. Positions from OpenStreetMap (Baba, Janak, Highway King) and from the published addresses; hot() stands each at the edge of its street, front to the street
 import numpy as np,shapely as _s
