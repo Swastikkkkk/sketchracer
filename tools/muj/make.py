@@ -31,7 +31,7 @@ def edges(clip):
                 if np.allclose(Q[0],P[0]): e[0]=nn[a]
                 if np.allclose(Q[-1],P[-1]): e[1]=nn[b]
                 name=ROADS.get(id) or t.get('name','');name='' if re.search(r'(?i)subway|corridor|academic block|footway|footpath|tarck|track',name) else name;name=re.sub(r'\s*,.*','',name).replace('MUJ campus road','MUJ Campus Road').replace('MUJ Campus road','MUJ Campus Road');lv=int(float(t.get('layer','0'))) if t.get('bridge') else 0
-                w=WIDTH.get(id) or float(re.sub('[^0-9.]','',t.get('width',''))or 0) or (6.8 if t.get('oneway')=='yes' and cl==4 else W2[cl]);unp=cl==11 or t.get('surface') in('unpaved','dirt','gravel','sand','ground') or id in DIRT and Q[:,1].mean()<DIRT[id]
+                w=(12.4 if id=='758426673' and -125<Q[:,1].mean()<300 else 0) or WIDTH.get(id) or float(re.sub('[^0-9.]','',t.get('width',''))or 0) or (6.8 if t.get('oneway')=='yes' and cl==4 else W2[cl]);unp=cl==11 or t.get('surface') in('unpaved','dirt','gravel','sand','ground') or id in DIRT and Q[:,1].mean()<DIRT[id]
                 E.append([e[0],e[1],cl,t.get('oneway')=='yes',t['highway'].endswith('link'),lv,w,name,Q,unp]);deg[e[0]]+=1;deg[e[1]]+=1
     LEN=[float(np.hypot(*np.diff(e[8],axis=0).T).sum()) for e in E];return E,{},dict(deg),[],LEN,(OX,OY)
 E=edges(None);pickle.dump(E,open('roads.pkl','wb'));os.makedirs('g/tiles',exist_ok=True);G=edges(shapely.Point(0,0).buffer(R-22,64));pickle.dump(G,open('g/roads.pkl','wb'));json.dump([[1e6,1e6,1e6,1e6]],open('g/hidden.json','w'));print('streets',len(E[0]),'inside',len(G[0]),round(sum(G[4])/1000,1),'km')
@@ -89,6 +89,16 @@ for b,src,lv,cl in c.execute("select st_aswkb(geometry),src,num_floors,class fro
 print('buildings',no,'from OSM of which hostel sections',hostel,'and',len(B)-no,'from Overture')
 def out(f,rows,cols):
     c.execute(f"create or replace table t({cols},w blob)");c.executemany(f"insert into t values({','.join('?'*(cols.count(',')+2))})",rows) if rows else None;n=','.join(k.split()[0] for k in cols.split(','));c.execute(f"copy (select {n},st_geomfromwkb(w) as geometry from t) to '{f}' (format parquet)")
+# no house stands on a street: outlines are cut back to 1.2 m from the edge of the wider ones, 0.5 m from a lane. What is left of a hut that was mostly road goes
+CUT=[shapely.LineString(e[8]).buffer(e[6]/2+(1.2 if e[2]<=5 else .5)) for e in E[0] if e[2]<=9 and e[5]==0];CT=shapely.STRtree(CUT);n0=n1=0
+for i in range(len(B)-1,-1,-1):
+    g=B[i][0];h=CT.query(g,'intersects')
+    if not len(h): continue
+    q=g.difference(unary_union([CUT[j] for j in h]));q=max(shapely.get_parts(q),key=lambda p:p.area) if not q.is_empty else q;q=q if q.is_empty else q.buffer(-.4,join_style=2).buffer(.4,join_style=2).simplify(.15);q=q if q.is_empty else max(shapely.get_parts(q),key=lambda p:p.area)
+    if q.is_empty or q.area<9 or q.area<.35*g.area: del B[i];n1+=1
+    else: B[i]=(q,)+tuple(B[i][1:]);n0+=1
+    no-=i<no and (q.is_empty or q.area<9 or q.area<.35*g.area)
+print('buildings cut back from a street',n0,'taken away',n1)
 I=Transformer.from_crs(32643,4326,always_xy=True);wkb=lambda g:shapely.to_wkb(shapely.transform(g,lambda a:np.c_[I.transform(a[:,0]+OX,OY-a[:,1])]))
 near=[b for b in B if shapely.box(-2048,-2048,2048,2048).contains(b[0].centroid)];out('bld.parquet',[(b[1],None,b[2] or None,b[3],b[4],None,False,False,wkb(b[0])) for b in near],'class varchar,subtype varchar,name varchar,height double,num_floors int,min_height double,has_parts boolean,is_underground boolean')
 # ---- ground: what the map says grows or is paved there
@@ -120,11 +130,11 @@ q=np.load('trees2.src.npz');k=(np.maximum(abs(q['x']),abs(q['z']))>2050)&(np.max
 # trees stand in rows along both campus streets and the boulevard between the hostels, seen from the road; the canopy map is older than they are
 q=dict(np.load('trees2.src.npz'));TX=[];rng=np.random.default_rng(11)
 for id,z0,z1 in(('758426673',-330,425),('160118929',-90,425)):
-    ln=shapely.LineString([N[n] for n in Wd[id][2]]);w=WIDTH[id]
+    ln=shapely.LineString([N[n] for n in Wd[id][2]])
     for sd in(1,-1):
         s=0.
         while s<ln.length:
-            s+=8.5+rng.uniform(-1.5,2.5);p,o=ln.interpolate(s),ln.interpolate(s+.5);t=np.array([o.x-p.x,o.y-p.y]);l=np.hypot(*t)
+            s+=8.5+rng.uniform(-1.5,2.5);p,o=ln.interpolate(s),ln.interpolate(s+.5);w=12.4 if id=='758426673' and -125<p.y<300 else WIDTH[id];t=np.array([o.x-p.x,o.y-p.y]);l=np.hypot(*t)
             if l<.1 or not z0<p.y<z1: continue
             v=np.array([-t[1],t[0]])/l*sd*(w/2+3.0);a=(p.x+v[0],p.y+v[1])
             if sd*(1 if id=='758426673' else 1) and min(np.hypot(a[0]-x,a[1]-y) for x,y in GATES)>19: TX.append((*a,rng.uniform(4.5,8.5)))

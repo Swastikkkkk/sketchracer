@@ -193,8 +193,21 @@ def gate(name,x,z,ry,opens,flag=None,reception=None): # opens: the clear widths 
     return f
 GATES=[]
 E=pickle.load(open('roads.pkl','rb'))[0]
+def front(x,z,w,b0,b1): # the ground before a hangout, w to each side and from b0 to b1 towards its street
+    e=min((shapely.LineString(e[8]) for e in E if e[2] in(3,4,5,6)),key=lambda l:l.distance(shapely.Point(x,z)));q=e.interpolate(e.project(shapely.Point(x,z)));v=np.array([q.x-x,q.y-z]);v/=np.hypot(*v);t=np.array([v[1],-v[0]]);o=np.array([x,z]);return shapely.Polygon([o+t*a+v*b for a,b in((-w,b0),(w,b0),(w,b1),(-w,b1))])
+def cleared(zones): # no tree grows in front of the shops or inside their yards
+    import gzip,struct;N='dem ground text nv hh type bn bx bz dx dz rc rf rw rn rk rd ra rb gx gz gh tx tz th px pz lt ln lx lz'.split();Z=shapely.union_all(zones);shapely.prepare(Z);c=0
+    for k in json.load(open(P_+'/tiles.json')):
+        ix,iz=map(int,k.split('_'));f=f'{P_}/{k}.bin';b=gzip.decompress(open(f,'rb').read());o=8;D={}
+        for n in N: l=struct.unpack_from('<I',b,o)[0];D[n]=b[o+4:o+4+l];o+=4+l
+        x,z=[np.frombuffer(D[n],'<i2') for n in('tx','tz')];q=~shapely.contains_xy(Z,ix*1024+512+x/10,iz*1024+512+z/10)
+        v=f'{P_}/v/{k}.bin';g=gzip.decompress(open(v,'rb').read());m=struct.unpack_from('<I',g)[0];u=[np.frombuffer(g,'u1',m,8196+i*m) for i in range(5)];vz=np.cumsum(u[0].astype(int)*256+u[1]);vx=u[2].astype(int)*256+u[3];w=~shapely.contains_xy(Z,ix*1024+vx/2+.25,iz*1024+vz/2+.25) # the list the game draws from
+        if not w.all(): c+=int((~w).sum());dz=np.diff(vz[w],prepend=0).astype(np.uint16);vx=vx[w];open(v,'wb').write(gzip.compress(struct.pack('<I',int(w.sum()))+g[4:8196]+b''.join(i.astype('u1').tobytes() for i in(dz>>8,dz&255,vx>>8,vx&255,u[4][w])),7,mtime=0))
+        if q.all(): continue
+        c+=int((~q).sum());D['tx']=x[q].tobytes();D['tz']=z[q].tobytes();D['th']=np.frombuffer(D['th'],'u1')[q].tobytes();open(f,'wb').write(gzip.compress(b[:8]+b''.join(struct.pack('<I',len(D[n]))+D[n] for n in N),9,mtime=0))
+    print('trees taken out before the hangouts',c)
 def boundary(): # wall lines round both halves of the campus, a little inside the road, open where a street goes through
-    rd=shapely.union_all([shapely.LineString(e[8]).buffer(e[6]/2+4.8) for e in E if e[2] in(4,5,6) and shapely.LineString(e[8]).length>3]);th=shapely.union_all([shapely.LineString(e[8]).buffer(e[6]/2+1.0,cap_style=1) for e in E if e[2]<=11 and not(e[2]==4)]);gt=shapely.union_all([shapely.Point(x,z).buffer(r) for x,z,r in GATES]);bl=shapely.union_all([shapely.Polygon(ring(i)) for i in MODELS]);O=[]
+    rd=shapely.union_all([shapely.LineString(e[8]).buffer(e[6]/2+4.8) for e in E if e[2] in(4,5,6) and shapely.LineString(e[8]).length>3]);th=shapely.union_all([shapely.LineString(e[8]).buffer(e[6]/2+1.0,cap_style=1) for e in E if e[2]<=11 and not(e[2]==4)]);gt=shapely.union_all([shapely.Point(x,z).buffer(r) for x,z,r in GATES]);bl=shapely.union_all([shapely.Polygon(ring(i)) for i in MODELS]+[front(x,z,9.5,-7,14) for n,k,x,z,r in hot(E) if k=='mm']);O=[]
     for id,kind in((CAMPUSAREA[0],'stone'),(CAMPUSAREA[1],'fence')):
         g=shapely.Polygon(ring(id)).buffer(0).difference(rd);g=max(shapely.get_parts(g),key=lambda q:q.area).simplify(.7)
         for q in shapely.get_parts(g.exterior.difference(shapely.union_all([th,gt,bl]))): 
@@ -215,7 +228,7 @@ def wall(pieces,i):
                     for j in range(n):
                         q=a+u*(j+.5)*w;y=dem(*q)
                         with b.at(q[0]-S.x,y,q[1]-S.z,ry):
-                            if k=='stone': b.box(w,3.0,.42,0,-.7,0,CREAM,STONE);b.box(w,.14,.52,0,2.3,0,CONC,(.33,.27,.21),bottom=True);b.box(.62,3.55,.62,w/2,-.7,0,PLASTER,PINK)
+                            if k=='stone': b.box(w,3.0,.42,0,-.7,0,12,STONE);b.box(w,.14,.52,0,2.3,0,CONC,(.33,.27,.21),bottom=True);b.box(.62,3.55,.62,w/2,-.7,0,PLASTER,PINK)
                             elif k=='show': b.box(w,1.5,.5,0,-.7,0,PLASTER,OCH);pillar(b,w/2,0,3.0,1.0,cap=False) if j%2 else None;b.box(1.0,.75,1.0,w/2,-.7,0,PLASTER,OCH) if j%2 else None;bars(b,-w/2,w/2,0,.8,2.7)
                             else: b.box(w,1.35,.42,0,-.7,0,PLASTER,OCL);b.box(.34,3.2,.34,w/2,-.7,0,STEEL,BLK);bars(b,-w/2,w/2,0,.65,2.35)
             lods.append(b)
@@ -241,48 +254,263 @@ def blocks(lods): # police barricades where the streets leave the map
         lods.append(b)
     print('streets closed at the edge',len(Q));return S
 TIN=(.20,.23,.25);TARP=[(.03,.10,.36),(.02,.20,.10),(.30,.06,.28),(.42,.26,.03)];WOOD=(.16,.08,.035)
+# ---- furniture and street things for the hangouts; every one stands on y 0 of the frame it is called in
+RD,YL,WH,GN,SKIN=(.55,.03,.025),(.80,.50,.02),(.74,.73,.70),(.02,.16,.05),(.42,.22,.10);BEAD=(1.,.62,.12);TURQ=(.02,.36,.38);ORG=(.80,.20,.015)
+def two(b,p,q,r,s,mat,col=None,back=None): b.quad(p,q,r,s,mat,col);b.quad(s,r,q,p,mat,col if back is None else back)
+def chair(b,x,z,ry=0,col=RD,y=0): # moulded plastic, looks to +z
+    if b.lod: return
+    with b.at(x,y,z,ry):
+        b.box(.44,.04,.42,0,.42,0,PLASTER,col,bottom=True);two(b,(-.21,.46,-.20),(.21,.46,-.20),(.19,.86,-.28),(-.19,.86,-.28),PLASTER,col)
+        for sx in(-1,1):
+            for sz in(-1,1): b.bar((sx*.24,-.08,sz*.23),(sx*.19,.43,sz*.18),.045,PLASTER,col,3)
+            b.box(.045,.03,.40,sx*.22,.63,0,PLASTER,col,bottom=True);b.bar((sx*.22,.44,.18),(sx*.22,.64,.18),.04,PLASTER,col,3)
+def table(b,x,z,col=WH,y=0,r=None,ry=0,h=.72):
+    with b.at(x,y,z,ry):
+        if r: b.cyl(r,.04,0,h,0,PLASTER,col,12);b.disc(r*.98,0,h-.001,0,PLASTER,col,10);b.cyl(.03,h+.1,0,-.1,0,STEEL,BLK,5,cap=False);b.cyl(r*.55,.03,0,.0,0,STEEL,BLK,10)
+        else: b.box(.8,.04,.8,0,h,0,PLASTER,col,bottom=True);b.lod or [b.bar((sx*.34,-.08,sz*.34),(sx*.32,h,sz*.32),.05,PLASTER,col,3) for sx in(-1,1) for sz in(-1,1)]
+        if not b.lod: b.cyl(.035,.10,.12,h+.04,.05,PLASTER,(.62,.35,.12),6);b.cyl(.035,.19,-.1,h+.04,-.12,GLASS,(.10,.03,.01),6,r1=.02)
+def seats(b,x,z,cols,y=0,r=None,n=4,top=WH,rng=np.random.default_rng(5)):
+    table(b,x,z,top,y,r)
+    for i in range(n): a=i*2*np.pi/n+rng.uniform(-.25,.25);d=rng.uniform(.66,.86);chair(b,x+np.sin(a)*d,z+np.cos(a)*d,np.degrees(a)+180+rng.uniform(-16,16),cols[i%len(cols)],y)
+GLS=[(.10,.035,.006),(.02,.09,.03),(.34,.12,.01),(.46,.45,.42),(.05,.10,.30),(.38,.02,.02),(.55,.36,.05),(.015,.015,.015)];LAB=[(.72,.68,.55),(.6,.04,.03),(.7,.45,.03),(.03,.06,.25),(.5,.5,.5)]
+def bottles(b,x0,x1,y,z,rng,gap=.105): # a row, brand beside brand
+    if b.lod: return
+    k=0;x=x0
+    while x<x1:
+        if k<=0: k=int(rng.integers(3,9));c=GLS[rng.integers(8)];l=LAB[rng.integers(5)];h=rng.uniform(.8,1.12);r=.034 if rng.random()<.7 else .042;cap=LAB[rng.integers(5)]
+        for (r0,y0),(r1,y1),q in(((r,0),(r,.06*h),c),((r*1.03,.06*h),(r*1.03,.14*h),l),((r,.14*h),(r*.36,.215*h),c),((r*.38,.215*h),(r*.36,.29*h),cap)): b.lathe([(r0,y+y0),(r1,y+y1)],5,PLASTER,q,x,z,smooth=False)
+        x+=gap*(r/.036);k-=1
+def shutter(b,x,y,w,h,z,col): # rolled steel shutter in its channels
+    n=2 if b.lod else int(h/.11);e=0 if b.lod else .025;Y=np.linspace(0,h,2*n+1);P=np.array([[(s*w/2,y+v,z+e*(i%2)) for s in(-1,1)] for i,v in enumerate(Y)]);b.grid(P,STEEL,col)
+    if not b.lod: [b.box(.07,h,.08,x_,y,z+.02,STEEL,(.10,.10,.11)) for x_ in(-w/2,w/2)];b.box(w*.96,.09,.05,0,y+.02,z+.03,STEEL,np.array(col)*.6);b.box(.16,.05,.05,0,y+.35,z+.04,STEEL,(.5,.5,.5))
+def shut(b,x,y,w,h,z,col):
+    with b.at(x,0,0): shutter(b,0,y,w,h,z,col)
+def tank(b,x,y,z,s=1,col=(.02,.02,.022)): # the black water tank on every roof
+    [b.box(.14,.3,1.2*s,x+u*s,y,z,PLASTER,(.34,.15,.09)) for u in(-.35,.35)];b.lathe([(r*s,y+.3+v*s) for r,v in((.5,0),(.52,.1),(.5,.2),(.52,.3),(.5,.4),(.52,.5),(.5,.6),(.52,.7),(.48,.86),(.22,1.0),(.2,1.0),(.2,1.08),(.01,1.1))],14,PLASTER,col,x,z)
+def ac(b,x,y,z): # outdoor unit, fan to +z
+    b.box(.85,.6,.32,x,y,z,PLASTER,(.62,.62,.58),bottom=True)
+    if not b.lod: 
+        with b.at(x-.12,y+.3,z+.165): a=np.arange(13)/12*2*np.pi;C=np.stack([.23*np.cos(a),.23*np.sin(a),0*a],1);b.tri(np.stack([np.zeros((12,3)),C[:-1],C[1:]],1),STEEL,(.05,.05,.05));[b.box(.46*np.cos(np.arcsin(v/.23)),.012,.01,0,v,.012,PLASTER,(.5,.5,.48)) for v in np.linspace(-.18,.18,6)]
+def rope(b,p,q,sag=.5,step=.42,bead=BEAD,r=.045): # string lights from p to q
+    p,q=np.array(p,float),np.array(q,float);L=np.linalg.norm(q-p);n=max(3,int(L/step)) if not b.lod else 4;t=np.linspace(0,1,n+1);C=p+(q-p)*t[:,None]-np.c_[0*t,4*sag*t*(1-t),0*t]
+    if b.lod: return
+    for u,v in zip(C[:-1],C[1:]): b.bar(u,v,.016,PLASTER,(.02,.02,.02),3)
+    beads(b,C[1:-1]-[0,.06,0],r,bead)
+def beads(b,C,r=.03,col=BEAD): # octahedra
+    if b.lod or not len(C): return
+    d=np.array([(1,0,0),(0,0,1),(-1,0,0),(0,0,-1)],float)*r;T=[]
+    for i in range(4):
+        u,v=d[i],d[(i+1)%4]
+        for s in(1,-1): t=np.array([0,s*r*1.2,0]);T.append(np.stack([C+u,C+t,C+v] if s<0 else [C+v,C+t,C+u],1))
+    b.tri(np.concatenate(T),PLASTER,col)
+def tree(b,x,z,h,rng,lit=True,y=0,spread=1.0): # crown of loose leaves round a few boughs, trunk wound with little lamps
+    with b.at(x,y,z,rng.uniform(0,360)):
+        r=.05+h*.018;f=h*.42;b.lathe([(r*1.5,-.3),(r*1.1,.25),(r*.9,f*.6),(r*.8,f)],8,PLASTER,(.17,.11,.07));K=6 if not b.lod else 4
+        for i in range(K):
+            a=i*2*np.pi/K+rng.uniform(-.3,.3);d=h*.24*spread*rng.uniform(.75,1.15) if i else 0;c=np.array([np.sin(a)*d,h*(.66 if i else .82)+rng.uniform(-.06,.08)*h,np.cos(a)*d]);b.bar((0,f*.92,0),c,r*.8,PLASTER,(.15,.10,.06),5);lit and beads(b,np.array([0,f*.92,0])+(c-[0,f*.92,0])*np.linspace(.25,1.25,7)[:,None]+rng.normal(0,.09,(7,3)),.04);R=h*.19*rng.uniform(.9,1.2)
+            n=88 if not b.lod else 12;v=rng.normal(size=(n,3));v/=np.linalg.norm(v,axis=1)[:,None];v[:,1]*=.75;p=c+v*R*rng.uniform(.45,1.08,(n,1));s=(.175 if not b.lod else .75)*rng.uniform(.8,1.4,(n,1));e=rng.normal(size=(n,3));e-=v*np.sum(e*v,1)[:,None]*.6;e/=np.linalg.norm(e,axis=1)[:,None];g=np.cross(v,e);g/=np.linalg.norm(g,axis=1)[:,None]
+            q=[p-e*s,p-g*s*.48,p+e*s,p+g*s*.48];T=np.concatenate([np.stack([q[0],q[1],q[2]],1),np.stack([q[0],q[2],q[3]],1)]);N=np.repeat(np.concatenate([v,v])[:,None],3,1);col=np.array([.045,.105,.022])*rng.uniform(.6,1.5,(n,1))+[.01,0,0];col=np.concatenate([col,col]);b.tri(T,PLASTER,col,N);b.tri(T[:,::-1],PLASTER,col,N)
+        if lit: m=int(f*26);t=np.linspace(0,1,m);a=t*f*13;beads(b,np.stack([np.sin(a)*r*1.12,.15+t*(f-.1),np.cos(a)*r*1.12],1),.026)
+def pot(b,x,z,rng,y=0,s=1,col=(.36,.12,.055)):
+    b.lathe([(.17*s,y-.1),(.17*s,y),(.24*s,y+.36*s),(.27*s,y+.36*s),(.27*s,y+.42*s),(.2*s,y+.42*s)],9,PLASTER,col,x,z);b.disc(.21*s,x,y+.40*s,z,PLASTER,(.06,.035,.02),8)
+    n=26 if not b.lod else 6;a=rng.uniform(0,6.28,n);l=rng.uniform(.3,.75,n)*s;u=np.stack([np.sin(a)*l*.55,l*.9,np.cos(a)*l*.55],1);w=np.stack([np.cos(a),0*a,-np.sin(a)],1)*.05*s;o=np.array([x,y+.4*s,z]);T=np.stack([o+u*.25-w,o+u*.6+w*1.6,o+u*[1.25,.95,1.25]],1);c=np.array([.03,.13,.025])*rng.uniform(.7,1.7,(n,1));b.tri(T,PLASTER,c);b.tri(T[:,::-1],PLASTER,c)
+def bike(b,x,z,ry,col,y=0): # a commuter motorcycle on its stand, front to +z
+    if b.lod: return
+    with b.at(x,y,z,ry):
+        for zz in(-.64,.64):
+            a=np.arange(15)/14*2*np.pi;ringp=lambda r,w:np.stack([0*a+w,.3+r*np.cos(a),zz+r*np.sin(a)],1);b.grid(np.stack([ringp(.30,-.045),ringp(.30,.045)]),PLASTER,(.015,.015,.015))
+            for w,f in((-.045,True),(.045,False)): b.grid(np.stack([ringp(.30,w),ringp(.225,w)]),PLASTER,(.02,.02,.02),flip=not f);b.grid(np.stack([ringp(.30,w),ringp(.225,w)]),PLASTER,(.02,.02,.02),flip=f)
+            for i in range(5): t=i*np.pi/5;b.bar((0,.3-.23*np.cos(t),zz-.23*np.sin(t)),(0,.3+.23*np.cos(t),zz+.23*np.sin(t)),.022,STEEL,(.5,.5,.5),3)
+        b.box(.24,.26,.36,0,.24,.04,STEEL,(.16,.16,.17),bottom=True);b.box(.24,.20,.46,0,.70,.17,PLASTER,col,bottom=True,taper=.05);b.box(.25,.09,.72,0,.72,-.40,PLASTER,(.02,.02,.02),bottom=True,taper=.03);b.box(.16,.16,.44,0,.56,-.42,PLASTER,col,bottom=True);b.bar((0,.72,-.7),(0,.62,-.98),.12,PLASTER,(.03,.03,.03));b.box(.12,.07,.04,0,.72,-.80,PLASTER,(.6,.02,.02),bottom=True)
+        for s in(-1,1): b.bar((s*.07,.3,.64),(s*.07,.88,.42),.04,STEEL,(.5,.5,.5));b.bar((s*.02,.93,.42),(s*.36,.98,.30),.03,STEEL,(.03,.03,.03));b.bar((s*.3,.97,.33),(s*.34,1.16,.33),.015,STEEL,(.03,.03,.03),3);b.box(.11,.07,.02,s*.35,1.14,.33,PLASTER,(.04,.04,.04),bottom=True);b.bar((s*.08,.3,-.64),(s*.08,.72,-.42),.03,STEEL,(.4,.4,.4))
+        b.box(.17,.17,.12,0,.80,.50,STEEL,(.62,.62,.58),bottom=True);b.bar((.14,.26,.2),(.15,.34,-.78),.07,STEEL,(.5,.5,.5),5);b.box(.10,.04,.5,0,.61,.66,PLASTER,col,bottom=True);b.bar((-.05,.28,0),(-.26,-.05,-.05),.03,STEEL,(.1,.1,.1),3)
+def crate(b,x,y,z,col,ry=0):
+    with b.at(x,y,z,ry):
+        b.box(.40,.24,.30,0,0,0,PLASTER,col)
+        if not b.lod: b.lathe([(.001,.241),(.001,.242)],3,PLASTER,col);[b.cyl(.028,.05,-.14+.093*i,.24,-.09+.09*j,PLASTER,(.05,.03,.01),5) for i in range(4) for j in range(3)]
+def packets(b,x,y0,y1,z,rng): # strips of crisp packets hung up over a counter
+    if b.lod: return
+    for y in np.arange(y0,y1,.21): c=[RD,YL,(.03,.12,.5),GN,(.6,.2,.02),(.35,.05,.35)][rng.integers(6)];e=rng.uniform(-.03,.03);two(b,(x-.075,y,z+e),(x+.075,y,z-e),(x+.075,y+.18,z-e),(x-.075,y+.18,z+e),PLASTER,c)
+def cooler(b,x,z,col=RD,y=0): # upright fridge with a glass door
+    b.box(.72,1.95,.66,x,y,z,PLASTER,col);b.quad((x-.30,y+.25,z+.335),(x+.30,y+.25,z+.335),(x+.30,y+1.55,z+.335),(x-.30,y+1.55,z+.335),PLASTER,(.10,.13,.15))
+    if not b.lod: [b.box(.028+.03,.16,.02,x-.24+i*.08,y+.32+j*.3,z+.345,PLASTER,GLS[(i//2+j)%8],bottom=True) for i in range(7) for j in range(4)];b.box(.03,.6,.05,x+.32,y+.7,z+.36,STEEL,(.6,.6,.6),bottom=True)
+def gas(b,x,z,y=0): b.lathe([(.15,y),(.16,y+.06),(.16,y+.46),(.09,y+.56),(.05,y+.58),(.05,y+.66)],10,PLASTER,RD,x,z)
+def slab(b,w,d,h,x,z,cols,step=.5): # a strip of coloured paving stones
+    b.box(w,h,d,x,0,z,PLASTER,cols[0])
+    if b.lod: return
+    nx,nz=int(round(w/step)),int(round(d/step));sx,sz=w/nx,d/nz;g=.012;I,J=np.meshgrid(np.arange(nx),np.arange(nz),indexing='ij');I,J=I.ravel(),J.ravel();X=x-w/2+I*sx;Z=z-d/2+J*sz;Y=np.full(len(X),h+.012);A,B_,C,D=[np.stack([X+u,Y,Z+v],1) for u,v in((g,sz-g),(sx-g,sz-g),(sx-g,g),(g,g))];c=np.array(cols)[(I+J)%len(cols)]*np.random.default_rng(2).uniform(.82,1.12,(len(X),1));b.tri(np.concatenate([np.stack([A,B_,C],1),np.stack([A,C,D],1)]),PLASTER,np.concatenate([c,c]))
+def glazing(b,x0,x1,y0,y1,z,n,col=BLK,g=(.03,.04,.045),t=.06,mid=None): # panes between slim bars
+    b.quad((x0,y0,z),(x1,y0,z),(x1,y1,z),(x0,y1,z),GLASS,g)
+    if b.lod: return
+    [b.box(t,y1-y0,.07,x,y0,z+.03,STEEL,col) for x in np.linspace(x0,x1,n+1)];[b.box(x1-x0,t,.07,(x0+x1)/2,y-t/2,z+.03,STEEL,col,bottom=True) for y in [y0+t/2,y1-t/2]+([mid] if mid else [])]
+def balustrade(b,x0,x1,y,z,h=1.0,ax='x'): # glass railing with a steel handrail
+    p=(lambda u,v,o=0:(u,v,z+o)) if ax=='x' else (lambda u,v,o=0:(z+o,v,u));n=max(1,int(round((x1-x0)/1.25)));X=np.linspace(x0,x1,n+1)
+    for u,v in zip(X[:-1],X[1:]): two(b,p(u+.04,y+.08),p(v-.04,y+.08),p(v-.04,y+h-.06),p(u+.04,y+h-.06),GLASS,(.17,.27,.28))
+    b.bar(p(x0,y+h),p(x1,y+h),.055,STEEL,(.62,.62,.62),6);[b.bar(p(u,y),p(u,y+h),.045,STEEL,(.62,.62,.62),4) for u in X]
+def letterD(b,x,y,z,h,t,col): # a plain capital D, standing off the wall
+    a=np.linspace(-np.pi/2,np.pi/2,3+(0 if b.lod else 14));w=h*.82;o=lambda k:np.r_[[(0+k,k)],np.c_[w*.42+(w*.58-k)*np.cos(a),h/2+(h/2-k)*np.sin(a)],[(0+k,h-k)]];O,I=o(0),o(h*.21);f=lambda P,zz:np.c_[x+P[:,0],y+P[:,1],np.full(len(P),zz)]
+    O=np.r_[O,O[:1]];I=np.r_[I,I[:1]];b.grid(np.stack([f(I,z+t),f(O,z+t)]),PLASTER,col,flip=True);b.grid(np.stack([f(O,z),f(O,z+t)]),PLASTER,np.array(col)*.6,flip=True);b.grid(np.stack([f(I,z),f(I,z+t)]),PLASTER,np.array(col)*.6)
 def hotspot(n,kind,x,z,r):
     def f(lods):
-        e=min((shapely.LineString(e[8]) for e in E if e[2] in(3,4,5,6)),key=lambda l:l.distance(shapely.Point(x,z)));q=e.interpolate(e.project(shapely.Point(x,z)));ry=float(np.degrees(np.arctan2(q.x-x,q.y-z)));S=Site(n,x,z,dem(x,z),700,150);c,s=np.cos(np.radians(ry)),np.sin(np.radians(ry));wd=lambda a,b:(S.x+a*c+b*s,S.z-a*s+b*c);nx,nz=s,c
+        e=min((shapely.LineString(e[8]) for e in E if e[2] in(3,4,5,6)),key=lambda l:l.distance(shapely.Point(x,z)));q=e.interpolate(e.project(shapely.Point(x,z)));ry=float(np.degrees(np.arctan2(q.x-x,q.y-z)));S=Site(n,x,z,dem(x,z),700,150);c,s=np.cos(np.radians(ry)),np.sin(np.radians(ry));wd=lambda a,b:(S.x+a*c+b*s,S.z-a*s+b*c);nx,nz=s,c;gy=lambda a,b:dem(*wd(a,b))-S.y
         def solid(w,d,a=0,b=0,h=3): S.solid(shapely.Polygon([wd(a+u,b+v) for u,v in((-w/2,-d/2),(w/2,-d/2),(w/2,d/2),(-w/2,d/2))]),h)
         def sign(txt,a,b,y,w,h): p=wd(a,b);board(p[0],S.y+y,p[1],nx,nz,w,h,txt)
-        rng=np.random.default_rng(int(abs(x*7+z)))
         def stall(b,w=6.4,d=3.6,a=0,tarp=0):
             with b.at(a,0,0):
                 for px in(-w/2,0,w/2):
                     for pz,h in((-d/2,2.35),(d/2,2.75)): b.cyl(.045,h,px,0,pz,STEEL,WOOD,5)
-                for i in range(int(w/.8)+1): # sheets of tin, none quite level with the next
-                    px=-w/2-.3+i*.8;y=.03*(i%2);b.quad((px,2.32+y,-d/2-.4),(px,2.82+y,d/2+.9),(px+.86,2.82+y,d/2+.9),(px+.86,2.32+y,-d/2-.4),STEEL,TIN if i%3 else (.30,.17,.09));b.quad((px+.86,2.30+y,-d/2-.4),(px+.86,2.80+y,d/2+.9),(px,2.80+y,d/2+.9),(px,2.30+y,-d/2-.4),STEEL,(.10,.10,.10))
+                for i in range(int(w/.8)+1): # sheets of tin, none quite level with the next, with their waves
+                    px=-w/2-.3+i*.8;y=.03*(i%2);col=np.array(TIN if i%3 else (.30,.17,.09))*rng.uniform(.8,1.15);m=1 if b.lod else 8;U=np.linspace(0,.86,m+1);e_=np.array([.018*(j%2) for j in range(m+1)]);lo=np.c_[px+U,2.32+y+e_,np.full(m+1,-d/2-.4)];hi=np.c_[px+U,2.82+y+e_,np.full(m+1,d/2+.9)];b.grid(np.stack([hi,lo]),STEEL,col);b.grid(np.stack([hi-[0,.02,0],lo-[0,.02,0]]),STEEL,(.10,.10,.10),flip=True)
                 b.box(w,2.2,.05,0,.1,-d/2,PLASTER,TARP[tarp],bottom=True);b.box(.05,1.9,d*.9,-w/2,.3,0,PLASTER,TARP[(tarp+1)%4],bottom=True);b.box(w*.62,.92,.7,-w*.12,0,d/2-.5,PLASTER,(.34,.30,.25));b.box(w*.66,.05,.8,-w*.12,.92,d/2-.5,PLASTER,(.45,.42,.38))
                 if b.lod: return
+                b.box(w*.62,.22,.01,-w*.12,.55,d/2-.145,PLASTER,RD);[b.box(w*.55,.03,.28,-w*.1,h,-d/2+.2,PLASTER,WOOD,bottom=True) for h in(1.0,1.4,1.8)];[bottles(b,-w*.36,w*.16,h+.03,-d/2+.2,rng,.13) for h in(1.0,1.4)]
                 for i in range(9): b.cyl(.085,.24,-w*.40+i*.27,.97,d/2-.35,PLASTER,[(.55,.06,.05),(.62,.40,.06),(.55,.50,.42),(.10,.30,.10)][i%4],8);b.cyl(.09,.05,-w*.40+i*.27,1.21,d/2-.35,PLASTER,(.5,.04,.04),8)
-                b.cyl(.17,.22,w*.13,.97,d/2-.6,STEEL,(.5,.5,.5),10);b.box(.5,.75,.5,w*.32,0,d/2-.5,STEEL,(.12,.12,.12));b.cyl(.2,.26,w*.32,.75,d/2-.5,STEEL,(.55,.55,.55),10);b.box(.6,1.75,.55,w*.42,0,-d/2+.5,PLASTER,(.62,.04,.04))
+                [packets(b,-w*.44+i*.3,1.65,2.45,d/2+.05,rng) for i in range(int(w*.6/.3))]
+                b.cyl(.17,.22,w*.13,.97,d/2-.6,STEEL,(.5,.5,.5),10);b.lathe([(.10,.97),(.13,1.05),(.10,1.15),(.03,1.18)],10,STEEL,(.55,.55,.55),w*.19-.6,d/2-.4);b.box(.5,.75,.5,w*.32,0,d/2-.5,STEEL,(.12,.12,.12));b.cyl(.2,.26,w*.32,.75,d/2-.5,STEEL,(.55,.55,.55),10);gas(b,w*.40,d/2-.9);cooler(b,w*.40,-d/2+.45)
                 for i in range(3): px=-w*.36+i*2.2;b.box(1.6,.07,.36,px,.42,d/2+1.9,PLASTER,WOOD,bottom=True);[b.box(.07,.42,.3,px+u,0,d/2+1.9,PLASTER,WOOD) for u in(-.65,.65)]
-                for i in range(5): px,pz=rng.uniform(-w/2,w/2),d/2+rng.uniform(2.7,4);b.cyl(.17,.42,px,0,pz,PLASTER,[(.55,.03,.03),(.03,.12,.45)][i%2],8,r1=.14);b.disc(.15,px,.42,pz,PLASTER,[(.55,.03,.03),(.03,.12,.45)][i%2],8)
+                for i in range(5): px,pz=rng.uniform(-w/2,w/2),d/2+rng.uniform(2.7,3.4);chair(b,px,pz,rng.uniform(120,240),[(.55,.03,.03),(.03,.12,.45)][i%2],gy(a+px,pz))
+                rope(b,(-w/2,2.7,d/2+.7),(w/2,2.7,d/2+.7),.22,.35)
         for l in(0,1):
-            b=B(l)
+            b=B(l);rng=np.random.default_rng(int(abs(x*7+z)));P=lambda col:(PLASTER,col)
             with b.at(0,0,0,ry):
-                if kind=='thadi': stall(b,6.4,3.6,0,0);b.box(4.2,.75,.06,0,2.95,2.45,PLASTER,(.55,.04,.03),bottom=True)
+                if kind=='thadi': stall(b,6.4,3.6,0,0);b.box(4.2,.75,.06,0,2.95,2.75,PLASTER,(.55,.04,.03),bottom=True);bike(b,4.1,1.4,20,RD,gy(4.1,1.4))
                 elif kind=='janak':
-                    stall(b,6.4,3.8,-2.6,1);b.box(6.1,2.55,2.45,4.4,.35,-.4,STEEL,(.02,.13,.36),bottom=True);[b.box(.05,2.4,.04,1.5+i*.28,.42,.84,STEEL,(.015,.09,.28)) for i in range(0 if l else 21)];b.box(1.3,1.0,.04,3.6,1.35,.88,PLASTER,(.62,.45,.05));b.box(.9,1.0,.04,5.6,1.35,.88,PLASTER,(.6,.08,.05));b.box(4.2,.75,.06,-2.6,3.05,2.55,PLASTER,(.62,.42,.03),bottom=True)
+                    stall(b,6.4,3.8,-2.6,1);b.box(6.1,2.55,2.45,4.4,.35,-.4,STEEL,(.02,.13,.36),bottom=True);[b.box(.05,2.4,.04,1.5+i*.28,.42,.84,STEEL,(.015,.09,.28)) for i in range(0 if l else 21)];b.box(1.3,1.0,.04,3.6,1.35,.88,PLASTER,(.62,.45,.05));b.box(.9,1.0,.04,5.6,1.35,.88,PLASTER,(.6,.08,.05));b.box(4.2,.75,.06,-2.6,3.05,2.85,PLASTER,(.62,.42,.03),bottom=True)
+                    [b.box(.3,.35,.3,4.4+u,0,-.4+v,CONC) for u in(-2.8,2.8) for v in(-1,1)];bike(b,7.6,1.9,-150,(.02,.05,.30),gy(7.6,1.9));bike(b,2.3,2.4,-160,(.03,.03,.03),gy(2.3,2.4))
+                elif kind=='mm2': # Mystery Machine 0.2: black shop front with a running-letter display across it
+                    W_,D_,H_=15,5.6,3.5;K_=(.018,.018,.02);G_=(.035,.035,.038);F=D_/2
+                    b.box(W_,.32,D_+1.1,0,0,.55,*P((.16,.155,.15)));b.box(W_-3,.16,.45,0,0,F+1.3,*P((.24,.23,.22)))
+                    b.box(W_,H_-.32,.2,0,.32,-F+.1,*P((.30,.28,.26)));[b.box(.2,H_-.32,D_,sx*(W_/2-.1),.32,0,*P(K_)) for sx in(-1,1)];b.box(W_,.18,D_,0,H_-.35,0,*P((.12,.12,.12)),bottom=True);b.box(W_-.4,.02,D_-.4,0,.32,0,*P((.10,.07,.05)))
+                    [b.box(w,.45,.15,px,H_-.17,pz,*P(K_)) if 1 else 0 for w,px,pz in((W_,0,-F+.08),)];[b.box(.15,.45,D_,sx*(W_/2-.08),H_-.17,0,*P(K_)) for sx in(-1,1)]
+                    b.box(W_+.3,1.0,.42,0,2.72,F+.05,STEEL,K_,bottom=True);[b.box(W_+.3,.035,.03,0,y,F+.27,*P((.75,.02,.015)),bottom=True) for y in(2.74,3.66)] # the long display case
+                    [b.box(.32,2.42,.34,px,.32,F-.12,*P(G_)) for px in(-7.34,-4.2,-1.0,2.2,4.3,7.34)];shut(b,-5.77,.32,2.8,2.42,F-.22,(.05,.05,.055));shut(b,5.82,.32,2.7,2.42,F-.22,(.05,.05,.055))
+                    glazing(b,-4.04,-1.16,.95,2.7,F-.2,3,mid=2.25);b.box(2.9,.63,.12,-2.6,.32,F-.2,*P(K_));glazing(b,2.36,4.14,.34,2.7,F-.2,2,mid=2.25) # window left, doors right
+                    b.box(2.9,1.0,.55,.6,.32,F-.45,*P((.11,.045,.02)));b.box(3.1,.06,.7,.6,1.32,F-.42,*P((.30,.17,.08)),bottom=True) # open serving counter between
+                    if not l:
+                        [b.box(.05,.95,.02,-.75+i*.2,.35,F-.16,*P((.17,.075,.035))) for i in range(14)];[b.box(2.8,.03,.25,.6,h,-F+.35,*P(WOOD),bottom=True) for h in(1.5,1.9,2.3)];[bottles(b,-.7,1.9,h+.03,-F+.35,rng,.12) for h in(1.5,1.9,2.3)];b.box(.6,.42,.45,-.3,1.38,F-.45,STEEL,(.45,.45,.46));b.box(.35,.3,.3,1.6,1.38,F-.5,*P((.04,.04,.04)))
+                        for i in range(4): px=-.6+i*.8;b.bar((px,2.72,F-.5),(px,2.35,F-.5),.012,*P(BLK),3);b.lathe([(.13,2.2),(.04,2.36)],8,*P((.6,.03,.02)),px,F-.5);beads(b,np.array([[px,2.19,F-.5]]),.05)
+                        b.box(1.2,.8,.03,-5.8,1.2,F-.15,*P((.55,.02,.02)));b.box(1.1,.7,.035,-5.8,1.25,F-.15,*P(K_));[b.box(.7-.1*(i%3),.05,.04,-5.8,1.33+i*.13,F-.15,*P(WH if i%2 else YL)) for i in range(4)] # poster
+                        with b.at(-7.2,gy(-7.2,5.4),5.4,18): two(b,(-.35,0,.22),(.35,0,.22),(.33,1.05,0),(-.33,1.05,0),*P(K_));two(b,(-.33,1.05,0),(.33,1.05,0),(.35,0,-.22),(-.35,0,-.22),*P(K_));[b.quad((-.25,.2+i*.12,.185-i*.024),(.25-.08*(i%3),.2+i*.12,.185-i*.024),(.25-.08*(i%3),.24+i*.12,.177-i*.024),(-.25,.24+i*.12,.177-i*.024),*P(WH if i%3 else YL)) for i in range(6)]
+                        for i,px in enumerate((-4.4,-1.2,3.6)): pz=6.0+.5*(i%2);y=gy(px,pz);seats(b,px,pz,[(.03,.03,.03),RD],y,.42,4 if i!=1 else 3,(.08,.08,.08))
+                        rope(b,(-7.3,3.0,F+.3),(0,3.0,F+.3+.02),.28,.4);rope(b,(0,3.0,F+.32),(7.3,3.0,F+.3),.28,.4);[pot(b,px,F+.85,rng,.32,.9,K_) for px in(-4.2,-1.0,2.2)];bike(b,6.2,5.6,195,(.02,.02,.02),gy(6.2,5.6));bike(b,7.2,5.7,188,RD,gy(7.2,5.7))
+                        ac(b,-3.4,H_+.12,-1);[b.box(.1,.12,.3,-3.4+u,H_-.17,-1,*P(BLK)) for u in(-.3,.3)];b.cyl(.09,1.1,2.4,H_-.2,-1.5,STEEL,(.5,.5,.5),8);b.lathe([(.18,H_+.9),(.02,H_+1.08)],8,STEEL,(.5,.5,.5),2.4,-1.5)
+                    [b.box(.03,.14,D_,sx*(W_/2+.015),y,0,*P((.55,.02,.02)),bottom=True) for sx in(-1,1) for y in(.95,1.2)];tank(b,5.2,H_-.17,-1.2)
+                    with b.at(-W_/2,0,0,-90): l or [ac(b,px,2.1,.18) for px in(-1.2,.2)];b.box(1.5,1.1,.05,1.6,1.7,.02,*P((.50,.36,.03)));b.box(1.38,.98,.06,1.6,1.76,.02,*P(K_));l or [b.box(1.0-.2*(i%3),.06,.07,1.6,1.9+i*.17,.02,*P(WH if i%2 else RD)) for i in range(5)]
+                elif kind=='theka': # the liquor shop at the right end of the row, plain shutters beside it
+                    W_,D_,H_=22,5.6,3.5;F=D_/2;x0,x1=1.4,11.0;WL=(.60,.55,.46)
+                    b.box(W_,.28,D_+1.0,0,0,.5,*P((.30,.27,.23)));b.box(W_,H_-.28,.2,0,.28,-F+.1,*P((.62,.60,.55)));[b.box(.2,H_-.28,D_,px,.28,0,*P(WL)) for px in(-10.9,-4.8,x0,10.9)];b.box(W_+.1,.16,D_+.1,0,H_-.36,0,*P((.36,.34,.30)),bottom=True)
+                    b.box(W_,.42,.14,0,H_-.2,-F+.07,*P(WL));[b.box(.14,.42,D_,sx*10.93,H_-.2,0,*P(WL)) for sx in(-1,1)];b.box(12.4,.95,.16,-4.8,2.75,F,*P(WL),bottom=True);b.box(x1-x0,.95,.16,(x0+x1)/2,2.75,F,*P(WH),bottom=True);b.box(x1-x0,.16,.17,(x0+x1)/2,2.75,F+.01,*P(RD),bottom=True)
+                    for i in range(6 if l else 28): # tin shade over the shutters
+                        w=12.2/(6 if l else 28);px=-10.95+i*w;h=0 if i%2 else .03;two(b,(px,2.62+h,F+1.35),(px+w,2.62+(.03-h),F+1.35),(px+w,2.95+(.03-h),F),(px,2.95+h,F),STEEL,(.22,.24,.25),(.09,.09,.09))
+                    [b.bar((px,2.0,F+.03),(px,2.62,F+1.25),.04,STEEL,(.12,.12,.12),4) for px in(-10.6,-7.8,-4.8,-1.7,1.1)]
+                    [b.box(.36,2.47,.34,px,.28,F-.1,*P(WL)) for px in(-10.8,-7.8,-4.8,-1.7)];shut(b,-9.3,.28,2.65,2.47,F-.2,(.05,.13,.28));shut(b,-6.3,.28,2.65,2.47,F-.2,(.30,.31,.31))
+                    # the middle shop is open: snacks and cold drinks to go with it
+                    b.box(2.0,.95,.6,-2.9,.28,F-.45,*P((.50,.34,.10)));b.box(2.1,.05,.7,-2.9,1.23,F-.42,*P((.4,.4,.4)),bottom=True);cooler(b,.35,F-.5,(.02,.10,.42),.28)
+                    b.box(2.7,.32,.1,-3.2,2.43,F-.1,STEEL,(.3,.3,.3));shut(b,-.2,.28,.02,2.4,F-.2,(.3,.3,.3)) if 0 else None
+                    # counter with its grille
+                    PX=np.linspace(x0+.2,x1-.2,4)
+                    for px in PX: b.box(.42,2.47,.42,px,.28,F-.06,*P(WH));[b.box(.44,.34,.44,px,y,F-.06,*P(RD),bottom=True) for y in(.28,1.0,1.72,2.41)]
+                    b.box(x1-x0-.3,.86,.45,(x0+x1)/2,.28,F-.25,*P(WH));b.box(x1-x0-.3,.24,.46,(x0+x1)/2,.6,F-.24,*P(RD));b.box(x1-x0-.2,.06,.75,(x0+x1)/2,1.14,F-.2,*P((.22,.20,.18)),bottom=True)
+                    if l: b.quad((x0,1.2,-F+.6),(x1,1.2,-F+.6),(x1,2.6,-F+.6),(x0,2.6,-F+.6),*P((.22,.11,.05)))
+                    else:
+                        for u,v in zip(PX[:-1],PX[1:]):
+                            u+=.21;v-=.21;zz=F-.22;[b.bar((q_,1.2,zz),(q_,2.75,zz),.022,STEEL,(.04,.04,.045),3) for q_ in np.arange(u+.06,v,.115) if not(abs(q_-(u+v)/2)<.32)];[b.bar(((u+v)/2+k_*.115,1.62,zz),((u+v)/2+k_*.115,2.75,zz),.022,STEEL,(.04,.04,.045),3) for k_ in(-2,-1,0,1,2)];[b.bar((u,y,zz),(v,y,zz),.035,STEEL,(.04,.04,.045),3) for y in(1.62,2.2,2.7)]
+                        zs=F-1.55;b.box(x1-x0-.4,2.1,.04,(x0+x1)/2,.6,zs-.2,*P((.66,.66,.62))) # shelves stand close behind the counter
+                        for j,y in enumerate((1.12,1.47,1.82,2.17)): b.box(x1-x0-.5,.03,.30,(x0+x1)/2,y,zs,*P((.52,.40,.24)),bottom=True);bottles(b,x0+.3,x1-.35,y+.03,zs+(.05 if j%2 else 0),rng,.112)
+                        [b.box(1.3,.045,.045,px,2.62,zs+.3,*P((1,1,1)),bottom=True) for px in(3.2,6.2,9.2)];[crate(b,px,.28+k_*.25,F+.42,co,a_) for px,k_,co,a_ in((9.9,0,RD,4),(9.9,1,RD,-3),(9.92,2,(.03,.1,.4),2),(10.4,0,(.03,.1,.4),-5),(10.4,1,YL,5),(1.9,0,RD,8),(1.9,1,RD,2))]
+                        [packets(b,-3.9+i*.24,1.75,2.4,F+.02,rng) for i in range(9)];[b.box(2.4,.03,.3,-3.1,h,-F+.4,*P(WOOD),bottom=True) for h in(1.2,1.6,2.0)];[bottles(b,-4.2,-1.9,h+.03,-F+.4,rng,.14) for h in(1.2,1.6,2.0)];[b.cyl(.09,.2,-3.7+i*.25,1.28,F-.4,*P([RD,YL,GN,(.5,.45,.4)][i%4]),8) for i in range(7)]
+                        for px,pz,a_,co in((2.6,5.6,170,(.03,.03,.03)),(3.5,5.7,186,RD),(4.5,5.5,178,(.02,.05,.3)),(7.9,6.1,150,(.25,.25,.25))): bike(b,px,pz,a_,co,gy(px,pz))
+                        chair(b,-7.0,3.75,10,(.03,.12,.45),.0+.28);chair(b,-6.1,5.2,190,RD,gy(-6.1,5.2));table(b,-6.4,4.4,WH,gy(-6.4,4.4));[b.box(.10,.04,.07,*(rng.uniform(-9,10),gy(0,6)+.0,rng.uniform(4.2,7)),PLASTER,[WH,(.05,.2,.05),YL][i%3]) for i in range(10)];ac(b,-8,H_-.18,.6);b.bar((1.5,3.2,F+.12),(-10.8,3.25,F+.12),.02,*P(BLK),3)
+                    b.box(3.9,1.32,.16,8.7,2.98,F+1.0,*P((.42,.05,.02)),bottom=True);b.quad((6.8,3.03,F+1.085),(10.6,3.03,F+1.085),(10.6,4.25,F+1.085),(6.8,4.25,F+1.085),*P(ORG));[b.bar((px,3.9,F-.02),(px,3.9,F+.95),.05,STEEL,(.1,.1,.1)) for px in(7.1,10.3)];[b.bar((px,3.66,F-.02),(px,4.28,F+.95),.03,STEEL,(.1,.1,.1),3) for px in(7.1,10.3)] # orange board on brackets
+                    b.box(6.4,1.5,.1,3.4,4.15,-1.2,*P(TURQ),bottom=True);[b.box(.08,2.4,.08,px,H_-.3,-1.28,STEEL,(.1,.1,.1)) for px in(.5,2.4,4.4,6.3)];[b.bar((px,5.4,-1.3),(px,H_-.2,-2.5),.04,STEEL,(.1,.1,.1),3) for px in(.5,6.3)];b.box(6.4,.07,.12,3.4,4.15,-1.19,*P(WH));b.box(6.4,.07,.12,3.4,5.58,-1.19,*P(WH));tank(b,-2.6,H_-.2,-1);tank(b,-4.2,H_-.2,-1.1,.85,(.5,.42,.05))
+                elif kind=='dtown': # a walled garden: black and white front wall, lit trees, a low house at the back
+                    F=15.5;W_=26;h_=lambda a,b_:gy(a,b_);WW=(.70,.69,.66);KK=(.015,.015,.017);g0,g1=1.6,6.4 # the gate
+                    def wl(xa,xb,H,col): b.box(xb-xa,H,.24,(xa+xb)/2,0,F,*P(col));b.box(xb-xa+.08,.1,.36,(xa+xb)/2,H,F,*P(KK),bottom=True)
+                    wl(-13,-9.2,2.5,WW);wl(-9.2,-.6,3.5,KK);wl(-.6,g0,2.5,WW);wl(g1,13,2.5,WW)
+                    for xa,xb in((-13,-9.2),(g1+.5,13)): b.box(xb-xa,.75,.27,(xa+xb)/2,0,F,*P(KK));[b.quad((u,.75,F+.14),(u+.42,.75,F+.14),(u+.92,2.5,F+.14),(u+.5,2.5,F+.14),*P(KK)) for u in np.arange(xa+.25,xb-1,1.25)]
+                    letterD(b,-8.75,.62,F+.13,2.3,.12,(.92,.56,.01));b.box(8.4,.05,.05,-4.9,3.28,F+.15,*P(YL),bottom=True);b.box(8.4,.05,.05,-4.9,.2,F+.15,*P(YL),bottom=True)
+                    for px in(g0,g1): b.box(.62,3.0,.62,px,0,F,*P(KK));b.box(.8,.12,.8,px,3.0,F,*P(WW),bottom=True);b.lathe([(.05,3.12),(.17,3.24),(.2,3.36),(.17,3.5),(.05,3.6),(.001,3.61)],10,*P((1,.86,.6)),px,F);[b.box(.64,.1,.64,px,y,F,*P(YL),bottom=True) for y in(.9,2.4)]
+                    for sx,px in((1,g0+.33),(-1,g1-.33)): # leaves stand open, inwards
+                        with b.at(px,0,F-.2,sx*78): u=sx*2.0;a_,b2=min(0,u),max(0,u);bars(b,a_,b2,0,.12,2.3,.14);b.box(2.0,.8,.03,u/2,.15,0,STEEL,KK,bottom=True);[b.box(.06,2.2,.06,q_,.1,0,STEEL,KK) for q_ in(a_,b2)]
+                    [b.box(.2,2.1,F+11,sx*12.9,0,(F-11)/2,*P((.44,.40,.34))) for sx in(-1,1)];b.box(W_,2.1,.2,0,0,-11,*P((.44,.40,.34)))
+                    slab(b,4.2,18.5,max(.06,gy(4,6)+.10),4,6.1,[(.34,.30,.25),(.26,.235,.20)],.6)
+                    # the house
+                    y0=max(.45,gy(0,-3)+.35);b.box(20,y0,8.6,-.5,0,-5.4,*P((.33,.31,.28)));b.box(19,3.4,6.4,-.5,y0,-6.6,*P(WW));b.box(19.6,.5,7,-.5,y0+3.4,-6.6,*P(KK),bottom=True);b.box(2.6,.15,.7,4,0,-.8,*P((.4,.38,.34)))
+                    with b.at(-.5,y0,-3.38):
+                        for px in(-7.6,-4.6,-1.6): glazing(b,px-1.15,px+1.15,.5,2.7,.03,2,KK,mid=2.2);b.box(2.6,.1,.3,px,.38,.12,*P(KK),bottom=True)
+                        glazing(b,3.2,5.8,.02,2.8,.03,2,KK,mid=2.3);b.box(2.6,.9,.06,7.7,.9,.03,*P((.02,.02,.02)));[b.box(1.9-.3*(i%3),.05,.03,7.6,1.05+i*.14,.07,*P(WH if i%2 else YL)) for i in range(0 if l else 5)]
+                        n_=8 if l else 40;w=19.6/n_;[two(b,(-9.8+i*w,2.75+.03*(i%2),2.6),(-9.8+(i+1)*w,2.75+.03*((i+1)%2),2.6),(-9.8+(i+1)*w,3.15+.03*((i+1)%2),0),(-9.8+i*w,3.15+.03*(i%2),0),STEEL,(.05,.05,.055),(.12,.08,.05)) for i in range(n_)];[b.box(.12,2.8,.12,px,0,2.45,*P(KK)) for px in(-9.6,-6.4,-3.2,0,3.0,6.2,9.6)]
+                        l or [seats(b,px,1.35,[KK,YL],0,None,4,(.24,.13,.06)) for px in(-8,-4.8,-1.6,7.9)]
+                    TR=[(-9.8,11.8,6.6),(-3.6,12.3,7.2),(9.2,12.2,6.4),(-10.4,3.8,6),(9.8,4.6,6.8)]
+                    for tx,tz,th in TR: tree(b,tx,tz,th,rng,True,h_(tx,tz));b.lathe([(.75,h_(tx,tz)-.2),(.75,h_(tx,tz)+.3),(.6,h_(tx,tz)+.3)],10,*P(WW),tx,tz)
+                    if not l:
+                        [seats(b,px,pz,[(.03,.03,.03),WH],h_(px,pz),None,4,(.30,.18,.09)) for px,pz in((-7.2,8.6),(-3.0,8.2),(-6.8,3.4),(-1.6,3.6),(9.6,8.6))];A=[(-9.2,3.45,F),(-.8,3.45,F),(g0,3.5,F),(g1,3.5,F),(12.8,2.5,F)];Z=[(-9.5,y0+3.3,-.9),(-4,y0+3.3,-.9),(2.6,y0+3.3,-.9),(5.8,y0+3.3,-.9),(9,y0+3.3,-.9)];[rope(b,p,q_,1.0,.5) for p,q_ in zip(A,Z)];rope(b,(g0,3.05,F+.2),(g1,3.05,F+.2),.3,.3)
+                        [pot(b,px,F+.75,rng,gy(px,F+.75),1.1,KK) for px in(-11.8,-10.4,.6,7.6,9.4,11.2)];bike(b,8.4,F+2.6,95,(.03,.03,.03),gy(8.4,F+2.6));bike(b,10.4,F+2.4,85,RD,gy(10.4,F+2.4));ac(b,6,y0+3.92,-6)
+                    tank(b,-7,y0+3.9,-7.5)
+                elif kind=='mm': # the first Mystery Machine: a kitchen cabin with a flap, green net, plastic chairs, wall behind
+                    K_=(.02,.022,.022);NET=(.02,.15,.055);b.box(19,2.3,.3,0,0,-6,CREAM,STONE);b.box(19.1,.12,.42,0,2.3,-6,CONC,(.33,.27,.21),bottom=True);[b.box(.5,2.8,.5,px,0,-6,*P(PINK)) for px in np.linspace(-9.4,9.4,5)];[(b.box(.3,2.3,11.8,sx*9.4,0,0,CREAM,STONE),b.box(.42,.12,11.8,sx*9.4,2.3,0,CONC,(.33,.27,.21),bottom=True),b.box(.62,2.85,.62,sx*9.4,0,5.8,*P(PINK))) for sx in(-1,1)] # the campus wall steps back here
+                    with b.at(-2.6,0,-2.6):
+                        w,d=5.4,2.4;b.box(w,.12,d,0,.55,0,STEEL,(.06,.06,.06),bottom=True);b.box(w,2.15,.08,0,.67,-d/2,*P(K_));[b.box(.08,2.15,d,sx*w/2,.67,0,*P(K_)) for sx in(-1,1)];b.box(w+.2,.1,d+.2,0,2.82,0,*P((.08,.085,.085)),bottom=True);b.box(w,.62,.08,0,.67,d/2,*P(K_));b.box(1.1,1.55,.08,-w/2+.55,1.27,d/2,*P(K_));b.box(.5,1.55,.08,w/2-.25,1.27,d/2,*P(K_));b.box(w,.12,.085,0,.98,d/2+.005,*P((.62,.38,.02)));b.box(w,.5,.1,0,2.42,d/2,*P(K_),bottom=True)
+                        b.box(3.7,.05,.5,.35,1.28,d/2+.22,*P((.30,.17,.08)),bottom=True);two(b,(-1.45,2.62,d/2+1.35),(2.15,2.62,d/2+1.35),(2.15,2.45,d/2+.05),(-1.45,2.45,d/2+.05),*P((.62,.38,.02)),K_) # flap held up by struts
+                        [b.bar((px,1.7,d/2),(px,2.6,d/2+1.2),.03,STEEL,(.4,.4,.4),3) for px in(-1.4,2.1)];b.box(w+.1,.72,.1,0,2.9,d/2,*P(K_),bottom=True)
+                        for px in(-1.7,1.7):
+                            for pz in(-1,1): 
+                                with b.at(px,.34,pz*(d/2-.14)): a=np.arange(15)/14*2*np.pi;O_=np.stack([.34*np.cos(a),.34*np.sin(a),0*a+.12*pz],1);b.grid(np.stack([O_,O_*[1,1,-1]]),*P((.02,.02,.02)),flip=pz<0);t_=np.stack([np.tile([[0,0,.12*pz]],(14,1)),O_[:-1],O_[1:]],1);b.tri(t_ if pz>0 else t_[:,::-1],*P((.03,.03,.03)));u_=np.array([.5,.5,1.04]);b.tri((t_ if pz>0 else t_[:,::-1])*u_,STEEL,(.5,.5,.5))
+                        if not l: [b.box(3.3,.03,.28,.4,h,-d/2+.25,*P(WOOD),bottom=True) for h in(1.5,1.95)];[bottles(b,-1.2,2.0,h+.03,-d/2+.25,rng,.14) for h in(1.5,1.95)];[b.cyl(.06,.16,-1+i*.3,1.33,d/2+.25,*P([RD,YL,WH][i%3]),7) for i in range(5)];b.box(.5,.35,.4,1.6,1.33,d/2+.15,STEEL,(.5,.5,.5));gas(b,w/2+.35,-.4);b.cyl(.1,.9,1.8,2.9,-.5,STEEL,(.4,.4,.4),8)
+                    # net on poles, sagging between them
+                    n_=3 if l else 12;X=np.linspace(-5.6,7.6,n_+1);Zs=np.linspace(-1.2,5.4,n_//2+2);G=np.array([[(u,2.95+.28*np.cos((u+5.6)/13.2*4*np.pi)*.5-.30*np.sin((v+1.2)/6.6*np.pi)+.05*np.sin(u*3+v*2),v) for u in X] for v in Zs]);b.grid(G,*P(NET));b.grid(G-[0,.02,0],*P(np.array(NET)*.75),flip=True);[b.cyl(.04,3.05,u,0,v,STEEL,(.18,.18,.18),6) for u in(-5.5,1,7.5) for v in(-1.1,5.3)];[two(b,(X[i],2.95-.35-.05*(i%2),5.42),(X[i+1],2.95-.35-.05*((i+1)%2),5.42),tuple(G[-1][i+1]+[0,0,.02]),tuple(G[-1][i]+[0,0,.02]),*P(NET)) for i in range(n_)]
+                    b.box(5.4,.78,.08,1,3.12,5.5,*P(K_),bottom=True);b.box(5.5,.05,.1,1,3.1,5.5,*P(YL),bottom=True);b.box(5.5,.05,.1,1,3.88,5.5,*P(YL),bottom=True);[b.box(.07,3.9,.07,px,0,5.42,STEEL,(.12,.12,.12)) for px in(-1.4,3.4)]
+                    if not l:
+                        for i,(px,pz) in enumerate(((-4.0,2.2),(-1.2,3.3),(1.9,1.6),(4.9,3.1),(5.2,-.4))): seats(b,px,pz,[[RD,RD],[WH,WH],[(.03,.12,.45)]][i%3],gy(px,pz),None,4,WH)
+                        with b.at(3.0,0,-2.6): b.box(1.9,1.35,.07,0,.85,0,*P(WOOD));b.box(1.76,1.21,.08,0,.92,0,*P(K_));[b.box(.62-.12*(i%3),.045,.09,sx*.42,1.02+i*.13,0,*P(WH if i%4 else YL)) for i in range(8) for sx in(-1,1)];[b.box(.07,1.0,.07,sx*.8,-.05,0,*P(WOOD)) for sx in(-1,1)] # the board with today's list
+                        for p,q_ in(((-5.5,2.75,5.3),(1,2.75,5.3)),((1,2.75,5.3),(7.5,2.75,5.3)),((-5.5,2.8,-1.1),(1,2.6,5.3)),((1,2.8,-1.1),(7.5,2.6,5.3)),((-9.2,2.35,-5.85),(-2.4,2.6,-5.85)),((-2.4,2.6,-5.85),(9.2,2.35,-5.85))): rope(b,p,q_,.35,.4)
+                        [pot(b,px,-5.3,rng,gy(px,-5.3),1) for px in(1.6,4.6,7.2)];bike(b,8.7,3.2,160,(.02,.05,.3),gy(8.7,3.2));bike(b,-7.2,3.4,200,RD,gy(-7.2,3.4));b.box(.5,.8,.5,7.9,-.05,-2,*P(GN))
+                elif kind=='cross': # CrossRoads Cafe: two floors, cream and peach, a glass balcony over the door
+                    W_,D_=11,8.6;F=D_/2;CR=(.70,.58,.42);PE=(.66,.33,.19);f1=3.6;H_=7.1;y0=.3
+                    slab(b,W_+1.4,2.7,max(.10,gy(0,F+1.3)+.08),0,F+1.35,[(.42,.075,.045),(.62,.50,.34)],.42);b.box(W_,y0,D_,0,0,0,*P((.32,.28,.24)));b.box(W_,H_-y0,D_-.02,0,y0,-.01,*P(CR));b.box(W_+.16,.34,D_+.14,0,f1-.2,0,*P(PE),bottom=True);b.box(W_+.3,.16,D_+.3,0,H_,0,*P(PE),bottom=True)
+                    [b.box(w,.85,d,px,H_+.16,pz,*P(CR)) for w,d,px,pz in((W_,.16,0,F-.08),(W_,.16,0,-F+.08),(.16,D_,-W_/2+.08,0),(.16,D_,W_/2-.08,0))];[b.box(w,.08,d,px,H_+1.0,pz,*P(PE),bottom=True) for w,d,px,pz in((W_+.1,.26,0,F-.08),(W_+.1,.26,0,-F+.08),(.26,D_,-W_/2+.08,0),(.26,D_,W_/2-.08,0))]
+                    [b.box(.42,f1-y0-.2,.3,px,y0,F+.1,*P(PE)) for px in(-5.3,-1.75,1.75,5.3)];[glazing(b,px-1.5,px+1.5,.62,2.75,F+.02,3,(.10,.05,.025),mid=2.25) for px in(-3.52,3.52)];[b.box(3.1,.1,.34,px,.52,F+.12,*P(PE),bottom=True) for px in(-3.52,3.52)];glazing(b,-1.1,1.1,y0+.02,2.75,F+.02,2,(.10,.05,.025),mid=2.3);b.box(2.9,.14,.6,0,0+.16,F+.3,*P((.45,.4,.34)))
+                    # balcony: slab, columns to the paving, glass rail
+                    bd=1.7;b.box(W_,.2,bd,0,f1-.06,F+bd/2,*P(CR),bottom=True);b.box(W_+.06,.78,.12,0,f1-.62,F+bd,*P((.09,.035,.02)),bottom=True);[b.box(.3,f1-.05,.3,px,0,F+bd-.2,*P(CR)) for px in(-5.3,5.3)];balustrade(b,-W_/2+.05,W_/2-.05,f1+.14,F+bd-.08,1.0);[balustrade(b,F+.05,F+bd-.1,f1+.14,sx*(W_/2-.05),1.0,'z') for sx in(-1,1)]
+                    [glazing(b,px-1.2,px+1.2,f1+.16,f1+2.6,F+.02,2,(.10,.05,.025),mid=f1+2.1) for px in(-3.4,0,3.4)];[b.box(2.8,.12,.55,px,f1+2.72,F+.26,*P(PE),bottom=True) for px in(-3.4,0,3.4)]
+                    for sx in(-1,1):
+                        with b.at(sx*W_/2,0,0,sx*90): [window(b,px,y,1.3,1.35,True,PE) for px in(-2.4,.6) for y in(1.15,4.7)];b.lod or ac(b,2.7,4.8,.25)
+                    with b.at(0,0,-F,180): [window(b,px,y,1.2,1.2,True,PE) for px in(-3,0,3) for y in(1.2,4.7)]
+                    b.box(2.4,2.3,2.4,-3.6,H_+.1,-2.6,*P(CR));b.box(2.7,.14,2.7,-3.6,H_+2.4,-2.6,*P(PE),bottom=True);tank(b,-3.6,H_+2.54,-2.6);tank(b,2.8,H_+.1,-2.6)
+                    if not l:
+                        yp=max(.10,gy(0,F+1.3)+.08);[seats(b,px,F+.95,[(.10,.05,.03),(.5,.4,.28)],f1+.14,.34,2,(.22,.11,.05)) for px in(-3.6,-.2,3.4)];[seats(b,px,F+1.5,[(.05,.05,.05),(.45,.12,.05)],yp,.36,3,(.24,.13,.06)) for px in(-3.6,3.5)];[pot(b,px,F+2.4,rng,yp,1.1) for px in(-5.4,-1.5,1.5,5.4)];[pot(b,px,F+bd-.35,rng,f1+.14,.7,PE) for px in(-5.1,-1.8,1.8,5.1)]
+                        rope(b,(-5.3,f1-.68,F+bd+.1),(0,f1-.68,F+bd+.1),.16,.33);rope(b,(0,f1-.68,F+bd+.1),(5.3,f1-.68,F+bd+.1),.16,.33);rope(b,(-5.4,f1+2.75,F+bd-.1),(5.4,f1+2.75,F+bd-.1),.35,.4);[b.bar((px,f1+1.1,F+bd-.08),(px,f1+2.8,F+bd-.08),.04,STEEL,(.1,.1,.1),4) for px in(-5.4,5.4)]
+                        for px in(-1.62,1.62): b.box(.12,.26,.12,px,2.3,F+.32,STEEL,BLK,bottom=True);beads(b,np.array([[px,2.28,F+.32]]),.07)
+                        with b.at(1.2,yp,F+2.0,-14): b.box(.62,1.05,.05,0,.12,0,*P((.02,.02,.02)));[b.box(.42-.08*(i%3),.04,.06,0,.3+i*.12,0,*P(WH if i%3 else YL)) for i in range(6)];b.box(.7,.12,.4,0,0,0,*P(WOOD))
+                        bike(b,-6.8,F+1.2,185,(.03,.03,.03),gy(-6.8,F+1.2));bike(b,-7.7,F+1.1,175,(.25,.02,.02),gy(-7.7,F+1.1));b.bar((5.62,.1,F-.3),(5.62,H_,F-.3),.09,*P((.5,.45,.36)),5)
                 elif kind=='stoa': # a white garden restaurant behind a row of columns
                     W_,D_=20,11;b.box(W_+2,.35,D_+3,0,0,1,PLASTER,(.42,.38,.32));b.box(W_,3.9,D_-4,0,.35,-2,PLASTER,WHT);b.box(W_+.8,.5,D_+.6,0,4.2,.2,PLASTER,WHT,bottom=True);b.box(W_+1.2,.16,D_+1,0,4.7,.2,PLASTER,(.74,.72,.67),bottom=True)
                     for i in range(8): px=-W_/2+.5+i*(W_-1)/7;b.cyl(.2,3.4,px,.6,D_/2-.1,PLASTER,WHT,12);b.box(.62,.25,.62,px,.35,D_/2-.1,PLASTER,WHT);b.box(.6,.22,.6,px,3.98,D_/2-.1,PLASTER,WHT,bottom=True)
                     for i in range(7):
                         px=-W_/2+.5+(i+.5)*(W_-1)/7
                         if i!=3: b.box(2.3,.1,.16,px,1.2,D_/2-.1,PLASTER,WHT,bottom=True);[b.cyl(.05,.85,px-1+u*.33,.35,D_/2-.1,PLASTER,WHT,6) for u in range(0 if l else 7)]
-                        panel(b,2.4,3.5,1.7,2.2,.6,.3,PLASTER,WHT,px,.35,1.55,back=DARK,kind='round',n=8);l or [b.cyl(.35,.04,px,1.1,3.3,PLASTER,WOOD,10),b.cyl(.04,.75,px,.35,3.3,STEEL,BLK,5)]
+                        panel(b,2.4,3.5,1.7,2.2,.6,.3,PLASTER,WHT,px,.35,1.55,back=DARK,kind='round',n=8);l or seats(b,px,3.3,[WOOD],.35,.4,3,WOOD)
                     for i in range(-3,4): b.box(.9,.6,.9,i*3.2+1.2,0,D_/2+3.2,PLASTER,(.50,.30,.18));b.cyl(.42,.9,i*3.2+1.2,.6,D_/2+3.2,PLASTER,(.03,.10,.025),8,r1=.12)
+                    rope(b,(-10,4.1,D_/2+.35),(0,4.1,D_/2+.35),.3,.4);rope(b,(0,4.1,D_/2+.35),(10,4.1,D_/2+.35),.3,.4);l or [pot(b,px,D_/2+1.4,rng,.35,1.2,WHT) for px in(-9,-6,6,9)];tank(b,7,4.86,-3)
                 else: # bar: dark front, terrace on the roof with a pergola
-                    b.box(16,7.2,10,0,0,-1,PLASTER,(.10,.09,.085));b.box(16.4,.3,10.4,0,3.55,-1,PLASTER,(.42,.20,.05),bottom=True);b.box(16.4,.35,10.4,0,7.1,-1,PLASTER,(.05,.05,.05));[b.box(2.3,2.5,.1,-6+i*3,.5,4.02,STEEL,(.35,.22,.08)) for i in range(5)];[b.box(2.3,2.0,.1,-6+i*3,4.4,4.02,STEEL,(.06,.10,.12)) for i in range(5)]
+                    b.box(16,7.2,10,0,0,-1,PLASTER,(.10,.09,.085));b.box(16.4,.3,10.4,0,3.55,-1,PLASTER,(.42,.20,.05),bottom=True);b.box(16.4,.35,10.4,0,7.1,-1,PLASTER,(.05,.05,.05))
+                    b.box(17,.3,3.4,0,0,5.4,PLASTER,(.22,.20,.18));[b.box(.4,6.9,.3,px,.2,4.1,PLASTER,(.17,.09,.05)) for px in(-7.8,-4.5,-1.5,1.5,4.5,7.8)]
+                    for i in range(5): px=-6+i*3;glazing(b,px-1.15,px+1.15,.35 if i==2 else .7,3.1,4.03,2,(.35,.20,.07),(.05,.035,.02),mid=2.6);glazing(b,px-1.15,px+1.15,4.4,6.6,4.03,2,(.35,.20,.07),(.05,.06,.06));l or b.box(2.6,.1,.5,px,6.72,4.25,PLASTER,WOOD,bottom=True)
+                    balustrade(b,-7.9,7.9,7.45,3.95,1.0)
                     for px in(-7.5,-2.5,2.5,7.5):
                         for pz in(-5,3.5): b.box(.14,2.6,.14,px,7.4,pz,STEEL,WOOD)
                     [b.box(16,.12,.1,0,10,-5+i*.95,STEEL,WOOD,bottom=True) for i in range(10)]
+                    if not l: [seats(b,px,pz,[(.05,.05,.05)],7.45,.4,4,WOOD) for px in(-5.5,-1.8,1.8,5.5) for pz in(1.8,-1.6)];[rope(b,(px,9.95,-5),(px+3,9.95,3.5),.4,.45) for px in(-7,-3.5,0,3.5)];[pot(b,px,6.4,rng,.3,1.2,BLK) for px in(-7.5,-4.5,-1.6,1.6,4.5,7.5)];rope(b,(-7.8,3.4,4.35),(7.8,3.4,4.35),.3,.4);ac(b,9-1.4,7.45,-4)
             lods.append(b)
-        if kind=='thadi': solid(6.6,3.8,0,0,2.6);sign('Baba Ki Thadi',0,2.5,3.32,3.9,.6)
-        elif kind=='janak': solid(6.6,4,-2.6,0,2.6);solid(6.2,2.6,4.4,-.4,2.9);sign('Janak Ki Thadi',-2.6,2.6,3.42,3.9,.6)
+        if kind=='thadi': solid(6.6,3.8,0,0,2.6);sign('Baba Ki Thadi',0,2.8,3.32,3.9,.6)
+        elif kind=='janak': solid(6.6,4,-2.6,0,2.6);solid(6.2,2.6,4.4,-.4,2.9);sign('Janak Ki Thadi',-2.6,2.9,3.42,3.9,.6)
+        elif kind=='mm2': solid(15.2,5.8,0,0,3.9);sign('MYSTERY MACHINE 0.2',0,3.09,3.2,8.6,.78)
+        elif kind=='theka': solid(22,5.8,0,0,3.9);sign('शराब ठेका',8.7,3.9,3.93,3.6,.6);sign('THE LIQUOR SHOP',8.7,3.9,3.32,3.6,.48);sign('The Liquor Shop',3.4,-1.13,4.9,6,1.0)
+        elif kind=='dtown': solid(14.6,.4,-5.7,15.5,3);solid(6.8,.4,9.7,15.5,2.6);solid(.3,26,-12.9,2.4,2.1);solid(.3,26,12.9,2.4,2.1);solid(20,8.8,-.5,-5.4,4);sign('D-TOWN',-3.5,15.67,1.8,5.0,1.15)
+        elif kind=='mm': solid(5.6,2.6,-2.6,-2.6,3);sign('MYSTERY MACHINE',1,5.56,3.51,5.0,.62);solid(19,.3,0,-6,2.3);[solid(.4,12,sx*9.4,0,2.3) for sx in(-1,1)];sign('MYSTERY MACHINE',-2.6,-1.33,3.27,4.6,.5);sign('The Gourmet Cafe',-2.0,-1.33,2.02+.62,2.6,.26)
+        elif kind=='cross': solid(11,8.8,0,0,7.6);[solid(.32,.32,px,5.8,3.4) for px in(-5.3,5.3)];sign('CROSSROADS CAFE',0,6.08,3.37,5.6,.62)
         elif kind=='stoa': solid(20.4,11.4,0,0,4.7);sign('STOA',0,5.95,4.95,3.6,1.0)
-        else: solid(16,10,0,-1,7.2);sign('HIGHLAND',0,4.1,3.7,6.5,1.1)
+        else: solid(16,10,0,-1,7.2);sign('HIGHLAND',0,4.3,3.7,6.5,1.1)
         return S
     return f
 def main():
@@ -290,7 +518,7 @@ def main():
     ALL={'ab1':ab('Academic Block 1','1165313085',['1165313084'],16.2,4,(inward(R1,(43,81),4.2),9.5,(90,180)),20.7),'ab2':ab('Academic Block 2','1165312335',['1165312334'],17.4,4,(inward(R2,(214,9),4.2),9.5,(90,180)),20.7),'ab3':ab('Academic Block 3','1244851612',[],16.2,4,(inward(R3,(31,-225),4.2),9.5,(0,270)),20.7),
     'lhc':lhc,'admin':admin,'knowledge':knowledge,'mess':mess}
     # the main gate stands where the campus road leaves Manipal University Road, the ceremonial one on Vinayak Marg in front of the portico
-    ALL['gate']=gate('Main Gate',GX,GZ,GR,(7.0,7.0),reception=(-24,-6,20,8));ALL['gate_vip']=gate('VIP Gate',VX,VZ,VR,(8.0,),flag=(-7,-9))
+    ALL['gate']=gate('Main Gate',GX,GZ,GR,(9.6,),reception=(-24,-6,20,8));ALL['gate_vip']=gate('VIP Gate',VX,VZ,VR,(8.0,),flag=(-7,-9))
     J=[];want=sys.argv[2:]
     def run(id,f):
         L=[];S=f(L);o=[finish(b,40 if i==0 else 20,16) for i,b in enumerate(L)]
@@ -307,6 +535,7 @@ def main():
     for i,(c,l) in enumerate(sorted(cells.items())): run(f'wall{i}',wall(l,i))
     run('edge',blocks)
     for i,(n,k,x,z,r) in enumerate(hot(E)): run(f'hot{i}',hotspot(n,k,x,z,r))
+    ZW={'mm2':8.5,'theka':12.5,'dtown':23,'mm':10,'cross':7.5,'thadi':6,'janak':9,'stoa':11,'bar':9.5};cleared([front(x,z,ZW[k],-13 if k=='dtown' else -6,shapely.Point(x,z).distance(min((shapely.LineString(e[8]) for e in E if e[2] in(3,4,5,6)),key=lambda l:l.distance(shapely.Point(x,z))))+2) for n,k,x,z,r in hot(E)])
     json.dump({'lm':dict(J),'stations':[],'station':[]},open(OUT+'index.json','w'),separators=(',',':'));json.dump({'boards':BOARDS,'fence':FENCE},open(P_+'/extra.json','w'),separators=(',',':'),ensure_ascii=False);print('walls',len(W_),'boards',len(BOARDS),'fence pieces',len(FENCE))
 if __name__=='__main__':
     # where the campus roads cross the wall lines

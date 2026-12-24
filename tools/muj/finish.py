@@ -4,11 +4,25 @@ sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)));from osm import *;
 O=sys.argv[1];src=open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'../ncr/repair.py')).read();D=O
 N='dem ground text nv hh type bn bx bz dx dz rc rf rw rn rk rd ra rb gx gz gh tx tz th px pz lt ln lx lz'.split();T16=set('dem bx bz dx dz gx gz tx tz px pz lx lz'.split());U16={'bn','rn'};U32={'ra','rb'};exec(src[src.index('def rd(k)'):src.index('area=lambda')])
 EST=json.load(open('est.json'))
+# a tile knows only its own streets: those of the tiles next door that come within 14 m of its border go in as bare lines ('o': x0 z0 x1 z1 half width in decimetres from the middle, class), so that nothing is put on them either
+RD=[(e[8],e[6]/2,e[2]) for e in pickle.load(open('roads.pkl','rb'))[0] if e[2]<=9 and e[5]==0];SG=np.array([(*a,*b,w,c) for P,w,c in RD for a,b in zip(P[:-1],P[1:])]);RS=shapely.STRtree([shapely.LineString(P).buffer(w+(1.6 if c<=5 else .9),cap_style=2) for P,w,c in RD]);gone=0
+OPEN=[(x,z,r+9) for _,_,x,z,r in hot(pickle.load(open('roads.pkl','rb'))[0])]+[(x,z,22) for x,z in GATES]+[(*HK,60)] # no plot wall in front of these
+def clear(X,Z): b=np.ones(len(X),bool);b[np.unique(RS.query(shapely.points(X,Z),'intersects')[0])]=False;return b
 for k in json.load(open('tiles/index.json')):
     ix,iz=map(int,k.split('_'));t=rd(k);e=[]
     for x,z,p,s,f in EST:
         if ix*1024-20<=x<ix*1024+1044 and iz*1024-20<=z<iz*1024+1044: e+=[round((x-ix*1024-512)*10),round((z-iz*1024-512)*10),p,s,f]
-    t['text']['e']=e;wr(k,t)
+    t['text']['e']=e;cx,cz=ix*1024+512,iz*1024+512
+    bx=shapely.box(cx-512,cz-512,cx+512,cz+512);rim=bx.buffer(14);o=[] # only what lies beyond the border: streets are cut there
+    for q in SG[(np.minimum(SG[:,0],SG[:,2])<cx+526)&(np.maximum(SG[:,0],SG[:,2])>cx-526)&(np.minimum(SG[:,1],SG[:,3])<cz+526)&(np.maximum(SG[:,1],SG[:,3])>cz-526)]:
+        for g in shapely.get_parts(shapely.LineString([q[:2],q[2:4]]).intersection(rim).difference(bx)):
+            if g.geom_type=='LineString' and g.length>.2: (x0,z0),(x1,z1)=g.coords[0],g.coords[-1];o+=[int(round(v)) for v in((x0-cx)*10,(z0-cz)*10,(x1-cx)*10,(z1-cz)*10,q[4]*10,q[5])]
+    t['text']['o']=o
+    t['text']['k']=[[round(float(v),1) for v in q] for q in OPEN if abs(q[0]-cx)<620 and abs(q[1]-cz)<620]
+    ok=clear(cx+t['tx']/10.,cz+t['tz']/10.);t['tx'],t['tz'],t['th']=(t[c][ok] for c in('tx','tz','th'));wr(k,t)
+    f=f'{O}/v/{k}.bin';raw=gzip.decompress(open(f,'rb').read());n=raw[0]|raw[1]<<8|raw[2]<<16;q=np.frombuffer(raw[8196:],np.uint8);g=lambda j:q[j*n:(j+1)*n].astype(int);Z=np.cumsum(g(0)<<8|g(1));X=g(2)<<8|g(3);H=g(4);ok=clear(ix*1024+X/2+.25,iz*1024+Z/2+.25);X,Z,H=X[ok],Z[ok],H[ok];gone+=n-len(X);n=len(X);dz=np.diff(np.r_[0,Z])
+    open(f,'wb').write(gzip.compress(bytes([n&255,n>>8&255,n>>16,raw[3]])+raw[4:8196]+b''.join(a.astype(np.uint8).tobytes() for a in(dz>>8,dz&255,X>>8,X&255,H)),9,mtime=0))
+print('trees taken off the streets',gone)
 json.dump({k:os.path.getsize(f'{O}/{k}.bin') for k in json.load(open('tiles/index.json'))},open(O+'/tiles.json','w'),separators=(',',':'))
 E=pickle.load(open('roads.pkl','rb'))[0];Nn,NT,W,Wd,REL=read();s=1800;Wm=3560;f=s/Wm;px=lambda p:np.int32((np.array(p)[:,:2]+Wm/2)*f*16)
 # ---- overview map
