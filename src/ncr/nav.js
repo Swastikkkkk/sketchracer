@@ -1,10 +1,10 @@
 // Navigation while driving: follows the car along the route, counts down to the next turn and finds a new way when the driver leaves the old one. No three.js in here.
-import { pointAt } from './route.js';
-let wk, seq = 0; const open = new Map(), BASE = () => new URL((import.meta.env?.BASE_URL || '/') + 'ncr/', location.href).href;
+import { pointAt } from './route.js'; import { PLACE, dataURL } from './places.js';
+let wk, seq = 0; const open = new Map(), BASE = () => new URL(dataURL(), location.href).href;
 // ask the worker for a route. Resolves to null when a newer question came first (late) or no road leads there
 export function findRoute(from, to) {
   if (!wk) { wk = new Worker(new URL('./navworker.js', import.meta.url), { type: 'module' }); wk.onmessage = ({ data }) => { const q = open.get(data.id); open.delete(data.id); if (data.err) q?.[1](new Error(data.err)); else q?.[0](data.late ? undefined : data.r); }; }
-  const id = ++seq, p = (o) => o && { x: o.x, z: o.z, a: o.a ?? null, roomy: !!o.roomy }; return new Promise((ok, no) => { open.set(id, [ok, no]); wk.postMessage({ id, base: BASE(), from: p(from), to: p(to) }); });
+  const id = ++seq, p = (o) => o && { x: o.x, z: o.z, a: o.a ?? null, roomy: !!o.roomy }; return new Promise((ok, no) => { open.set(id, [ok, no]); wk.postMessage({ id, base: BASE(), v: PLACE.gv, from: p(from), to: p(to) }); });
 }
 const OFF = 45, wrap = (a) => a - Math.PI * 2 * Math.round(a / (Math.PI * 2));
 export class Nav {
@@ -44,5 +44,5 @@ const A = {}; export function lookAhead(nav, car, metres, o = A) {
 }
 // a baked lap (tools/ncr/laps.mjs) as a route that never ends: two laps in a row, and the car is moved back by one whenever it crosses the line
 export function lapRoute(c) { const n = c.pts.length / 2, pts = [...c.pts, ...c.pts.slice(2)], cum = new Float64Array(n * 2 - 1), time = new Float32Array(n * 2 - 1), T = c.time[n - 1]; for (let i = 1; i < cum.length; i++) cum[i] = cum[i - 1] + Math.hypot(pts[i * 2] - pts[i * 2 - 2], pts[i * 2 + 1] - pts[i * 2 - 1]); for (let i = 0; i < time.length; i++) time[i] = i < n ? c.time[i] : T + c.time[i - n + 1]; const L = cum[n - 1]; return { pts: Float64Array.from(pts), cum, time, len: L * 2, secs: T * 2, loop: L, n1: n - 1, streets: [], steps: [...c.steps, ...c.steps.map((s) => ({ ...s, d: s.d + L, end: s.end + L })), { type: 'arrive', d: L * 2, end: L * 2, ang: 0, name: '' }] }; }
-let LP; export const laps = () => (LP ||= fetch(BASE() + 'laps.json?v=' + __NCR__).then((r) => { if (!r.ok) throw new Error('laps ' + r.status); return r.json(); }).catch((e) => { LP = null; throw e; }));
+let LP; export const laps = () => (LP ||= fetch(BASE() + 'laps.json?v=' + PLACE.v).then((r) => { if (!r.ok) throw new Error('laps ' + r.status); return r.json(); }).catch((e) => { LP = null; throw e; }));
 export { pointAt };
