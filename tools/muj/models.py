@@ -361,13 +361,8 @@ def boundary(): # wall lines round both halves of the campus, a little inside th
         for q in shapely.get_parts(g.exterior.difference(shapely.union_all([th,gt,bl]))): 
             if q.length>4: O.append((q,kind))
     return O
-def boug(b,x,y,z,rx,ry,rz,fc,rng): # a mass of bougainvillea: bracts outside, leaves showing between them, long shoots standing out
-    n=54 if b.lod else 230;v=rng.normal(size=(n,3));v/=np.linalg.norm(v,axis=1)[:,None];rad=rng.uniform(.62,1.06,(n,1));sh=rng.random(n)<.07;rad[sh]*=1.28;p=np.array([x,y,z])+v*[rx,ry,rz]*rad;p[:,1]=np.maximum(p[:,1],.12);nn=v/np.array([rx,ry,rz]);nn/=np.linalg.norm(nn,axis=1)[:,None];nn=nn+rng.normal(0,.35,(n,3));nn/=np.linalg.norm(nn,axis=1)[:,None]
-    e=np.cross(nn,rng.normal(size=(n,3)));e/=np.linalg.norm(e,axis=1)[:,None]+1e-6;g=np.cross(nn,e);s=(.27 if b.lod else .125)*rng.uniform(.7,1.35,(n,1));q=[p-e*s,p-g*s*.7,p+e*s,p+g*s*.7];T=np.concatenate([np.stack([q[0],q[1],q[2]],1),np.stack([q[0],q[2],q[3]],1)])
-    m=np.cross(T[:,1]-T[:,0],T[:,2]-T[:,0]);f=np.sum(m*np.concatenate([nn,nn]),1)<0;T[f]=T[f][:,::-1];cl=np.sin(p[:,0]*2.3+p[:,1]*3.1)+np.sin(p[:,1]*4.7-p[:,2]*3+1);fl=(rng.random(n)<np.clip(.74+.16*cl,.25,.95))[:,None]&(rad>.72);c=np.where(fl,np.array(fc)*rng.uniform(.62,1.25,(n,1)),np.array((.05,.115,.022))*rng.uniform(.6,1.8,(n,1)));N=np.repeat(np.concatenate([nn,nn])[:,None],3,1);b.tri(T,PLASTER,np.concatenate([c,c]),N)
 def wall(pieces,i):
     def f(lods):
-        MR=shapely.union_all([shapely.LineString(e[8]) for e in E if e[2] in(3,4,5) and shapely.LineString(e[8]).length>3]);AR=shapely.union_all([shapely.Polygon(ring(k)).buffer(0) for k in CAMPUSAREA])
         c=shapely.union_all([p for p,_ in pieces]).centroid;S=Site('Campus wall',c.x,c.y,0,1100,170)
         for l in(0,1):
             b=B(l)
@@ -384,14 +379,6 @@ def wall(pieces,i):
                             if k=='stone': b.box(w,3.0,.42,0,-.7,0,12,STONE);b.box(w,.14,.52,0,2.3,0,CONC,(.33,.27,.21),bottom=True);b.box(.62,3.55,.62,w/2,-.7,0,PLASTER,PINK)
                             elif k=='show': b.box(w,1.5,.5,0,-.7,0,PLASTER,OCH);pillar(b,w/2,0,3.0,1.0,cap=False) if j%2 else None;b.box(1.0,.75,1.0,w/2,-.7,0,PLASTER,OCH) if j%2 else None;bars(b,-w/2,w/2,0,.8,2.7)
                             else: b.box(w,1.35,.42,0,-.7,0,PLASTER,OCL);b.box(.34,3.2,.34,w/2,-.7,0,STEEL,BLK);bars(b,-w/2,w/2,0,.65,2.35)
-                            # bougainvillea grown over the wall wherever a road runs along it, in long drifts with gaps, as seen all along Manipal University Road
-                            gr=np.random.default_rng(int(abs(q[0])*31+abs(q[1])*17));dr=np.sin(q[0]*.071+q[1]*.043)+.8*np.sin(q[0]*.023-q[1]*.052+1.3)+gr.normal(0,.45)
-                            if MR.distance(shapely.Point(*q))<26 and dr>(-2.0 if k!='fence' else -1.75):
-                                ot=np.array([-u[1],u[0]]);so=-1 if AR.contains(shapely.Point(*(q+ot*1.5))) else 1;hue=[(.80,.035,.30),(.86,.09,.42),(.74,.025,.36),(.84,.15,.46)];fc=hue[int(gr.integers(4))] if gr.random()<.93 else (.78,.72,.66);top=2.45 if k!='fence' else 1.35
-                                for x_,y_,z_,rx,ry_,rz in((-w*.27+gr.normal(0,.2),top+gr.uniform(.1,.5),-so*.1,w*.33,gr.uniform(.75,1.25),.95),(w*.27+gr.normal(0,.2),top+gr.uniform(.0,.6),-so*.1,w*.33,gr.uniform(.7,1.3),.95),(gr.normal(0,w*.25),top-.75-gr.uniform(0,.35),so*.38,w*gr.uniform(.2,.34),gr.uniform(.7,1.1),.42)):
-                                    boug(b,x_,y_,z_,rx,ry_,rz,fc,gr)
-                                if not l: # fallen petals at the foot
-                                    P=np.c_[gr.uniform(-w/2,w/2,16),np.full(16,.035),so*(.5+np.abs(gr.normal(0,.7,16)))];t_=gr.uniform(0,6.28,16);d_=np.c_[np.cos(t_),0*t_,np.sin(t_)]*.045;e_=np.c_[-np.sin(t_),0*t_,np.cos(t_)]*.045;b.tri(np.concatenate([np.stack([P-d_,P+e_,P+d_],1),np.stack([P-d_,P+d_,P-e_],1)]),PLASTER,(.62,.08,.28));b.tri(np.concatenate([np.stack([P-d_,P+d_,P+e_],1),np.stack([P-d_,P-e_,P+d_],1)]),PLASTER,(.62,.08,.28))
             lods.append(b)
         return S
     return f
@@ -904,6 +891,14 @@ def ground_things():
         return f
     from grounds import CANOPY
     return {**{f'verge{i}':verge(k,D) for i,(k,D) in enumerate(sorted(CELLS.items()))},'solar0':carport(0,CANOPY[:7],16.5),'solar1':carport(1,CANOPY[7:],11.2),'planters':planters,'groundside':groundside,'tents':tents,'green':green,'love':sign,'cricket':cricket,**{f'courts{i}':courts(i) for i in range(4)},'shops':shops,'garden':campuslife}
+def walls_(): # the boundary in pieces of a square each, and what grows over it (bloom.json)
+    W_=boundary();cells={}
+    for p,k in W_:
+        xy=np.array(p.coords);acc=[]
+        for a,e in zip(xy[:-1],xy[1:]):
+            L=np.hypot(*(e-a));m=max(1,int(np.ceil(L/90)))
+            for j in range(m): s,t=a+(e-a)*j/m,a+(e-a)*(j+1)/m;c=(s+t)/2;cells.setdefault((int(c[0]//220),int(c[1]//220)),[]).append((shapely.LineString([s,t]),k))
+    from bloom import bloom;bloom(W_,E,dem,GATES,P_);return {f'wall{i}':wall(l,i) for i,(c,l) in enumerate(sorted(cells.items()))}
 def main():
     R1,R2,R3=ring('1165313085'),ring('1165312335'),ring('1244851612')
     ALL={'ab1':ab('Academic Block 1','1165313085',['1165313084'],16.2,4,(inward(R1,(43,81),4.2),9.5,(90,180)),20.7),'ab2':ab('Academic Block 2','1165312335',['1165312334'],17.4,4,(inward(R2,(214,9),4.2),9.5,(90,180)),20.7),'ab3':ab('Academic Block 3','1244851612',[],16.2,4,(inward(R3,(31,-225),4.2),9.5,(0,270)),20.7),
@@ -917,18 +912,13 @@ def main():
         if S.y==0: 
             for P,*_ in o: P[P[:,1]==-2.5,1]=0 
         tri,kb=pack(OUT+id+'.bin',o,None);P=o[0][0];r=float(np.hypot(P[:,0],P[:,2]).max());J.append((id,dict(name=S.name,x=S.x,z=S.z,y=S.y,ry=0,r=round(r,1),h=round(float(P[:,1].max()),1),far=S.far,solids=S.solids,tops=S.tops,hide=[],**({'near':S.near} if S.near else {}))));print(id,'tris',tri,kb//1024,'KB h',round(float(P[:,1].max()),1),'solids',len(S.solids),flush=True)
-    if want: [run(i,ALL[i]) for i in want];return
+    if any(i[:4]=='wall' or i=='bloom' for i in want): [ALL[k]([]) for k in('gate','gate_vip','gate_ghs','love')];ALL.update(walls_());want=[i for i in want if i!='bloom']
+    if want or 'bloom' in sys.argv: [run(i,ALL[i]) for i in want];return
     for id,f in ALL.items(): run(id,f)
-    W_=boundary();cells={}
-    for p,k in W_:
-        xy=np.array(p.coords);acc=[]
-        for a,e in zip(xy[:-1],xy[1:]):
-            L=np.hypot(*(e-a));m=max(1,int(np.ceil(L/90)))
-            for j in range(m): s,t=a+(e-a)*j/m,a+(e-a)*(j+1)/m;c=(s+t)/2;cells.setdefault((int(c[0]//220),int(c[1]//220)),[]).append((shapely.LineString([s,t]),k))
-    for i,(c,l) in enumerate(sorted(cells.items())): run(f'wall{i}',wall(l,i))
+    for id,f in walls_().items(): run(id,f)
     run('edge',blocks)
     cleared(zones(E,1)+ROWZ+[shapely.Polygon([(np.array(WG_O)+np.array([.979,-.203])*a+np.array([.203,.979])*b) for a,b in((-21,-28),(34,-28),(34,-9),(4,-6),(-21,-8))])])
-    json.dump({'lm':dict(J),'stations':[],'station':[]},open(OUT+'index.json','w'),separators=(',',':'));from grounds import plots;json.dump({'plots':plots(Nn,W,Wd),'boards':BOARDS,'fence':FENCE,'gates':GLIST,'walk':WALK},open(P_+'/extra.json','w'),separators=(',',':'),ensure_ascii=False);print('walls',len(W_),'boards',len(BOARDS),'fence pieces',len(FENCE))
+    json.dump({'lm':dict(J),'stations':[],'station':[]},open(OUT+'index.json','w'),separators=(',',':'));from grounds import plots;json.dump({'plots':plots(Nn,W,Wd),'boards':BOARDS,'fence':FENCE,'gates':GLIST,'walk':WALK},open(P_+'/extra.json','w'),separators=(',',':'),ensure_ascii=False);print('boards',len(BOARDS),'fence pieces',len(FENCE))
 if __name__=='__main__':
     # where the campus roads cross the wall lines
     g=shapely.Polygon(ring(CAMPUSAREA[0])).buffer(0)
