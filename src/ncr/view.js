@@ -122,6 +122,7 @@ export class CityView {
   }
   update(p, f) {
     if (this.dead) return; if (this.hold) { if (Math.hypot(p.x - this.hold.x, p.z - this.hold.z) > 900) return; this.hold = null; } this.n++; /* after a jump, wait for the camera to arrive before judging what is far */ if (this.n % 6 === 0) this.stream(p, f); for (const T of this.live.values()) for (let i = 0; i < T.near.length; i += 3) T.near[i].visible = Math.hypot(T.near[i + 1] - p.x, T.near[i + 2] - p.z) < (this.w.q.lod < .5 ? 330 : 480);
+    const nw = performance.now(), slow = Math.min(8, Math.ceil((nw - (this.lt || nw)) / 25)); this.lt = nw; /* a slow machine gets more pieces a frame */ for (const T of this.live.values()) for (let u = slow; u > 1 && T.q?.length > 1; u--) T.g.add(T.q.shift());
     for (const T of this.live.values()) if (T.q) { const o = T.q.shift(); if (o) T.g.add(o); else T.q = null; break; }
     if (this.n % 5 === 0) this.close(p, f); this.grass?.update(p); this.lawn?.update(p, f); this.signs?.update(p, f, this.live, this.n);
     const B = U.uBO.value; if (!this.sbusy && this.live.size && (this.stale && this.n % 20 === 0 || Math.hypot(p.x - B.x, p.z - B.y) > 260)) { this.stale = false; this.sbusy = true; const s = U.uSun.value; this.wk.postMessage({ sun: [s.x, s.y, s.z], x: Math.round(p.x / 64) * 64, z: Math.round(p.z / 64) * 64, night: MODE.night }); }
