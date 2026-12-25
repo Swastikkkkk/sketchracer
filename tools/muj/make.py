@@ -72,11 +72,12 @@ for id,t,g in items:
     add(g,cls,name if len(name)<34 else '',h,None,K.get('paint',OCHRE if UNI.contains(g.representative_point()) else None),K.get('seed',9))
 for k in EXTRA:
     g=shapely.Polygon(k['p']).buffer(0)
+    if 'model' in k: have.append(g);continue
     if 'floors' in k:
         P=pieces(g,k['L'],[]);rng=np.random.default_rng(k['id']);last=None
-        for q in sorted(P,key=lambda q:q.centroid.x+q.centroid.y*.3): w=[c for c in k['paint'] if c!=last];last=w[int(rng.integers(len(w)))];add(q,'university','',(k['floors']+int(rng.integers(-1,2)))*3.2+1,None,last,200+int(rng.integers(32)))
+        for q in sorted(P,key=lambda q:q.centroid.x+q.centroid.y*.3): w=[c for c in k['paint'] if c!=last];last=w[int(rng.integers(len(w)))];add(q,'university','',(k['floors']+int(rng.integers(-1,2)) if isinstance(k['floors'],int) else int(rng.integers(k['floors'][0],k['floors'][1]+1)))*3.2+1,None,last,200+int(rng.integers(32)))
     else: add(g,'commercial',k.get('name',''),k['h'],None,k['paint'],5)
-no=len(B);T1=shapely.STRtree(have+[poly(o) for o in MODELS]+[shapely.Polygon(B7W)]);c=duckdb.connect();c.execute('load spatial')
+no=len(B);T1=shapely.STRtree(have+[poly(o) for o in MODELS]+[shapely.Polygon(B7W)]);c=duckdb.connect();c.execute('load spatial');from grounds import GHSP;GHSZ=shapely.union_all([shapely.Polygon(grid([(a,e),(b,e),(b,f),(a,f)])) for a,b,e,f in GHSP])
 def loc(b): return shapely.transform(shapely.from_wkb(bytes(b)),lambda a:np.c_[np.array(T.transform(a[:,0],a[:,1])[0])-OX,OY-np.array(T.transform(a[:,0],a[:,1])[1])])
 from grounds import CANOPY as CPY,U as GU,V as GV;CPT=shapely.union_all([shapely.Polygon([np.array(p)+GU*i*(16.5 if k<7 else 11.2)+GV*j*3.8 for i,j in((-1,-1),(1,-1),(1,1),(-1,1))]) for k,p in enumerate(CPY)])
 for b,src,lv,cl in c.execute("select st_aswkb(geometry),src,num_floors,class from 'bld.src.parquet' where src!='OpenStreetMap'").fetchall():
@@ -84,6 +85,7 @@ for b,src,lv,cl in c.execute("select st_aswkb(geometry),src,num_floors,class fro
     if not g.within(shapely.box(-3300,-3300,3300,3300)) or T1.query(g,'intersects').size and sum(g.intersection(T1.geometries[i]).area for i in T1.query(g,'intersects'))>.08*g.area: continue
     q=g.representative_point();sh=[s for s in SHEDS if shapely.Polygon(s).contains(q)]
     if min(np.hypot(q.x-x,q.y-y) for x,y in GATES)<17 or any(np.hypot(q.x-x,q.y-y)<r for _,_,x,z_,r in () ): continue
+    if GHSZ.contains(q): continue # sheds of the building site
     if HOTC.distance(g)<1 or sh or CPT.intersects(g) or np.hypot(q.x+90,q.y+23)<16: continue # the last one is not there any more: a fence, a pavement and benches
     if not sh and UNI.contains(q): EST.append([q.x,q.y,OCHRE,int(abs(q.x*7+q.y))%255,0])
     m=height(g);B.append((g,'roof' if sh else None,'',2.6 if sh else m if m>2.2 else 3.2,None))
@@ -105,13 +107,13 @@ near=[b for b in B if shapely.box(-2048,-2048,2048,2048).contains(b[0].centroid)
 # ---- ground: what the map says grows or is paved there
 U=[]
 for id,t,nn in W:
-    if len(nn)<4 or nn[0]!=nn[-1]: continue
+    if len(nn)<4 or nn[0]!=nn[-1] or id in GONE: continue
     k=t.get('landuse') or t.get('leisure') or t.get('natural') or t.get('amenity');v={'grass':'grass','flowerbed':'garden','forest':'wood','pitch':'pitch','parking':'pedestrian','motorcycle_parking':'pedestrian','groundwater_refill':'water','water':'water','swimming_pool':'water'}.get(k)
     if v=='pitch' and t.get('sport') not in('cricket',None): v='pedestrian'
     if v: U.append((v,wkb(poly(id))))
 for id in CAMPUSAREA: U.append(('university',wkb(poly(id))))
 bb=[b[0] for b in near[:no]]+[poly(o) for o in MODELS];U.append(('pedestrian',wkb(unary_union(bb).buffer(5))))
-for q in shapely.get_parts(unary_union([shapely.LineString([N[n] for n in nn]).buffer(1.6) for id,t,nn in W if t.get('highway') in('footway','path','steps') and len(nn)>1 and not t.get('tunnel') and np.hypot(*np.array(N[nn[0]]))<900 and 'corridor' not in t.get('name','').lower()])): U.append(('pedestrian',wkb(q)))
+for q in shapely.get_parts(unary_union([shapely.LineString([N[n] for n in nn]).buffer(1.6) for id,t,nn in W if t.get('highway') in('footway','path','steps') and id not in GONE and len(nn)>1 and not t.get('tunnel') and np.hypot(*np.array(N[nn[0]]))<900 and 'corridor' not in t.get('name','').lower()])): U.append(('pedestrian',wkb(q)))
 U+=[('pedestrian',wkb(shapely.Polygon(HKP)))]
 out('use.parquet',[(k,None,b) for k,b in U if k not in('water','wood')],'class varchar,subtype varchar');out('land.parquet',[(k,None,b) for k,b in U if k=='wood'],'class varchar,subtype varchar');out('water.parquet',[('reservoir',None,b) for k,b in U if k=='water'],'class varchar,subtype varchar')
 json.dump(EST,open('est.json','w'))
@@ -153,4 +155,5 @@ def bare(X,Z): # no tree on a court, a plaza or under a solar roof
     return o
 k&=~bare(q['x'],q['z']);GT=GT[~bare(GT[:,0],GT[:,1])];q={a:v[k] for a,v in q.items() if a in('x','z','h')};TX+=[tuple(t) for t in GT];print('garden trees',len(GT))
 TX+=NEEMS
+from grounds import ghstrees;TX+=ghstrees(N,Wd) # last, so that nothing before it changes
 TX=np.array(TX);np.savez_compressed('trees2.npz',x=np.r_[q['x'],TX[:,0]].astype(np.float32),z=np.r_[q['z'],TX[:,1]].astype(np.float32),h=np.r_[q['h'],TX[:,2].astype(np.uint8)]);print('street trees',len(TX))
