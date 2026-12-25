@@ -1,5 +1,5 @@
 // The city on screen: streams tiles around the camera and shades them. Facades are drawn in the shader from the real footprint, height and use of each building.
-import { Gates } from './gates.js'; import { PLOTS, PLOTS_HEAD, plotUniform } from './grounds.js'; import * as THREE from 'three'; import { U, MODE, skr, loadArray, GLSL_NOISE, canvasTex, instDepth, L_VIEW } from '../game/gfx.js'; import { instanceTrees } from '../game/veg.js'; import { WALL, FHEAD, HASH } from './facade.js'; import { Grass, Lawn, Litter } from './grass.js'; import { Signs } from './signs.js'; import { DET, DN } from './bld.js'; import { City } from './city.js'; import { loadLandmarks, addLandmarks, clearLandmarks, FAC } from './landmarks.js'; import { TS } from './decode.js'; import { PLACE, dataURL } from './places.js'; import { edge } from './edge.js'; import { street } from './street.js'; import { bloom } from './bloom.js'; import { art } from './artwork.js'; import { marks, TX, SOIL, SLOPES, ROAD, PATH, VERGE, LAND, RELIEF } from './soil.js';
+import { Gates } from './gates.js'; import { PLOTS, PLOTS_HEAD, plotUniform } from './grounds.js'; import * as THREE from 'three'; import { U, MODE, skr, loadArray, GLSL_NOISE, canvasTex, instDepth, L_VIEW } from '../game/gfx.js'; import { instanceTrees } from '../game/veg.js'; import { WALL, FHEAD, HASH } from './facade.js'; import { Grass, Lawn, Litter } from './grass.js'; import { Signs } from './signs.js'; import { DET, DN } from './bld.js'; import { City } from './city.js'; import { loadLandmarks, addLandmarks, clearLandmarks, FAC } from './landmarks.js'; import { TS } from './decode.js'; import { PLACE, dataURL } from './places.js'; import { edge } from './edge.js'; import { street } from './street.js'; import { bloom } from './bloom.js'; import { art } from './artwork.js'; import { marks, TX, SOIL, SLOPES, ROAD, PATH, VERGE, SANDWAY, LAND, RELIEF } from './soil.js';
 const SN = 1024, SP = 2; // sun shadow map: 1024 px, 2 m each, moves with the car
 const COMMON = GLSL_NOISE + /* glsl */`
 ` + HASH;
@@ -17,16 +17,16 @@ const STREET = /* glsl */`{ int kd = int( vB.x + 0.5 ); float cl = floor( vB.y +
     if ( kd == 0 ) { float ed = hw - abs( x ); c = mix( c, vec3( 0.30, 0.245, 0.18 ) * ( 0.7 + 0.5 * n2 ), smoothstep( cl < 4.5 ? 0.55 : 1.0, 0.0, ed + n2 * 0.5 - 0.2 ) * ( cl < 4.5 ? 0.6 : 0.85 ) ); } // dust gathers at the edge
     #endif
     if ( kd == 0 ) {
-      if ( cl < 4.5 ) { float wear = smoothstep( 0.25, 0.55, n2 * 0.6 + n1 * 0.4 ), m = 0.0, y = 0.0, lw = 2.0 * hw / ln, on = smoothstep( 9.0, 11.0, J ), p = ( x + hw ) / lw, q = abs( fract( p + 0.5 ) - 0.5 ) * lw; float inn = step( 0.5, p ) * step( p, ln - 0.5 ); float mid = ( fl & 1 ) == 1 ? 0.0 : bx( abs( x ), -1.0, lw * 0.3, 0.01 ); float dash = bx( fract( s / 9.0 ), 0.0, 0.34, fs / 9.0 ); m = bx( q, -1.0, 0.065, fx ) * inn * mix( dash, 1.0, mid * step( cl, 2.5 ) ); y = mid * m * step( cl, 2.5 ); m = max( m, bx( hw - abs( x ), 0.28, 0.41, fx ) * step( cl, LN ) ); m *= on;
+      if ( cl < 4.5 ) { float wear = smoothstep( 0.25, 0.55, n2 * 0.6 + n1 * 0.4 ), m = 0.0, y = 0.0, lw = 2.0 * hw / ln, on = smoothstep( 9.0, 11.0, J ) * step( mod( float( fl ), 64.0 ), 31.5 ), p = ( x + hw ) / lw, q = abs( fract( p + 0.5 ) - 0.5 ) * lw; float inn = step( 0.5, p ) * step( p, ln - 0.5 ); float mid = ( fl & 1 ) == 1 ? 0.0 : bx( abs( x ), -1.0, lw * 0.3, 0.01 ); float dash = bx( fract( s / 9.0 ), 0.0, 0.34, fs / 9.0 ); m = bx( q, -1.0, 0.065, fx ) * inn * mix( dash, 1.0, mid * step( cl, 2.5 ) ); y = mid * m * step( cl, 2.5 ); m = max( m, bx( hw - abs( x ), 0.28, 0.41, fx ) * step( cl, LN ) ); m *= on;
         #ifdef SANDY
-        float chip = smoothstep( 0.30, 0.58, N1_.b * 0.40 + N1_.a * 0.35 + N0_.b * 0.15 + 0.16 * gCv - 0.10 ), run = smoothstep( 0.44, 0.58, tv_( vec2( 0.003, 1.0 / 570.0 ), cl * 0.31 + step( 0.0, x ) * 0.43 * step( hw * 0.5, abs( x ) ), 6.0 ).r ), LW = mix( chip * run * 0.72 * smoothstep( 0.3, 1.5, hw - abs( x ) + n1 * 0.9 ) , 0.35 + 0.45 * chip, step( cl, 2.5 ) );
+        float chip = smoothstep( 0.30, 0.58, N1_.b * 0.40 + N1_.a * 0.35 + N0_.b * 0.15 + 0.16 * gCv - 0.10 ), run = smoothstep( 0.44, 0.58, tv_( vec2( 0.003, 1.0 / 570.0 ), cl * 0.31 + step( 0.0, x ) * 0.43 * step( hw * 0.5, abs( x ) ), 6.0 ).r ), LW = mix( ( 0.22 + 0.66 * chip ) * ( 0.45 + 0.55 * run ) * smoothstep( 0.3, 1.5, hw - abs( x ) + n1 * 0.9 ) , 0.35 + 0.45 * chip, step( cl, 2.5 ) );
         #else
         float LW = 0.45 + 0.5 * wear;
         #endif
         float z = bx( J, hw + 1.6, hw + 4.8, 0.05 ) * step( cl, 3.5 ) * bx( abs( fract( x / 1.0 ) - 0.5 ), 0.0, 0.26, fx ) * bx( abs( x ), -1.0, hw - 0.3, 0.05 ); m = max( m, z ); m = max( m, bx( J, hw + 5.6, hw + 5.95, 0.03 ) * step( cl, 3.5 ) * step( abs( x ), hw - 0.3 ) ); c = mix( c, mix( vec3( 0.62, 0.61, 0.57 ), vec3( 0.62, 0.42, 0.07 ), y ), clamp( m, 0.0, 1.0 ) * LW ); float tr = bx( abs( fract( p ) - 0.5 ), 0.18, 0.34, 0.08 ); c *= 1.0 - 0.10 * tr * ( 1.0 - m ); } }
     gR = 0.84; }
   #ifdef SANDY
-  else if ( kd == 1 ) { c = soil_( w, 0.15 ); gR = 0.96; }
+  else if ( kd == 1 ) ${SANDWAY}
   else if ( kd == 2 ) ${PATH}
   else if ( kd == 8 ) ${VERGE}
   #else

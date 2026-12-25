@@ -205,4 +205,115 @@ def mk_bazaar(lods): # the long red roof opposite: clinic, tea shop, mobile repa
         for t,a,e,y_,w,h in(sg if l==0 else []): p=P(a,e);board(p[0],S.y+y_,p[1],n[0],n[1],w,h,t)
         lods.append(b)
     S.solid(shapely.Polygon([P(a,e) for a,e in((X0,-D-.1),(X1,-D-.1),(X1,.4),(X0,.4))]),3.6);[S.solid(shapely.Point(*P(a,e)).buffer(.2,1),8) for a,e in((11.9,4.5),(15.0,4.5),(-10.6,4.6))];return S
-def market_all(): return {'bulbul':mk_bulbul,'pappu':mk_pappu,'bazaar':mk_bazaar}
+# ---- Dahmi Kalan Road at the school. The gate and its board, the wall, the verandah block and the shed come from the same kind of panoramas (April 2026)
+SCH=((132.3,563.3),256.);STB=((102.2,560.7),71.4);GAN=((647.9,1414.0),18.6)
+OCS=(.60,.34,.085);RUS=(.36,.085,.055);CRS=(.66,.60,.47)
+def mk_school(lods):
+    o,ry=SCH;P=mk_frame(o,ry);S=Site('Mahatma Gandhi Govt. School',o[0],o[1],dem(*o),800,150);S.hide=[[158.3,583.7],[135.3,554.4]];gy=lambda a,e:dem(*P(a,e))-S.y;n=P(0,1)-P(0,0)
+    for l in(0,1):
+        b=B(l);rng=np.random.default_rng(53)
+        with b.at(0,0,0,ry):
+            def wall(x0,x1,h=2.2,cap=RUS,col=CRS): # rendered wall in steps with the ground, painted coping
+                m=max(1,int(round((x1-x0)/4)));w=(x1-x0)/m
+                for i in range(m): x=x0+(i+.5)*w;y=gy(x,0);b.box(w,h+.5,.22,x,y-.5,0,PLASTER,np.array(col)*rng.uniform(.95,1.04));b.box(w,.13,.32,x,y+h,0,PLASTER,cap,bottom=True);b.box(w,.38,.235,x,y-.1,0,PLASTER,np.array(col)*.72)
+            wall(-15.5,-3.65);wall(6.7,17.2);wall(-44,-15.5,1.7,(.42,.36,.27),(.55,.45,.31))
+            for x0,x1 in((-3.65,-2.65),(2.42,3.55),(5.4,6.7)): x=(x0+x1)/2;y=gy(x,0);b.box(x1-x0,3.0,.62,x,y-.5,0,PLASTER,CRS);b.box(x1-x0+.14,.16,.76,x,y+2.5,0,PLASTER,RUS,bottom=True);b.box(x1-x0-.1,.14,.5,x,y+2.66,0,PLASTER,RUS);l or b.box(.42,.34,.01,x,y+1.75,.32,13,(.62,.50,.12))
+            for x0,x1,h in((-2.62,-.12,1.95),(-.08,2.40,1.95),(3.58,5.38,1.75)): # barred gates
+                y=gy((x0+x1)/2,0)+.08;[b.bar((x0,y+q,0),(x1,y+q,0),.05,STEEL,MK_DK_,4) for q in(.05,h*.5,h)];[b.bar((x,y,0),(x,y+h,0),.045,STEEL,MK_DK_,4) for x in(x0,x1)];l or [b.bar((x,y,0),(x,y+h+.1,0),.022,STEEL,MK_DK_,4) for x in np.arange(x0+.14,x1,.14)]
+            # the board across the gate on two pipes
+            yb=gy(1.6,0);[b.cyl(.075,6.2,x,yb-.2,.45,STEEL,MK_DK_,8) for x in(-2.55,5.95)]
+            with b.at(1.65,yb+5.35,.45,0):
+                b.box(9.7,1.36,.16,0,-.68,0,13,(.66,.56,.42),bottom=True);b.box(7.4,1.24,.18,0,-.62,0,13,(.035,.25,.42),bottom=True);[b.box(.7,.62,.19,x,-.30,0,13,(.05,.34,.48),bottom=True) for x in(-4.25,4.25)];b.box(5.0,.10,.19,0,-.34,0,13,(.60,.58,.50),bottom=True);b.box(6.2,.09,.19,0,-.50,0,13,(.60,.45,.12),bottom=True)
+            # pictures painted on the wall, left without portraits
+            for x,w,c in((-9.9,2.7,(.62,.33,.05)),(9.4,3.6,(.52,.56,.56))):
+                y=gy(x,0)+.55;b.box(w,1.25,.012,x,y,.115,13,c);b.box(w*.86,.16,.014,x,y+.95,.115,13,(.62,.58,.50));l or [b.box(w*.36,.07,.014,x-w*.2,y+.70-i*.16,.115,13,(.25,.08,.05)) for i in range(4)];l or b.disc and [b.box(.36,.36,.014,x+w*.26,y+.25,.115,13,(.10,.28,.12))]
+            # water tank behind the wall and the tin roof over the cycles
+            yt=gy(-13.5,-3);b.cyl(2.6,2.7,-13.6,yt-.2,-3.4,PLASTER,(.62,.47,.47),24);b.cyl(2.68,.22,-13.6,yt+2.4,-3.4,PLASTER,RUS,24);b.disc(2.6,-13.6,yt+2.55,-3.4,PLASTER,(.45,.40,.36),24);tank(b,-13.2,yt+2.55,-3.4,1.15,(.60,.60,.58))
+            for x in(-9.8,-6.6,-3.4): [b.cyl(.05,2.9,x,gy(x,z)-.1,z,STEEL,MK_DK_,6) for z in(-4.4,-7.6)]
+            yc=gy(-6.6,-6);b.box(8.0,.10,4.4,-6.5,yc+2.8,-6.0,STEEL,(.10,.085,.075),bottom=True)
+            # a clump of weeds, rubble and the iron frame of a bench on the verge
+            if not l:
+                for _ in range(15): x,z=rng.uniform(-24,-7),rng.uniform(1.0,6.4);bloom(b,x,gy(x,z)-.05,z,rng.uniform(.5,1.1),rng.uniform(.35,.95),None,rng,70,(.10,.14,.045))
+                for _ in range(20): x,z=rng.uniform(-14,-3),rng.uniform(1,7);r=rng.uniform(.08,.24);b.box(r*2,r,r*1.5,x,gy(x,z)-.03,z,CONC,np.array((.44,.38,.31))*rng.uniform(.7,1.2))
+            y=gy(-4.9,4.2);YB=(.62,.40,.05);[b.bar((x,y-.05,z),(x,y+(1.05 if z<4 else .5),z),.05,STEEL,YB,5) for x in(-6.3,-3.7) for z in(3.8,4.6)];[b.bar((-6.3,y+h,z),(-3.7,y+h,z),.05,STEEL,YB,5) for h,z in((.5,3.8),(.5,4.6),(.78,3.8),(1.05,3.8),(.5,4.2))]
+            for i,x in enumerate(np.arange(-40,-6,5.2)): y=gy(x,8.6);b.bar((x,y-.3,8.6),(x+rng.uniform(-.25,.25),y+rng.uniform(1.2,1.6),8.6+rng.uniform(-.2,.2)),.055,STEEL,(.20,.09,.05),4)
+            # shops to the right of the wall
+            for i,(c,k) in enumerate((((.07,.07,.075),0),((.20,.09,.05),1),((.10,.10,.11),0))):
+                x=19.4+i*4.3;z=.9;y=gy(x,z)
+                with b.at(x,y,z):
+                    b.box(4.2,.35,4.4,0,-.2,-1.9,CONC,(.42,.38,.32));b.box(4.2,2.9,.06,0,.1,-3.9,PLASTER,c);[b.box(.08,2.9,3.9,q,.1,-1.95,PLASTER,c) for q in(-2.1,2.1)];mk_sheets(b,-2.2,2.2,-4.2,1.5,3.15,2.85,[(.10,.10,.105),(.17,.15,.13)],rng);b.box(4.0,.62,.05,0,2.32,.04,13,[(.50,.05,.20),(.08,.10,.32),(.55,.36,.06)][i],bottom=True)
+                    if k: shutter(b,0,.15,3.7,2.1,-.02,(.24,.25,.26))
+                    else: glazing(b,-1.9,1.0,.15,2.3,-.05,3,(.30,.30,.30),(.05,.06,.07));mk_shelf(b,-1.9,1.9,.7,2.0,-3.85,rng);b.box(.9,2.1,.05,1.5,.15,-.03,PLASTER,(.09,.04,.03))
+            y=gy(17.6,2.6);[b.bar((x,y-.2,2.6),(x,y+1.0,2.6),.09,STEEL,MK_DK_,5) for x in(17.6,)];b.box(2.3,2.0,.10,17.6,y+1.0,2.6,13,(.60,.20,.30),bottom=True);b.box(1.0,1.1,.12,18.0,y+1.5,2.6,13,(.45,.05,.12),bottom=True)
+            # the verandah block along the yard: ochre, plinth and pillars in rust
+        A=np.array((134.6,581.5));Bv=np.array((180.2,596.6));d=(Bv-A)/np.hypot(*(Bv-A));L=float(np.hypot(*(Bv-A)));m=(A+Bv)/2;nn_=np.array((d[1],-d[0]));rb=float(np.degrees(np.arctan2(nn_[0],nn_[1])));m=m+nn_*6.2
+        with b.at(m[0]-S.x,dem(*m)-S.y,m[1]-S.z,rb):
+            b.box(L,.95,8.4,0,-.5,-4.2,CONC,RUS);b.box(L,3.3,5.8,0,.45,-5.5,PLASTER,OCS);b.box(L+.5,.24,8.9,0,3.75,-4.1,PLASTER,OCS,bottom=True);b.box(L+.52,.10,8.92,0,3.70,-4.1,PLASTER,RUS,bottom=True);k=int(L/3.4)
+            for i in range(k+1): x=-L/2+.2+i*(L-.4)/k;b.box(.34,3.3,.34,x,.45,-.3,PLASTER,OCS);b.box(.40,.7,.40,x,.45,-.3,PLASTER,RUS)
+            for i in range(k): x=-L/2+(i+.5)*L/k;(b.box(1.15,2.2,.05,x,.45,-2.57,PLASTER,(.05,.13,.16)) if i%3==1 else (b.box(1.5,1.25,.04,x,1.35,-2.58,PLASTER,(.03,.035,.04)),l or [b.bar((x-.7+j*.2,1.35,-2.53),(x-.7+j*.2,2.6,-2.53),.02,STEEL,(.30,.12,.07),4) for j in range(8)]))
+            tank(b,-L*.3,3.95,-6,1);tank(b,L*.25,3.95,-6,1)
+        if l==0: p=P(1.65,.55);board(p[0],S.y+yb+5.35+.16,p[1],n[0],n[1],7.1,.62,'MAHATMA GANDHI GOVT. SCHOOL')
+        lods.append(b)
+    line=lambda a0,a1:shapely.LineString([P(a0,0),P(a1,0)]).buffer(.2,cap_style=2)
+    S.solid(line(-44,-2.65),2.2);S.solid(line(-2.65,6.7),2.4);S.solid(line(6.7,17.2),2.2);S.solid(shapely.Polygon([P(a,e) for a,e in((17.2,-3.1),(30.2,-3.1),(30.2,1.0),(17.2,1.0))]),3);S.solid(shapely.Point(*P(-13.6,-3.4)).buffer(2.6,3),2.6)
+    q=[A,Bv,Bv-nn_*0+nn_*6.0,A+nn_*6.0];S.solid(shapely.Polygon([A-nn_*2,Bv-nn_*2,Bv+nn_*6.2,A+nn_*6.2]),3.8);S.solid(shapely.LineString([P(-6.3,4.2),P(-3.7,4.2)]).buffer(.4,cap_style=2),1);return S
+def mk_stationers(lods): # the long white block opposite the school: a gateway through it, shops under a tin awning, a railing with white posts on the roof; the bakery stall beside it
+    o,ry=STB;P=mk_frame(o,ry);S=Site('Kumawat Stationers',o[0],o[1],dem(*o),800,150);S.hide=[[91,559],[101,548],[106.5,532]];gy=lambda a,e:dem(*P(a,e))-S.y;n=P(0,1)-P(0,0);sg=[];L=34.2;D=9.6;WH=(.78,.77,.73);GP=5.2
+    for l in(0,1):
+        b=B(l);rng=np.random.default_rng(59)
+        with b.at(0,0,0,ry):
+            y=max(gy(a,.2) for a in np.linspace(0,L,8))+.12
+            with b.at(0,y,0):
+                b.box(L-GP,1.0,D+.6,GP+(L-GP)/2,-.9,-D/2+.1,CONC,(.46,.42,.36))
+                b.box(L-GP,4.0,D-.6,GP+(L-GP)/2,.05,-D/2-.3,PLASTER,(.62,.60,.55));b.box(.5,4.0,D,.25,-.9+.9,-D/2,PLASTER,WH);b.box(.5,4.9,D,.25,-.9,-D/2,PLASTER,(.66,.58,.44));b.box(L,.34,D+.5,L/2,3.9,-D/2+.1,PLASTER,WH,bottom=True) # first floor on a gateway
+                b.box(L-4.2,3.3,D-.1,4.2+(L-4.2)/2,4.2,-D/2-.05,PLASTER,WH);b.box(4.2,3.3,.2,2.1,4.2,-2.4,PLASTER,(.60,.57,.52));b.box(L+.3,.26,D+.7,L/2,7.4,-D/2+.1,PLASTER,WH,bottom=True);b.box(.25,3.3,.25,.12,4.2,.05,PLASTER,WH)
+                [b.bar((.1,4.25+h,.1),(4.2,4.25+h,.1),.05,STEEL,MK_DK_,4) for h in(.15,.55,.95)];b.box(1.0,2.1,.05,1.3,4.25,-2.28,PLASTER,(.25,.17,.12));ac(b,3.4,6.2,.08);b.box(1.4,1.2,.05,3.2,4.9,-2.28,PLASTER,(.05,.05,.05))
+                xs=np.arange(5.2,L-.9,1.95)
+                for i,x in enumerate(xs): w=1.35 if i%4!=2 else .8;b.box(w,1.25,.03,x+.4,5.35,.005,PLASTER,(.05,.045,.04));b.box(w-.14,1.12,.035,x+.4,5.42,.012,PLASTER,[(.30,.20,.13),(.22,.16,.12),(.09,.10,.11)][int(rng.integers(3))]);b.box(.05,1.15,.05,x+.4,5.40,.02,PLASTER,(.03,.03,.03))
+                [b.box(.26,7.9,.14,x,0,.03,PLASTER,WH) for x in np.arange(GP+.1,L,5.75)]
+                for x in np.arange(.15,L+.1,4.25): b.box(.24,.95,.24,x,7.6,.05,PLASTER,WH)
+                [b.bar((.1,7.66+h,.05),(L-.1,7.66+h,.05),.045,STEEL,MK_DK_,4) for h in(.2,.75)];l or [b.bar((x,7.86+(i%2)*.5,.05),(x+.55,7.86+(1-i%2)*.5,.05),.025,STEEL,MK_DK_,4) for i,x in enumerate(np.arange(.4,L-1,.55))]
+                for x in(7.2,12.6): # solar water heaters
+                    with b.at(x,7.65,-2.4): b.quad((-1,.25,.6),(1,.25,.6),(1,1.15,-.5),(-1,1.15,-.5),GLASS,(.02,.025,.05));b.cyl(.01,.01,0,0,0,STEEL,(.5,.5,.5),4);b.bar((-1.1,1.25,-.55),(1.1,1.25,-.55),.36,STEEL,(.55,.55,.54),8)
+                b.box(5,1.9,4,L-4,7.65,-6,PLASTER,(.66,.60,.50))
+                # shops: a, b, front
+                for x0,x1,k in((5.4,8.9,'door'),(8.9,12.6,'open'),(12.6,16.4,'shut'),(16.4,21.6,'food'),(21.6,27.0,'food'),(27.0,30.6,'shut'),(30.6,34.0,'open')):
+                    xm,w=(x0+x1)/2,x1-x0-.3
+                    if k=='shut': shutter(b,xm,.1,w,2.9,.04,(.24,.235,.22))
+                    elif k=='door': b.box(w,2.9,.05,xm,.1,.02,PLASTER,(.03,.03,.035));glazing(b,x0+.2,x1-.2,.15,2.8,.06,3,(.42,.40,.36),(.05,.065,.07))
+                    else:
+                        b.box(w,2.9,.04,xm,.1,.015,PLASTER,(.07,.06,.055));mk_shelf(b,x0+.25,x1-.25,.9,2.4,.0,rng,4);b.box(w-.9,.98,.6,xm-.3,.1,.75,PLASTER if k=='food' else GLASS,(.44,.36,.24) if k=='food' else (.16,.19,.20));b.box(w-.8,.04,.7,xm-.3,1.08,.75,STEEL,(.42,.42,.40),bottom=True)
+                        if k=='food': l or mk_plates(b,xm-.3-(w-.9)/2+.05,xm-.3+(w-.9)/2-.05,.16,1.02,1.06,6,2,(.50,.30,.10),rng);b.cyl(.2,.24,xm+.6,1.12,.75,STEEL,(.42,.42,.41),12);cooler(b,x1-.55,.75,RD)
+                mk_sheets(b,5.4,16.6,.1,2.75,3.30,3.02,[(.30,.31,.31),(.34,.34,.33)],rng);[b.cyl(.045,3.1,x,-.1,2.6,STEEL,MK_DK_,6) for x in(5.6,11,16.4)];mk_sheets(b,16.7,L+.1,.1,2.5,3.35,3.10,[(.36,.24,.14),(.28,.27,.25)],rng);[b.cyl(.045,3.1,x,-.1,2.35,STEEL,MK_DK_,6) for x in(22,28,33.8)]
+                b.box(10.6,1.0,.09,11.0,3.02,2.78,13,(.62,.62,.60),bottom=True);b.box(10.6,.10,.11,11.0,3.02,2.78,13,(.05,.18,.42),bottom=True);sg.append(('KUMAWAT STATIONERS',11.0,2.84,y+3.58,9.6,.70))
+                b.box(8.6,.72,.08,21.2,3.72,2.4,13,(.64,.36,.14),bottom=True);sg.append(('PARATHA CORNER' if 0 else 'PARATHA',22.6,2.46,y+4.09,4.2,.56));b.box(10.2,.78,.07,22.4,2.90,2.55,13,(.60,.56,.50),bottom=True);l or [(b.box(.55,.5,.01,x,3.04,2.59,13,(.45,.14,.05)),b.box(1.0,.30,.01,x+1.0,3.14,2.59,13,(.52,.05,.04))) for x in(18.6,21.2,23.8,26.0)]
+                b.box(5.5,.7,.07,30.8,3.05,2.5,13,(.10,.14,.40),bottom=True)
+            mk_carpet(b,P,5.4,L-.2,.55,4.9,gy,[(.52,.46,.37),(.55,.48,.39),(.48,.42,.33)],rng,.42,.05);b.box(.35,.5,6.2,5.2,gy(5.2,3)-.15,2.9,CONC,(.50,.46,.39));l or [b.box(.3,.03,4.3,x,gy(x,2.7)+.05,2.7,CONC,(.40,.15,.11)) for x in(9.5,17.5,25.5)]
+            # bakery stall south of the gateway, under the neem
+            with b.at(-4.6,gy(-4.6,.5),.6):
+                b.box(8.4,2.9,.06,0,-.1,-4.2,PLASTER,(.05,.05,.06));[b.box(.06,2.9,4.2,x,-.1,-2.1,PLASTER,(.06,.055,.06)) for x in(-4.2,4.2)];mk_sheets(b,-4.4,4.4,-4.5,1.3,3.15,2.80,[(.16,.13,.10),(.24,.24,.24)],rng);mk_shelf(b,-3.9,3.9,.8,2.2,-4.1,rng);cooler(b,-3.5,-.6,(.05,.12,.36));cooler(b,-2.6,-.6,(.05,.12,.36));cooler(b,3.5,-.6,RD);b.box(3.6,1.0,.6,.6,0,-.5,GLASS,(.17,.16,.13));b.box(3.7,.04,.7,.6,1.0,-.5,STEEL,(.40,.40,.38),bottom=True)
+                b.box(6.4,.82,.07,.8,2.42,1.34,13,(.035,.06,.24),bottom=True);b.box(3.2,.80,.07,-2.9,2.95,1.30,13,(.04,.10,.34),bottom=True);p0=y*0;l or mk_plates(b,-1.6,3.9,1.98,2.36,1.33,8,1,(.05,.05,.06),rng)
+                for x,z,r,c in((-1.6,2.6,20,(.55,.05,.04)),(-.8,3.1,200,(.55,.05,.04)),(1.0,2.7,-20,(.32,.48,.05)),(1.8,3.2,170,(.60,.46,.05)),(2.9,2.6,10,(.55,.05,.04))): chair(b,x,z,r,c)
+        if l==0:
+            for t,a,e,yy,w,h in sg+[('TIWARI BAKERS & FAST FOOD',-3.8,2.0,gy(-4.6,.5)+2.86,5.9,.52)]: p=P(a,e);board(p[0],S.y+yy,p[1],n[0],n[1],w,h,t)
+        lods.append(b)
+    R=lambda a0,a1,e0,e1:shapely.Polygon([P(a,e) for a,e in((a0,e0),(a1,e0),(a1,e1),(a0,e1))]);S.solid(R(GP,L,-D,.9),7.6);S.solid(R(0,.5,-D,.1),7.6);S.solid(R(-8.9,-.35,-3.7,.6),3);return S
+def mk_gantry(lods): # green board over the road where it leaves the highway, and the bare steel frame of a tall hoarding
+    o,ry=GAN;S=Site('Manipal University gantry',o[0],o[1],dem(*o),1200,220);th=np.radians(ry);ax=np.array((np.cos(th),-np.sin(th)));nz_=np.array((np.sin(th),np.cos(th)));GR=(.02,.20,.10);GY=(.30,.31,.31);W=6.6
+    for l in(0,1):
+        b=B(l)
+        with b.at(0,0,0,ry):
+            ys=[dem(*(np.array(o)+ax*s*W))-S.y for s in(-1,1)]
+            for s,y in zip((-1,1),ys): [b.cyl(.09,7.6-y,s*W+q,y-.3,0,STEEL,GR,8) for q in(-.3,.3)];l or [b.bar((s*W-.3,y+h,0),(s*W+.3,y+h+.55,0),.035,STEEL,GR,4) for h in np.arange(.2,6.6-y,.6)];b.box(1.1,.5,.8,s*W,y-.3,0,CONC,(.45,.41,.35))
+            b.box(2*W+1.2,1.05,.14,0,6.15,0,13,GR,bottom=True);[b.bar((-W-.6,h,0),(W+.6,h,0),.07,STEEL,GY,5) for h in(6.1,7.25)]
+        q=np.array((630.6,1389.4))
+        with b.at(q[0]-S.x,dem(*q)-S.y,q[1]-S.z,ry):
+            [b.bar((i*.55,-.3,j*.55),(i*.55,12.2,j*.55),.11,STEEL,GY,5) for i in(-1,1) for j in(-1,1)];N=9 if not l else 3
+            for i in range(N): h0,h1=12*i/N,12*(i+1)/N;[(b.bar((-.55,h0,j*.55),(.55,h1,j*.55),.05,STEEL,GY,4),b.bar((j*.55,h1,-.55),(j*.55,h0,.55),.05,STEEL,GY,4)) for j in(-1,1)]
+            for z in(-.5,.5): [b.bar((-4.6,h,z),(4.6,h,z),.09,STEEL,GY,5) for h in(12.2,18.6)];[b.bar((x,12.2,z),(x,18.6,z),.07 if abs(x)<4 else .1,STEEL,GY,4) for x in np.linspace(-4.6,4.6,4 if l else 9)];l or [b.bar((-4.6+i*1.84,12.2+(i%2)*6.4,z),(-4.6+(i+1)*1.84,18.6-(i%2)*6.4,z),.05,STEEL,GY,4) for i in range(5)]
+            b.box(8.2,.7,.05,.3,17.5,.58,13,(.03,.10,.36),bottom=True);b.box(1.8,.6,1.8,0,-.3,0,CONC,(.45,.41,.35))
+        if l==0: [board(o[0]+nz_[0]*.12*s,S.y+6.70,o[1]+nz_[1]*.12*s,nz_[0]*s,nz_[1]*s,9.6,.80,'MANIPAL UNIVERSITY JAIPUR ') for s in(1,-1)]
+        lods.append(b)
+    for s in(-1,1): S.solid(shapely.Point(*(np.array(o)+ax*s*W)).buffer(.8,2),6)
+    S.solid(shapely.Point(630.6,1389.4).buffer(.95,1),12);return S
+def market_all(): return {'school':mk_school,'stationers':mk_stationers,'gantry':mk_gantry,'bulbul':mk_bulbul,'pappu':mk_pappu,'bazaar':mk_bazaar}

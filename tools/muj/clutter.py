@@ -190,7 +190,7 @@ for z in(296,312,327,366,404,420): one('stools',MU,z,-1,3.0,0)
 for z in(494,502,562,620,710,792,800,882,920): one('stools',DK,z,1 if z in(494,562,710,792,882,920) else -1,3.0,0)
 for k in('bin','board'): items[k]=[(v+180)%360 if i%5==2 else v for i,v in enumerate(items[k])]
 # the market at the junction has its own stalls and stools (market.py)
-MKT=shapely.Polygon([(118,400),(131,400),(138,430),(139,452),(135,510),(118,510)])
-for k in('thela','stall','stools','auto'): items[k]=[v for i in range(0,len(items[k]),5) if not MKT.contains(PT(items[k][i]/100,items[k][i+1]/100)) for v in items[k][i:i+5]]
+MKT=shapely.Polygon([(118,400),(131,400),(138,430),(139,452),(135,510),(118,510)]).union(shapely.Polygon([(96,575),(116,524),(131,528),(130,552),(136,556),(136,600),(122,600),(118,566),(108,578)]))
+for k in('thela','stall','stools','auto','hatch','sedan','suv'): items[k]=[v for i in range(0,len(items[k]),5) if not MKT.contains(PT(items[k][i]/100,items[k][i+1]/100)) for v in items[k][i:i+5]]
 items={k:v for k,v in items.items() if v};json.dump(dict(items=items,fence=fence),open(D+'/clutter.json','w'),separators=(',',':'))
 print({k:len(v)//5 for k,v in items.items()},'fence',len(fence),os.path.getsize(D+'/clutter.json')//1024,'kB')

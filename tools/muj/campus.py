@@ -38,5 +38,5 @@ def zones(E,pad=0):
     Z=[]
     for n,k,x,z,r in hot(E): a=np.radians(face(E,x,z));u=np.array([np.cos(a),-np.sin(a)]);f=np.array([np.sin(a),np.cos(a)]);x0,x1,b0,b1=ZONE[k];Z.append(_s.Polygon([np.array([x,z])+u*i+f*j for i,j in((x0-pad,b0-pad),(x1+pad,b0-pad),(x1+pad,b1),(x0-pad,b1))]))
     return Z+[_s.Polygon(HKP)]
-NEEMS=[(129.4,420.0,9),(131.3,426.9,8),(135.3,431.4,9),(126.9,414.9,6),(134.6,456.6,8)] # over the stalls at the junction
+NEEMS=[(129.4,420.0,9),(131.3,426.9,8),(135.3,431.4,9),(126.9,414.9,6),(134.6,456.6,8),(105.4,564.6,9),(125.2,575.2,7),(139.5,560.5,7),(142.5,567.5,8),(149,563,7),(147,574.5,8),(155,570,7),(138,549,7),(221.0,1018.8,9)] # over the stalls at the junction
 SHOPS=[(n,c,x,z) for c,L in {'cafe':[('Cafe DR Khokha',630,-408),('Jaipur Cafe',51,434),('Du Cafe',515,560),('Tejasvi Cafe',632,-437),('Sukoon Cafe',807,-613),('CraveOnn',856,-563),('Pioneer Cafe',786,-379),('The Yumzee Cafe',258,-98)],'restaurant':[('Chill Out Restaurant',-155,-456),('Temptation Jaipur',-164,-522),('Burger Farm',-50,129),('Home Pizza',90,586),('Kumawat Paratha Junction',110,534),('Paratha Junction A to Z',474,-292)],'hotel':[('Townhouse Highway King',627,334)]}.items() for n,x,z in L]

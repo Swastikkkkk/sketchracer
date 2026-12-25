@@ -31,7 +31,7 @@ def edges(clip):
                 if np.allclose(Q[0],P[0]): e[0]=nn[a]
                 if np.allclose(Q[-1],P[-1]): e[1]=nn[b]
                 name=ROADS.get(id) or t.get('name','');name='' if re.search(r'(?i)subway|corridor|academic block|footway|footpath|tarck|track',name) else name;name=re.sub(r'\s*,.*','',name).replace('MUJ campus road','MUJ Campus Road').replace('MUJ Campus road','MUJ Campus Road');lv=int(float(t.get('layer','0'))) if t.get('bridge') else 0
-                w=(12.4 if id=='758426673' and -125<Q[:,1].mean()<300 else 0) or WIDTH.get(id) or float(re.sub('[^0-9.]','',t.get('width',''))or 0) or (6.8 if t.get('oneway')=='yes' and cl==4 else W2[cl]);unp=cl==11 or t.get('surface') in('unpaved','dirt','gravel','sand','ground') or id in DIRT and Q[:,1].mean()<DIRT[id]
+                w=(12.4 if id=='758426673' and -125<Q[:,1].mean()<300 else 0) or WIDTH.get(id) or float(re.sub('[^0-9.]','',t.get('width',''))or 0) or (6.8 if t.get('oneway')=='yes' and cl==4 else W2[cl]);unp=cl==11 or t.get('surface') in('unpaved','dirt','gravel','sand','ground') or cl==6 and 100<Q[:,0].mean()<640 and 430<Q[:,1].mean()<640 or id in DIRT and Q[:,1].mean()<DIRT[id]
                 E.append([e[0],e[1],cl,t.get('oneway')=='yes',t['highway'].endswith('link'),lv,w,name,Q,unp]);deg[e[0]]+=1;deg[e[1]]+=1
     LEN=[float(np.hypot(*np.diff(e[8],axis=0).T).sum()) for e in E];return E,{},dict(deg),[],LEN,(OX,OY)
 E=edges(None);pickle.dump(E,open('roads.pkl','wb'));os.makedirs('g/tiles',exist_ok=True);G=edges(shapely.Point(0,0).buffer(R-22,64));pickle.dump(G,open('g/roads.pkl','wb'));json.dump([[1e6,1e6,1e6,1e6]],open('g/hidden.json','w'));print('streets',len(E[0]),'inside',len(G[0]),round(sum(G[4])/1000,1),'km')
