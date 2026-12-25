@@ -88,5 +88,5 @@ export const LAND = /* glsl */`{ vec2 w = vW.xz, uv = ( vP.xz + 512.0 ) / 1024.0
   diffuseColor.rgb = c; }`;
 // light on it: slopes from the height the colour part left behind, less sky in the pits, no blue sheen in the shade
 export const RELIEF = [['#include <normal_fragment_maps>', `#include <normal_fragment_maps>
- { float bk = 1.0 - smoothstep( 0.012, 0.07, gF_ ); vec3 sx = - dFdx( vViewPosition ), sy = - dFdy( vViewPosition ), r1 = cross( sy, normal ), r2 = cross( normal, sx ); float dt = dot( sx, r1 ); vec3 sl = ( dFdx( gH ) * r1 + dFdy( gH ) * r2 ) * sign( dt ) / max( abs( dt ), 1e-9 ); sl *= bk / max( 1.0, length( sl ) / 0.9 ); normal = normalize( normal - sl ); }`], ['#include <lights_fragment_end>', `#include <lights_fragment_end>
+ { float bk = 1.0 - smoothstep( 0.008, 0.042, gF_ ); vec3 sx = - dFdx( vViewPosition ), sy = - dFdy( vViewPosition ), r1 = cross( sy, normal ), r2 = cross( normal, sx ); float dt = dot( sx, r1 ); vec3 sl = ( dFdx( gH ) * r1 + dFdy( gH ) * r2 ) * sign( dt ) / max( abs( dt ), 1e-9 ); sl *= bk / max( 1.0, length( sl ) / 0.9 ); normal = normalize( normal - sl ); }`], ['#include <lights_fragment_end>', `#include <lights_fragment_end>
  { float cv = clamp( gCv, 0.35, 1.5 ); reflectedLight.indirectDiffuse *= cv * vec3( 1.26, 1.0, 0.72 ); reflectedLight.indirectSpecular *= 0.35 * cv; reflectedLight.directSpecular *= 0.6; }`]];
