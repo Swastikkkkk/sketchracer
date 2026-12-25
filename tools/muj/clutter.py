@@ -43,7 +43,7 @@ def hidden(p): # behind a wall, seen from the street
     l=MR[int(MRT.nearest(p))][0];return len(WLT.query(LS([p,l.interpolate(l.project(p))]),'intersects'))>0
 TR=np.concatenate(trees);TT=STRtree(shapely.points(TR))
 # ---- placing. size: width, length, and the outline for the car to hit: box, line along or across, ring, nothing
-S=dict(hatch=(1.75,3.8,'box'),sedan=(1.75,4.15,'box'),suv=(1.85,4.3,'box'),bike=(.56,1.92,'long'),scooter=(.56,1.82,'long'),auto=(1.35,2.7,'box'),tipper=(2.6,6.7,'box'),bench=(1.8,.6,'wide'),nopark=(1.1,.72,'wide'),barr=(1.1,.72,'wide'),cone=(.36,.36,''),tyres=(1.7,1.4,'ring'),thela=(1.15,2.4,'box'),stall=(3.4,2.6,'box'),cow=(1.0,2.4,'long'),sand=(3.4,3.4,'ring'),gravel=(3.6,3.6,'ring'),rubble=(2.6,2.6,'ring'),bricks=(1.6,1.0,'box'),keekar=(1.2,1.2,'ring'),stone=(.3,.3,''),stones=(.9,.9,''),brick=(.5,.4,''),tuft=(.3,.3,''),tank=(7.7,7.7,''))
+S=dict(hatch=(1.75,3.8,'box'),sedan=(1.75,4.15,'box'),suv=(1.85,4.3,'box'),bike=(.56,1.92,'long'),scooter=(.56,1.82,'long'),auto=(1.35,2.7,'box'),tipper=(2.6,6.7,'box'),bench=(1.8,.6,'wide'),nopark=(1.1,.72,'wide'),barr=(1.1,.72,'wide'),cone=(.36,.36,''),tyres=(1.7,1.4,'ring'),thela=(1.15,2.4,'box'),stall=(3.4,2.6,'box'),cow=(1.0,2.4,'long'),sand=(3.4,3.4,'ring'),gravel=(3.6,3.6,'ring'),rubble=(2.6,2.6,'ring'),bricks=(1.6,1.0,'box'),keekar=(1.2,1.2,'ring'),stone=(.3,.3,''),stones=(.9,.9,''),brick=(.5,.4,''),tuft=(.3,.3,''),tank=(7.7,7.7,''),bin=(1.0,.42,'wide'),board=(1.8,.3,'wide'),stools=(1.6,1.6,''))
 SMALL={'stone','stones','brick','tuft'};items={k:[] for k in S};fence=[];done=[];cell={}
 def near(g):
     a,b,c,d=g.bounds;return {i for x in range(int(a//8),int(c//8)+1) for y in range(int(b//8),int(d//8)+1) for i in cell.get((x,y),())}
@@ -55,7 +55,7 @@ def lift(x,z):
         d=l.distance(p)
         if d<hw+1.75: q=l.interpolate(l.project(p));a,b=w if x<q.x else o;return 15 if a<q.y<b and d>hw else 4
     i=RT.query(p.buffer(1.4),'intersects');return 4 if any(roads[j][2]<=8 for j in i) else 0
-WHEELS={'bike','scooter','hatch','sedan','suv','auto','tipper','thela','stall','sand','gravel','rubble','bricks','tank','bench','nopark'};from campus import zones;NOCAR=shapely.union_all([LS([(-104,-126),(-91.5,-84),(-70,-26),(-58,2)]).buffer(15),LS([(-172,-345),(-200,-360)]).buffer(12)]+zones(E,1)) # the stalls and the garden gate stay in view
+WHEELS={'bike','scooter','hatch','sedan','suv','auto','tipper','thela','stall','sand','gravel','rubble','bricks','tank','bench','nopark','bin','board','stools'};from campus import zones;NOCAR=shapely.union_all([LS([(-104,-126),(-91.5,-84),(-70,-26),(-58,2)]).buffer(15),LS([(-172,-345),(-200,-360)]).buffer(12)]+zones(E,1)) # the stalls and the garden gate stay in view
 def put(k,x,z,a,s=1,pad=.12,force=False):
     w,l,o=S[k];w*=s;l*=s;g=affinity.translate(affinity.rotate(shapely.box(-w/2,-l/2,w/2,l/2),-np.degrees(a),origin=(0,0)),x,z);p=PT(x,z);g=p.buffer(w/2) if o=='ring' else g
     if len(RT.query(g.buffer(.70),'intersects')) or len(JT.query(g,'intersects')): return False
@@ -183,5 +183,11 @@ for e in E:
         if k=='stone' and lift(x,z): k='stones'
         if k=='tuft' and lift(x,z) and R.random()<.8: continue
         put(k,x,z,a,R.uniform(.6,1.35) if k!='brick' else 1,.02)
+# ---- campus things, after all the rest so that nothing already placed moves: bins and notice boards by the hostels, stools at the stalls. They face the road
+for z in(-300,-215,-128,-40,25,88,150,212,280,345): one('bin',MU,z,-1 if z%2 else 1,1.35,None) or one('bin',MU,z,-1,1.35,None)
+for z in(-20,62,128,205,300): one('board',MU,z,-1 if z in(62,205) else 1,1.9,None)
+for z in(296,312,327,366,404,420): one('stools',MU,z,-1,3.0,0)
+for z in(494,502,562,620,710,792,800,882,920): one('stools',DK,z,1 if z in(494,562,710,792,882,920) else -1,3.0,0)
+for k in('bin','board'): items[k]=[(v+180)%360 if i%5==2 else v for i,v in enumerate(items[k])]
 items={k:v for k,v in items.items() if v};json.dump(dict(items=items,fence=fence),open(D+'/clutter.json','w'),separators=(',',':'))
 print({k:len(v)//5 for k,v in items.items()},'fence',len(fence),os.path.getsize(D+'/clutter.json')//1024,'kB')
