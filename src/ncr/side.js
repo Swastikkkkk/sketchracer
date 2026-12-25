@@ -5,9 +5,11 @@ const near0 = (x, z, r) => Math.hypot(x - 60, z - 10) < r;
 // 2: footpath with a painted kerb, 1: a kerb alone, 0: none. west: the west side of a street running north and south
 export function kerb(name, cls, x, z, west) {
   if (name === 'Manipal University Road') return west ? (z > -335 && z < 285 ? 2 : 0) : (z > -2 && z < 425 ? 2 : 0);
-  if (name === 'Vinayak Marg') return z > -100 && z < 430 ? 2 : 0;
+  if (name === 'Vinayak Marg') return z > (west ? -100 : -12) && z < 430 ? 2 : 0;
   return cls === 8 && near0(x, z, 430) ? 1 : 0;
 }
+// how wide the footpath of poured concrete is, kerb to wall; 0 where the path is of blocks. Its tree pits are in tools/muj/pits.py too
+export const poured = (name, z, west) => name !== 'Vinayak Marg' ? 0 : !west ? 3.4 : z > 184 && z < 234 ? 3.0 : 4.6;
 export function roadside(K) {
   const { t, G, M, fence, dem, other, foreign, high, keep } = K, W = [0, 7.5, 6, 5, 4.6, 4.2, 1.6];
   const q4 = (g, A, B, y0a, y1a, y0b, y1b, nx, nz, a, kd, st, l) => { const i = g.v(A[0], y0a, A[1], nx, 0, nz, a, 0, l, y1a - y0a, kd, 0, st, 0), j = g.v(B[0], y0b, B[1], nx, 0, nz, a + l, 0, l, y1b - y0b, kd, 0, st, 0), k = g.v(B[0], y1b, B[1], nx, 0, nz, a + l, y1b - y0b, l, y1b - y0b, kd, 0, st, 0), m = g.v(A[0], y1a, A[1], nx, 0, nz, a, y1a - y0a, l, y1a - y0a, kd, 0, st, 0); g.q(i, j, k, m); g.q(i, m, k, j); };

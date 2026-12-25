@@ -43,17 +43,18 @@ def hidden(p): # behind a wall, seen from the street
     l=MR[int(MRT.nearest(p))][0];return len(WLT.query(LS([p,l.interpolate(l.project(p))]),'intersects'))>0
 TR=np.concatenate(trees);TT=STRtree(shapely.points(TR))
 # ---- placing. size: width, length, and the outline for the car to hit: box, line along or across, ring, nothing
-S=dict(hatch=(1.75,3.8,'box'),sedan=(1.75,4.15,'box'),suv=(1.85,4.3,'box'),bike=(.56,1.92,'long'),scooter=(.56,1.82,'long'),auto=(1.35,2.7,'box'),tipper=(2.6,6.7,'box'),bench=(1.8,.6,'wide'),nopark=(1.1,.72,'wide'),barr=(1.1,.72,'wide'),cone=(.36,.36,''),tyres=(1.7,1.4,'ring'),thela=(1.15,2.4,'box'),stall=(3.4,2.6,'box'),cow=(1.0,2.4,'long'),sand=(3.4,3.4,'ring'),gravel=(3.6,3.6,'ring'),rubble=(2.6,2.6,'ring'),bricks=(1.6,1.0,'box'),keekar=(1.2,1.2,'ring'),stone=(.3,.3,''),stones=(.9,.9,''),brick=(.5,.4,''),tuft=(.3,.3,''),tank=(7.7,7.7,''),bin=(1.0,.42,'wide'),board=(1.8,.3,'wide'),stools=(1.6,1.6,''))
+S=dict(hatch=(1.75,3.8,'box'),sedan=(1.75,4.15,'box'),suv=(1.85,4.3,'box'),bike=(.56,1.92,'long'),scooter=(.56,1.82,'long'),auto=(1.35,2.7,'box'),tipper=(2.6,6.7,'box'),bench=(1.8,.6,'wide'),nopark=(1.1,.72,'wide'),barr=(1.1,.72,'wide'),cone=(.36,.36,''),tyres=(1.7,1.4,'ring'),thela=(1.15,2.4,'box'),stall=(3.4,2.6,'box'),cow=(1.0,2.4,'long'),sand=(3.4,3.4,'ring'),gravel=(3.6,3.6,'ring'),rubble=(2.6,2.6,'ring'),bricks=(1.6,1.0,'box'),keekar=(1.2,1.2,'ring'),stone=(.3,.3,''),stones=(.9,.9,''),brick=(.5,.4,''),tuft=(.3,.3,''),tank=(7.7,7.7,''),bin=(1.0,.42,'wide'),board=(1.8,.3,'wide'),stools=(1.6,1.6,''),bus=(2.5,10.4,'box'))
 SMALL={'stone','stones','brick','tuft'};items={k:[] for k in S};fence=[];done=[];cell={}
 def near(g):
     a,b,c,d=g.bounds;return {i for x in range(int(a//8),int(c//8)+1) for y in range(int(b//8),int(d//8)+1) for i in cell.get((x,y),())}
 # how high the ground is dressed: footpaths where side.js lays them (kerb), sand elsewhere
-KB={'Manipal University Road':((-335,285),(-2,425)),'Vinayak Marg':((-100,430),(-100,430))};KL=[(LS(e[8]),e[6]/2,KB[e[7]]) for e in E if e[7] in KB and e[2]==4]
+VK=((-100,430),(-12,430));KB={'Manipal University Road':((-335,285),(-2,425)),'Vinayak Marg':VK};KL=[(LS(e[8]),e[6]/2,KB[e[7]]) for e in E if e[7] in KB and e[2]==4]
 def lift(x,z):
     p=PT(x,z)
     for l,hw,(w,o) in KL:
         d=l.distance(p)
         if d<hw+1.75: q=l.interpolate(l.project(p));a,b=w if x<q.x else o;return 15 if a<q.y<b and d>hw else 4
+        if w==VK[0] and d<hw+(4.6 if x<l.interpolate(l.project(p)).x else 3.4): q=l.interpolate(l.project(p));a,b=w if x<q.x else o;return 15 if a<q.y<b else 0 # poured concrete, wider
     i=RT.query(p.buffer(1.4),'intersects');return 4 if any(roads[j][2]<=8 for j in i) else 0
 WHEELS={'bike','scooter','hatch','sedan','suv','auto','tipper','thela','stall','sand','gravel','rubble','bricks','tank','bench','nopark','bin','board','stools'};from campus import zones;NOCAR=shapely.union_all([LS([(-104,-126),(-91.5,-84),(-70,-26),(-58,2)]).buffer(15),LS([(-172,-345),(-200,-360)]).buffer(12)]+zones(E,1)) # the stalls and the garden gate stay in view
 def put(k,x,z,a,s=1,pad=.12,force=False):
@@ -189,6 +190,19 @@ for z in(-20,62,128,205,300): one('board',MU,z,-1 if z in(62,205) else 1,1.9,Non
 for z in(296,312,327,366,404,420): one('stools',MU,z,-1,3.0,0)
 for z in(494,502,562,620,710,792,800,882,920): one('stools',DK,z,1 if z in(494,562,710,792,882,920) else -1,3.0,0)
 for k in('bin','board'): items[k]=[(v+180)%360 if i%5==2 else v for i,v in enumerate(items[k])]
+# the earth car park behind the wall opposite the VIP gate: rows along the wall under the keekars, a few college buses at the back. And the red benches on the footpath towards the junction
+VM=line('Vinayak Marg',0);HW[id(VM)]=half(VM);n=[0,0,0]
+def lot(s,off,ks,nose,fill):
+    k=ks[R.integers(len(ks))]
+    if R.random()<fill: x,z,t,o=at(VM,s,off);return put(k,x,z,(o if nose else t)+(np.pi if R.random()<.4 else 0)+jit(.05),force=True)
+    return 0
+s0,s1=span(VM,178,292)
+for off,fill in((7.6,.62),(18.5,.42),(24,.34)):
+    for s in np.arange(s0,s1,2.75): n[0]+=lot(s,off,('hatch','hatch','suv','sedan'),True,fill)
+for s in np.arange(s0+20,s1-10,13): n[1]+=lot(s,33.5,('bus',),False,.6)
+s0,s1=span(VM,372,416)
+for s in np.arange(s0,s1,9): x,z,t,o=at(VM,s,2.55);n[2]+=put('bench',x,z,o+np.pi,force=True)
+print('car park at the VIP gate: cars, buses',n[:2],'benches',n[2])
 # the market at the junction has its own stalls and stools (market.py)
 MKT=shapely.Polygon([(118,400),(131,400),(138,430),(139,452),(135,510),(118,510)]).union(shapely.Polygon([(96,575),(116,524),(131,528),(130,552),(136,556),(136,600),(122,600),(118,566),(108,578)]))
 for k in('thela','stall','stools','auto','hatch','sedan','suv'): items[k]=[v for i in range(0,len(items[k]),5) if not MKT.contains(PT(items[k][i]/100,items[k][i+1]/100)) for v in items[k][i:i+5]]
