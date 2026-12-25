@@ -1,7 +1,7 @@
 # The green parts of the campus: lawns, courts and the plaza as rounded boxes [x, z, cos, sin, half width, half length, corner radius, type], the cricket ground as a circle, and where the trees stand. Outlines are OpenStreetMap's; the tree rows,
 # the thickets in front of the dome and the paving were read off the satellite picture and photographs (to a metre or two)
 import numpy as np,shapely,shapely.affinity as af,cv2
-LAWN,BASKET,TENNIS,BADM,VOLLEY,SOCCER,PLAZA,TURF,BOXES,SLAB,TERRA,PAVE,WILD=range(13);GRASSY=(LAWN,SOCCER,TURF);CR=(35.9,-317.1,78.3) # cricket ground: centre and radius to the walking path
+LAWN,BASKET,TENNIS,BADM,VOLLEY,SOCCER,PLAZA,TURF,BOXES,SLAB,TERRA,PAVE,WILD,HALF,PARK=range(15);GRASSY=(LAWN,SOCCER,TURF,PARK);CR=(35.9,-317.1,78.3) # cricket ground: centre and radius to the walking path
 # Wild Garden beside Manipal University Road, read off the satellite picture: its outline, the stone paths with their half widths, the plaza, and the frame of the white sheds at its north end
 WG_POLY=[(-84.9,-78.1),(-69.6,-39.1),(-43,-39.4),(-40.5,-82),(-46,-86),(-61,-82.3)];WG_PLAZA=[(-59.6,-51.5),(-55.6,-52.4),(-53.9,-58),(-54.6,-65),(-57.6,-67.8),(-60.2,-63),(-60.9,-56.5)];WG_PATHS=[([(-71.4,-38.6),(-67,-42.6),(-62.5,-47.4),(-58.4,-53)],1.25),([(-57.4,-66),(-58.6,-71.5),(-62.5,-75.5)],1.15),([(-57.6,-70),(-53,-75),(-50.6,-79.5)],1.0),([(-60.4,-60),(-66,-61.5),(-70.6,-62.8)],.85),([(-62.5,-75.5),(-70,-74.6),(-76,-73)],1.0)];WG_O=(-61.,-70.);WG_RY=11.7
 def wgarden(rng): # real trees between the paths
@@ -11,6 +11,7 @@ def wgarden(rng): # real trees between the paths
         if G.contains(shapely.Point(p)) and all((p[0]-u)**2+(p[1]-v)**2>22 for u,v,h in O): O.append((*p,rng.uniform(3.4,7.6)))
     return O[:24]
 U=np.array([.9354,-.3535]);V=np.array([.3535,.9354]) # the campus grid
+B7O=np.array((-266.4,83.1));B7P=('1141643439','1158551502','1158551503','1158551504','1158551505');B7W=[tuple(B7O+U*a+V*b) for a,b in((3.1,12.2),(36.3,12.6),(36.0,30.6),(3.1,29.7))] # its south wing: two floors with the turf on the roof
 def plots(N,W,Wd):
     O=[]
     def box(P,ty,r=.4,grow=0):
@@ -22,12 +23,14 @@ def plots(N,W,Wd):
     box(q((117.5,86.5),104,11.2),PAVE,.4);box(q((90,110),17,15),PAVE,.4);box(q((68.5,-244.5),23,7),PAVE,.4) # the boulevard is concrete from bed to bed
     for id in HOSTELS: box([N[n] for n in Wd[id][2]],SLAB,.3,2.5) # stone paving in and round the hostel courts
     for id in PARKS: box([N[n] for n in Wd[id][2]],LAWN,6)
-    for id in('1165314938','1165314939','1165314940'): box([N[n] for n in Wd[id][2]],LAWN,1.5)
+    for a,c in((80.5,120.3),(123.2,153.1),(156,196)): box([B7O+U*i+V*j for i,j in((a,250.2),(c,250.2),(c,271.6),(a,271.6))],PARK,2.5) # Joggers Park: three lawns with a way between them
     box(q((-78,398),29,14),LAWN,13);box(q((-52.7,345),8,10),SLAB,.3);box(q((210.7,150.3),13,29),TERRA,.4);box(q((76.5,169),19,33),SLAB,.4);box(q((-10,34),13.5,43),SLAB,.4);box(q((220.5,184),11.5,19),PLAZA,11);box([(-55-17.5,-115.5-8.3),(-55+17.5,-115.5-9.8),(-55+17.5,-115.5+8.3),(-55-17.5,-115.5+9.8)],BOXES,.3)
     box(q((143,97.5),37,5.2),LAWN,3);box(q((221,63.5),27,5.6),LAWN,3);box(q((102.6,107.6),9.8,8.6),LAWN+.25,6.5);box(q((95.5,65.8),38,4.6),LAWN,2) # before the dome on both sides, and along Academic Block 1
     box(q((177.3,60.4),20,4.6),PLAZA+.25,.5);T={'basketball':BASKET,'tennis':TENNIS,'badminton':BADM,'volleyball':VOLLEY,'soccer':SOCCER,'american_football':TURF}
     for id,t,nn in W:
-        if t.get('leisure')=='pitch' and t.get('sport') in T: box([N[n] for n in nn],T[t['sport']],.3 if -330<np.mean([N[n][0] for n in nn])<-60 and np.mean([N[n][1] for n in nn])>20 else .2)
+        if t.get('leisure')=='pitch' and t.get('sport') in T and id not in B7P: box([N[n] for n in nn],T[t['sport']],.3 if -330<np.mean([N[n][0] for n in nn])<-60 and np.mean([N[n][1] for n in nn])>20 else .2)
+    for a,b,w,h,ty in((1.9,1.35,9.3,7.0,HALF),(20.5,1.35,9.3,7.0,HALF),(-14.3,-1.6,3.2,8.0,BADM)): p=B7O+U*a+V*b;O.append([round(float(p[0]),3),round(float(p[1]),3),.9354,-.3535,w,h,.3,ty]) # the yard of B7 off the satellite picture and a film of 2022
+    p=B7O+U*11.5+V*-11.2;O.append([round(float(p[0]),3),round(float(p[1]),3),.3535,.9354,4.2,8.0,.3,BADM])
     O.append([726,1396.5,.924,-.382,64,39,3.,SLAB]) # the forecourt of Highway King
     O.append([-60.5,-60.5,.979,-.203,17.5,19.5,7.,WILD])
     for ty,x,z,w,h in NEAR: box(q((x,z),w,h),ty,.3 if x<0 and z>0 else .2)
@@ -65,9 +68,12 @@ def trees(N,W,Wd,MODELS,rng): # x z height
     d=BVD[1]-BVD[0];L=np.hypot(*d);d=d/L;n_=np.array((-d[1],d[0]))
     for o,g in((11.5,4.6),(15,5.4),(19,6.2)): # a tunnel of trees along the hostel boulevard
         for s in(1,-1): row(ln(BVD[0]-n_*o*s,BVD[1]-n_*o*s),g,5.5,9.5,.8)
-    for s in(9,14,-9,-14): a=np.array((-160,353.))+np.array((.342,.94))*s;row(ln(a,a+np.array((122,-44.4))),5,5,9,.8) # the lane to the faculty flats
+    for s in(9,14,-9): a=np.array((-160,353.))+np.array((.342,.94))*s;row(ln(a,a+np.array((122,-44.4))),5,5,9,.8) # the lane to the faculty flats
     fill(shapely.Point(-142,368).buffer(19),5.6,5,9);fill(box((-78,392),24,9).difference(box((-78,397),28,13)).buffer(0),6,3,5)
-    for a,b in(((-66,262),(8,234)),((-80,300),(12,266))): row(ln(a,b),3.6,4,7,.6) # hedged turf behind the girls' blocks
+    w_=lambda a,b:B7O+U*a+V*b # Joggers Park: a dense belt to the north of the lawns, a row and a belt on the bank to the south, a few on the strips between
+    fill(shapely.Polygon([w_(92,236),w_(196,236),w_(196,245.6),w_(92,245.6)]).difference(shapely.union_all([shapely.Polygon([N[n] for n in nn]).buffer(3) for _,t,nn in W if 'building' in t and len(nn)>3])),4.6,6.5,10.5)
+    row(ln(w_(84,284.6),w_(196,284.6)),4.8,6.5,10,.8)
+    for a,b in((96,274.9),(111,275.1),(133,275),(149,274.9),(166,275.1),(183,274.9),(104,246.6),(139,246.4),(171,246.6)): p=w_(a,b);O.append((p[0],p[1],4.2+(a*7%5)*.35))
     O+=wgarden(np.random.default_rng(4));row(ln((-20,-150),(-36,-62)),4.6,5,8,.9);row(ln((-15,-150),(-31,-62)),5.2,5,8,.9)
     for id in MODELS[:3]: # round the academic blocks, and their courts full of trees
         g=ring(id);row(g.buffer(5.5,join_style=2).exterior,6.4,5,8.4,.9);[fill(shapely.Polygon(i).buffer(-4),6.2,4.5,8) for i in g.interiors]

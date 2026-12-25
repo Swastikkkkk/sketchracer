@@ -83,7 +83,7 @@ export class Lawn {
   }
   update(p, f) {
     if (!this.mesh) return; const R = this.turf.reach, i0 = Math.round((p.x + f.x * R * .62) / ST) - NW / 2, j0 = Math.round((p.z + f.z * R * .62) / ST) - NW / 2; if (Math.abs(i0 - this.ox) < 3 && Math.abs(j0 - this.oz) < 3) return;
-    const cx = (i0 + NW / 2) * ST, cz = (j0 + NW / 2) * ST; if (!this.city.tile(cx, cz)) return; this.near = (this.x.plots || []).filter((q) => { const t = Math.floor(q[7] + .5); return (t === 0 || t === 5 || t === 12) && Math.hypot(q[0] - cx, q[1] - cz) < Math.hypot(q[4], q[5]) + NW * ST * .71; }); const any = this.near.length || Math.hypot(cx - 35.9, cz + 317.1) < 78 + NW * ST * .71; this.mesh.visible = !!any; if (!any) { this.ox = this.oz = 1e9; return; }
+    const cx = (i0 + NW / 2) * ST, cz = (j0 + NW / 2) * ST; if (!this.city.tile(cx, cz)) return; this.near = (this.x.plots || []).filter((q) => { const t = Math.floor(q[7] + .5); return (t === 0 || t === 5 || t === 12 || t === 14) && Math.hypot(q[0] - cx, q[1] - cz) < Math.hypot(q[4], q[5]) + NW * ST * .71; }); const any = this.near.length || Math.hypot(cx - 35.9, cz + 317.1) < 78 + NW * ST * .71; this.mesh.visible = !!any; if (!any) { this.ox = this.oz = 1e9; return; }
     const D = this.d, all = Math.abs(i0 - this.ox) >= NW || Math.abs(j0 - this.oz) >= NW; for (let j = j0; j < j0 + NW; j++) for (let i = i0; i < i0 + NW; i++) { if (!all && i >= this.ox && i < this.ox + NW && j >= this.oz && j < this.oz + NW) continue; const o = (wrap(j) * NW + wrap(i)) * 4, x = (i + .5) * ST, z = (j + .5) * ST, k = this.kind(x, z); D[o] = this.city.dem(x, z); D[o + 1] = k[0]; D[o + 2] = k[1]; }
     this.ox = i0; this.oz = j0; this.t.needsUpdate = true;
   }

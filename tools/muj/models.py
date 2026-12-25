@@ -360,12 +360,15 @@ def cleared(zones): # no tree grows in front of the shops or inside their yards
         c+=int((~q).sum());D['tx']=x[q].tobytes();D['tz']=z[q].tobytes();D['th']=np.frombuffer(D['th'],'u1')[q].tobytes();open(f,'wb').write(gzip.compress(b[:8]+b''.join(struct.pack('<I',len(D[n]))+D[n] for n in N),9,mtime=0))
     print('trees taken out before the hangouts',c)
 def boundary(): # wall lines round both halves of the campus, a little inside the road, open where a street goes through
-    rd=shapely.union_all([shapely.LineString(e[8]).buffer(e[6]/2+4.8) for e in E if e[2] in(4,5,6) and shapely.LineString(e[8]).length>3]);th=shapely.union_all([shapely.LineString(e[8]).buffer(e[6]/2+1.0,cap_style=1) for e in E if e[2]<=11 and not(e[2]==4)]);gt=shapely.union_all([shapely.Point(x,z).buffer(r) for x,z,r in GATES]);bl=shapely.union_all([shapely.Polygon(ring(i)) for i in MODELS]+[front(x,z,9.5,-7,14) for n,k,x,z,r in hot(E) if k=='mm']);O=[]
+    rd=shapely.union_all([shapely.LineString(e[8]).buffer(e[6]/2+4.8) for e in E if e[2] in(4,5,6) and shapely.LineString(e[8]).length>3]);th=shapely.union_all([shapely.LineString(e[8]).buffer(e[6]/2+1.0,cap_style=1) for e in E if e[2]<=11 and not(e[2]==4)]);gt=shapely.union_all([shapely.Point(x,z).buffer(r) for x,z,r in GATES]);bl=shapely.union_all([shapely.Polygon(ring(i)) for i in MODELS]+[front(x,z,9.5,-7,14) for n,k,x,z,r in hot(E) if k=='mm']+[shapely.Polygon([(118,372),(150,436),(150,412),(152,408),(140,384),(146,372)])]);O=[] # the last: the open forecourt at the bus stand
     for id,kind in((CAMPUSAREA[0],'stone'),(CAMPUSAREA[1],'fence')):
         g=shapely.Polygon(ring(id)).buffer(0).difference(rd);g=max(shapely.get_parts(g),key=lambda q:q.area).simplify(.7)
         for q in shapely.get_parts(g.exterior.difference(shapely.union_all([th,gt,bl]))): 
             if q.length>4: O.append((q,kind))
     return O
+def farwall(): # the stone wall on the east side of Vinayak Marg, as in the panoramas: neem trees and benches before it, no flowers on it
+    e=next(e for e in E if e[7]=='Vinayak Marg' and shapely.LineString(e[8]).distance(shapely.Point(156,410))<3);l=shapely.LineString(e[8]);l=max((l.offset_curve(d) for d in(e[6]/2+3.6,-e[6]/2-3.6)),key=lambda q:q.distance(shapely.Point(134,405)));l=shapely.clip_by_rect(l,100,245,400,421);l=max(shapely.get_parts(l),key=lambda q:q.length)
+    c=shapely.union_all([shapely.LineString(q[8]).buffer(q[6]/2+1.2) for q in E if q[2]<=11]+[shapely.Polygon([Nn[k] for k in n]).buffer(1.5) for _,t,n in W if 'building' in t and len(n)>3]);return [(q.simplify(.4),'stone') for q in shapely.get_parts(l.difference(c)) if q.length>6]
 def wall(pieces,i):
     def f(lods):
         c=shapely.union_all([p for p,_ in pieces]).centroid;S=Site('Campus wall',c.x,c.y,0,1100,170)
@@ -684,8 +687,8 @@ def ground_things():
         return f
     HB=[(i,t,np.array([Nn[q] for q in n])) for i,t,n in W if 'building' in t and t.get('building') not in('roof','shed')]
     HB+=[(i,{},np.array(ring(i))) for i in MODELS if i not in{h[0] for h in HB}]
-    def shops(lods): # fronts of the shops and cafes in the hostel blocks. Which wall each has is the nearest one to its place on the map; the general ones are those the university lists
-        F=[('CAFE DIALOG',-81,123,(.09,.045,.03),(.70,.55,.35)),('DEV SWEETS AND SNACKS',-166,169,(.55,.04,.05),(.85,.70,.10)),('KEBAB NATION',-41,183,(.07,.07,.075),(.75,.12,.04)),('LETS GO LIVE',-129,203,(.62,.33,.03),(.75,.75,.72)),('McCAIN',-295,-40,(.65,.45,.03),(.05,.05,.05)),('GENERAL STORE',-272,78,(.45,.045,.045),(.8,.8,.78)),('SALON',-268,68,(.10,.10,.11),(.8,.8,.78)),('STATIONERY AND PRINTS',-276,90,(.05,.15,.36),(.8,.8,.78)),('LAUNDRY',-280,100,(.05,.28,.30),(.8,.8,.78)),('JUICE CORNER',-262,60,(.08,.30,.07),(.8,.8,.78))]
+    def shops(lods): # fronts of the shops and cafes in the hostel blocks. Which wall each has is the nearest one to its place on the map
+        F=[('CAFE DIALOG',-81,123,(.09,.045,.03),(.70,.55,.35)),('DEV SWEETS AND SNACKS',-166,169,(.55,.04,.05),(.85,.70,.10)),('KEBAB NATION',-41,183,(.07,.07,.075),(.75,.12,.04)),('LETS GO LIVE',-129,203,(.62,.33,.03),(.75,.75,.72)),('McCAIN',-295,-40,(.65,.45,.03),(.05,.05,.05)),('DOHFUL',-190,130,(.60,.22,.03),(.8,.8,.78)),('NEW SHOP',-141,104.6,(.05,.15,.36),(.8,.8,.78)),('CRAZY CHEF',-110,104,(.45,.045,.045),(.8,.8,.78))]
         S=Site('Hostel shops',-170,120,dem(-170,120),500,120);used=[];rng=np.random.default_rng(12);place=[]
         for n,x,z,c1,c2 in F:
             best=None
@@ -721,6 +724,146 @@ def ground_things():
         for n,m,nn,c1,c2 in place: p=m+nn*.62;board(p[0],dem(*(m+nn*1.5))+3.17,p[1],nn[0],nn[1],6.6,.62,n)
         S.solids+=[];return S
     RDS=shapely.union_all([shapely.LineString(e[8]).buffer(e[6]/2) for e in E if e[2]<=9])
+    def rbench(b): # the bench of the hostels: red slats on three pale concrete frames, seat to +z
+        PC=(.60,.55,.46);RD=(.40,.045,.032)
+        for q in(-.86,0,.86): b.box(.085,.40,.46,q,0,.02,PLASTER,PC,taper=.012);b.bar((q,.36,-.20),(q,.96,-.36),.105,PLASTER,PC,6 if not b.lod else 4)
+        for k in range(3): b.box(1.86,.035,.125,0,.40,-.10+k*.155,13,RD,bottom=True);b.box(1.86,.125,.035,0,.50+k*.155,-.205-k*.042,13,RD,bottom=True)
+    def b7yard(lods): # the yard of block B7: the low south wing with panels painted on its bays and the caged turf on its roof, two half courts with one hoop each, red benches. Off the satellite picture and a short public film of 2022
+        from grounds import B7O;S=Site('B7 Courts',B7O[0],B7O[1],dem(*B7O),700,150);CO=(.66,.17,.085);RE=(.50,.075,.055);WH=(.66,.64,.59);X=20.6;W_=33.2;Z=12.4;D=17.8;c,s_=.9354,-.3535;loc=lambda a,b:(a*c-b*s_,a*s_+b*c);Y=min(dem(B7O[0]+loc(a,b)[0],B7O[1]+loc(a,b)[1]) for a in(4,20,36) for b in(13,29))-S.y
+        for l in(0,1):
+            b=B(l)
+            with b.at(0,0,0,float(np.degrees(np.arctan2(.3535,.9354)))):
+                b.box(W_,8.4,D,X,Y-.5,Z+D/2,PLASTER,CO,top=False);b.box(W_,.02,D,X,7.44,Z+D/2,13,(.016,.050,.022))
+                n=8;bw=W_/n;G_=[(.035,.10,.26),(.42,.055,.045),(.03,.17,.085),(.45,.24,.03)]
+                for sd in(0,1): # north side to the courts, south side behind
+                    with b.at(X,0,Z if sd==0 else Z+D,180 if sd==0 else 0):
+                        for i in range(n+1): b.box(.62,3.55,.34,-W_/2+i*bw+(.31 if i==0 else -.31 if i==n else 0),0,.17,PLASTER,RE);l or [b.box(.05,3.45,.36,-W_/2+i*bw+(.31 if i==0 else -.31 if i==n else 0)+q,.05,.17,PLASTER,WH) for q in(-.31,.31)]
+                        b.box(W_+.2,.50,.62,0,3.55,.31,PLASTER,CO,bottom=True);b.box(W_+.24,.06,.66,0,4.05,.33,PLASTER,WH);b.box(W_+.3,.14,.80,0,6.35,.40,PLASTER,CO,bottom=True);b.box(W_+.1,.07,.16,0,7.88,.03,PLASTER,WH);b.box(W_+.1,.45,.10,0,7.44,.0,PLASTER,CO)
+                        for i in range(n):
+                            x=-W_/2+(i+.5)*bw;b.box(bw-.75,1.75,.05,x,4.38,.03,GLASS,(.035,.045,.05));l or [b.box(.05,1.75,.09,x+q,4.38,.05,13,(.03,.03,.032)) for q in np.linspace(-(bw-.8)/2,(bw-.8)/2,5)];l or b.box(bw-.75,.05,.09,x,5.25,.05,13,(.03,.03,.032))
+                            if sd==0: # a painted panel in every bay: plain sport shapes of our own
+                                g=G_[i%4];h=G_[(i+1)%4];b.box(bw-1.0,2.75,.04,x,.35,.03,13,g);L=(bw-1.0)/2
+                                if not l:
+                                    b.quad((x-L,.35,.056),(x-L+1.1,.35,.056),(x+L,2.4,.056),(x+L,3.1,.056),13,tuple(np.array(h)*.9));o=np.array([x+(-.45 if i%2 else .4),2.05,.062]);a=np.arange(25)/24*2*np.pi;C=o+np.stack([.55*np.cos(a),.55*np.sin(a),0*a],1);b.tri(np.stack([np.repeat(o[None],24,0),C[:-1],C[1:]],1),13,(.62,.24,.05));b.box(1.10,.03,.004,o[0],o[1]-.015,.066,13,(.04,.03,.03));b.box(.03,1.10,.004,o[0],o[1]-.55,.066,13,(.04,.03,.03));[b.box(.10,.9+.25*k,.01,x-.9+k*.32,.45,.06,13,WH) for k in range(3)]
+                for u,sg in((X-W_/2,-1),(X+W_/2,1)): b.box(.10,.45,D,u,7.44,Z+D/2,PLASTER,CO);b.box(.16,.07,D,u,7.88,Z+D/2,PLASTER,WH)
+                F=4.6;x0,x1,z0,z1=X-W_/2+.25,X+W_/2-.25,Z+.25,Z+D-.25;GR=(.05,.13,.09) # the cage
+                for i in range(9):
+                    for z in(z0,z1): b.cyl(.04,F,x0+(x1-x0)*i/8,7.44,z,STEEL,GR,6 if not l else 4)
+                for i in range(1,4):
+                    for x in(x0,x1): b.cyl(.04,F,x,7.44,z0+(z1-z0)*i/4,STEEL,GR,6 if not l else 4)
+                for yy in(.6,F/2,F-.03):
+                    for z in(z0,z1): b.box(x1-x0,.045,.045,X,7.44+yy,z,STEEL,GR)
+                    for x in(x0,x1): b.box(.045,.045,z1-z0,x,7.44+yy,Z+D/2,STEEL,GR)
+                if not l:
+                    for k in range(1,int(F/.42)): [b.box(x1-x0,.011,.011,X,7.44+k*.42,z,STEEL,(.04,.09,.065)) for z in(z0,z1)];[b.box(.011,.011,z1-z0,x,7.44+k*.42,Z+D/2,STEEL,(.04,.09,.065)) for x in(x0,x1)]
+                    for k in range(1,int((x1-x0)/.42)): [b.box(.011,F,.011,x0+k*.42,7.44,z,STEEL,(.04,.09,.065)) for z in(z0,z1)]
+                    for k in range(1,int((z1-z0)/.42)): [b.box(.011,F,.011,x,7.44,z0+k*.42,STEEL,(.04,.09,.065)) for x in(x0,x1)]
+                for x in(x0+.5,x1-.5): b.box(.7,.12,.35,x,7.44+F+.1,z0,STEEL,(.10,.10,.11),bottom=True)
+                for q in(1.9,20.5): # hoops
+                    zb=1.35+6.35;y=dem(B7O[0]+loc(q,zb+.9)[0],B7O[1]+loc(q,zb+.9)[1])-S.y;PG=(.30,.31,.33)
+                    with b.at(q,y,zb):
+                        b.box(.16,3.2,.16,0,0,.95,13,PG);b.box(.12,.12,2.0,0,3.10,-.10,13,PG,bottom=True);b.bar((0,2.3,.95),(0,3.1,-.2),.08,13,PG,4);b.box(1.8,1.05,.045,0,2.9,-1.2,13,(.76,.76,.74),bottom=True)
+                        if not l:
+                            for u in(0,.42): b.box(.6,.05,.012,0,3.05+u,-1.23,13,(.05,.05,.055))
+                            for u in(-.29,.29): b.box(.05,.45,.012,u,3.05,-1.23,13,(.05,.05,.055))
+                            for u in(0,1.0): b.box(1.8,.05,.012,0,2.9+u,-1.23,13,(.5,.05,.04))
+                            b.box(.10,.03,.18,0,3.03,-1.29,13,(.60,.12,.02),bottom=True);b.lathe([(.225,3.04),(.245,3.055),(.225,3.07)],16,13,(.66,.12,.02),0,-1.575)
+                            for u in range(12): a=u*.5236;b.bar((np.cos(a)*.225,3.05,-1.575+np.sin(a)*.225),(np.cos(a+.5)*.13,2.62,-1.575+np.sin(a+.5)*.13),.011,13,(.70,.70,.68),3);b.bar((np.cos(a)*.225,3.05,-1.575+np.sin(a)*.225),(np.cos(a-.5)*.13,2.62,-1.575+np.sin(a-.5)*.13),.011,13,(.70,.70,.68),3)
+                    S.solid(shapely.Polygon([np.array(loc(q+i*.12,zb+.95+j*.12))+B7O for i,j in((-1,-1),(1,-1),(1,1),(-1,1))]),3)
+                for q in(22.4,24.6,26.8,29.0): # benches on the far side, looking over the court
+                    y=dem(B7O[0]+loc(q,-8.6)[0],B7O[1]+loc(q,-8.6)[1])-S.y
+                    with b.at(q,y,-8.6): rbench(b)
+            lods.append(b)
+        S.solids=S.solids[:2];S.tops=S.tops[:2];lo2=lambda a,b_:np.array(loc(a,b_))+B7O
+        S.solid(shapely.Polygon([lo2(a,b_) for a,b_ in((X-W_/2,Z-.35),(X+W_/2,Z-.35),(X+W_/2,Z+D+.35),(X-W_/2,Z+D+.35))]),8);S.solid(shapely.Polygon([lo2(a,b_) for a,b_ in((21.4,-9.0),(30,-9.0),(30,-8.3),(21.4,-8.3))]),.9);return S
+    def joggers(lods): # Joggers Park behind the girls' hostels: a narrow way round three lawns, rounded kerb blocks four teal, four white, a bank of pitched stone under a wire fence, red benches, green bins. Off the satellite picture and four public photographs
+        from grounds import B7O;c,s_=.9354,-.3535;P0=(138.5,261.);loc=lambda a,b:((a-P0[0])*c-(b-P0[1])*s_,(a-P0[0])*s_+(b-P0[1])*c);O=B7O+np.array([P0[0]*c-P0[1]*s_,P0[0]*s_+P0[1]*c]);S=Site('Joggers Park',O[0],O[1],dem(*O),600,95);off=O-np.array([S.x,S.z]);gy=lambda a,b:dem(O[0]+loc(a,b)[0],O[1]+loc(a,b)[1])-S.y;pt=lambda a,b,h:(loc(a,b)[0]+off[0],gy(a,b)+h,loc(a,b)[1]+off[1]);rng=np.random.default_rng(21)
+        HS=shapely.union_all([shapely.Polygon(Q).buffer(.5) for _,_,Q in HB if len(Q)>3]);free=lambda a,b:not HS.contains(shapely.Point(O[0]+loc(a,b)[0],O[1]+loc(a,b)[1]))
+        TE=(.010,.165,.180);WT=(.60,.57,.575);WAY=(.27,.245,.215);U0,U1,V0,V1=78.6,197.9,248.3,273.5 # outer kerb line
+        KL=[((U0+3,V1),(U1-3,V1)),((U1-3,V1),(U1,V1-3)),((U1,V1-3),(U1,V0+3)),((U1,V0+3),(U1-3,V0)),((U1-3,V0),(U0+3,V0)),((U0+3,V0),(U0,V0+3)),((U0,V0+3),(U0,V1-3)),((U0,V1-3),(U0+3,V1))]+[((u,251.2),(u,270.6)) for u in(120.55,122.95,153.35,155.75)]
+        for l in(0,1):
+            b=B(l)
+            def strip(a0,a1,v0,v1,col,h=.045,st=2.): # a ribbon laid on the ground
+                n=max(1,int(np.hypot(a1[0]-a0[0],a1[1]-a0[1])/(st if not l else 6)));A=np.linspace(a0,a1,n+1);d=np.array(a1)-a0;d=d/np.hypot(*d);nn=np.array((-d[1],d[0]))
+                for i in range(n):
+                    p,q=A[i],A[i+1]
+                    if not free(*((p+q)/2)): continue
+                    a_,b_,c_,d_2=[pt(*(m+nn*w),h) for m,w in((p,v0),(q,v0),(q,v1),(p,v1))];b.quad(a_,d_2,c_,b_,PLASTER,tuple(np.array(col)*rng.uniform(.92,1.07)))
+            strip((U0,272.6),(U1,272.6),-.95,.95,WAY);strip((U0,249.2),(U1,249.2),-.95,.95,WAY);strip((79.5,249),(79.5,273),-.95,.95,WAY);strip((197.0,249),(197.0,273),-.95,.95,WAY)
+            for u in(121.75,154.55): strip((u,249.5),(u,272.4),-1.1,1.1,WAY)
+            for a,e in((80.5,120.3),(123.2,153.1),(156,196)): # flat concrete edge along the grass, its top painted white
+                strip((a+1,271.75),(e-1,271.75),-.07,.07,(.52,.50,.48),.10);strip((a+1,250.1),(e-1,250.1),-.07,.07,(.52,.50,.48),.10)
+            for (a0,a1) in KL:
+                a0,a1=np.array(a0,float),np.array(a1,float);Ln=np.hypot(*(a1-a0));d=(a1-a0)/Ln;ang=float(np.degrees(np.arctan2(-(d[0]*s_+d[1]*c),d[0]*c-d[1]*s_)));st=.42 if not l else 1.68
+                for i in range(int(Ln/st)):
+                    m=a0+d*(i+.5)*st
+                    if not free(*m) or(a0[0]!=a1[0] and abs(d[1])<.1 and any(abs(m[0]-u)<1.0 for u in()) ): continue
+                    te=(i//4)%2==0 if not l else i%2==0;w=rng.random();co=np.array(TE)*rng.uniform(.8,1.25) if te else np.array(WT)*(rng.uniform(.75,1.05) if w<.62 else rng.uniform(.30,.55));x,y,z=pt(*m,0)
+                    with b.at(x,y,z,ang):
+                        if l: b.box(st,.20,.20,0,-.02,0,PLASTER,tuple(co))
+                        else:
+                            pr=[(-.11,-.05),(-.11,.13),(-.075,.195),(0,.22),(.075,.195),(.11,.13),(.11,-.05)];h=st/2-.008
+                            for (z0,y0),(z1,y1) in zip(pr[:-1],pr[1:]): b.quad((-h,y1,z1),(-h,y0,z0),(h,y0,z0),(h,y1,z1),PLASTER,tuple(co)) if False else b.quad((h,y0,z0),(-h,y0,z0),(-h,y1,z1),(h,y1,z1),PLASTER,tuple(co))
+            # the bank: rough stones pitched on the slope, fallen leaves on its crown, a wire fence above
+            A=np.arange(82,196.1,3.)
+            for p,q in zip(A[:-1],A[1:]):
+                k=(rng.uniform(.2,.9),rng.uniform(.2,.9),rng.uniform(.15,.45));T=[pt(p,275.9,-.1),pt(q,275.9,-.1),pt(q,277.3,1.45),pt(p,277.3,1.45),pt(q,278.1,1.5),pt(p,278.1,1.5),pt(q,280.2,-.1),pt(p,280.2,-.1)];b.quad(T[1],T[0],T[3],T[2],12,k);b.quad(T[2],T[3],T[5],T[4],PLASTER,(.17,.105,.065));b.quad(T[4],T[5],T[7],T[6],PLASTER,(.24,.175,.115))
+                x,y,z=pt(p,277.7,1.4);b.cyl(.04,1.9,x,y,z,STEEL,(.025,.025,.028),6 if not l else 4)
+                e=np.array(pt(q,277.7,1.4));o=np.array((x,y,z))
+                for h in(.12,1.85): b.bar(o+[0,h,0],e+[0,h,0],.03,STEEL,(.05,.05,.05),3)
+                if not l: # diamonds of the wire
+                    for u in np.arange(-1.75,3.0,.25):
+                        for sg in(0,1):
+                            f0,f1=u/3,(u+1.73)/3;g0,g1=max(f0,0),min(f1,1)
+                            if g1-g0<.02: continue
+                            h0,h1=.12+(g0-f0)*3,.12+(g1-f0)*3;h0,h1=(h0,h1) if sg==0 else(1.97-h0,1.97-h1);b.bar(o+(e-o)*g0+[0,h0,0],o+(e-o)*g1+[0,h1,0],.007,STEEL,(.10,.10,.10),3)
+            BE=[(a,274.45,180) for a in(88,100,113,127,136,147,161,174,188)]+[(a,247.4,0) for a in(128,146,162,178)]
+            for a,v,ry in BE:
+                if not free(a,v): continue
+                with b.at(*pt(a,v,0),20.7+ry): rbench(b)
+                if not l: S.solid(shapely.Polygon([np.array(loc(a+i,v+j))+O for i,j in((-.95,-.35),(.95,-.35),(.95,.35),(-.95,.35))]),.9)
+            for a,v in((94,274.6),(131.5,274.6),(168,274.6),(152,247.3)): # bins: green, domed lid, on a black stand
+                with b.at(*pt(a,v,0),20.7+180):
+                    G=(.012,.22,.155);b.box(.42,.62,.36,0,.22,0,13,G,taper=-.03,bottom=True);b.box(.52,.05,.46,0,.84,0,13,tuple(np.array(G)*.8));[b.box(.03,.90,.03,q,0,0,STEEL,(.03,.03,.03)) for q in(-.29,.29)];b.box(.62,.03,.05,0,.80,0,STEEL,(.03,.03,.03))
+                    t=np.linspace(0,np.pi,9 if not l else 5);y_,z_=.89+.24*np.sin(t),.21*np.cos(t)
+                    for i in range(len(t)-1): b.quad((.24,y_[i],z_[i]),(-.24,y_[i],z_[i]) ,(-.24,y_[i+1],z_[i+1]),(.24,y_[i+1],z_[i+1]),13,G) if False else b.quad((-.24,y_[i],z_[i]),(.24,y_[i],z_[i]),(.24,y_[i+1],z_[i+1]),(-.24,y_[i+1],z_[i+1]),13,G)
+                    for sx in(-1,1): o=[sx*.24,.89,0];b.tri([[o,[sx*.24,y_[i],z_[i]],[sx*.24,y_[i+1],z_[i+1]]] if sx>0 else [o,[sx*.24,y_[i+1],z_[i+1]],[sx*.24,y_[i],z_[i]]] for i in range(len(t)-1)],13,tuple(np.array(G)*.35))
+            lods.append(b)
+        S.solid(shapely.Polygon([np.array(loc(a,v))+O for a,v in((82,276.1),(196,276.1),(196,279.6),(82,279.6))]),1.5);return S
+    def busstand(lods): # the corner of Manipal University Road and Vinayak Marg from the street panoramas of April 2026: the bus shelter on four orange posts, benches, the railing, and the ochre house with five arches behind
+        t=np.array((13.2,-22.3));t/=np.hypot(*t);n=np.array((t[1],-t[0]));n=n if n@(-1,0)>0 else -n;A0=np.array((156.,410.6));S=Site('Bus Stand',151,404,dem(151,404),900,170);OR=(.62,.245,.035);WHB=(.66,.63,.60);ry=float(np.degrees(np.arctan2(-n[0],-n[1]))) # +z looks at the street
+        P=lambda a,b_:A0+t*a+n*b_;Y=lambda p:dem(*p)-S.y;ho=P(17.2,13.6)
+        for l in(0,1):
+            b=B(l);p=P(0,5.75)
+            with b.at(p[0]-S.x,Y(p)+.14,p[1]-S.z,ry):
+                for x in(-1.95,1.95):
+                    for z in(-1.05,1.05): b.box(.09,2.5,.09,x,-.2,z,13,OR)
+                b.box(4.5,.10,2.7,0,2.34,0,13,OR,bottom=True);b.box(4.2,.46,.05,0,2.44,1.18,13,WHB,bottom=True);b.box(.05,.46,2.4,2.1,2.44,0,13,WHB,bottom=True);b.box(.05,.46,2.4,-2.1,2.44,0,13,WHB,bottom=True);b.box(4.2,.46,.05,0,2.44,-1.18,13,WHB,bottom=True);b.box(4.6,.05,2.8,0,2.90,0,13,tuple(np.array(OR)*.9))
+                for x in(-.98,.98):
+                    with b.at(x,.05,-.55): rbench(b)
+            for a in(4.6,8.4,14.5,20.5,27): # more benches under the trees
+                p=P(a,6.3)
+                with b.at(p[0]-S.x,Y(p)+.14,p[1]-S.z,ry): rbench(b)
+            for a in np.arange(-10,-2.4,1.9): # the pipe railing round the tip of the island
+                p,q=P(a,7.6),P(a+1.9,7.6);u=np.array((p[0]-S.x,Y(p),p[1]-S.z));v=np.array((q[0]-S.x,Y(q),q[1]-S.z));b.cyl(.03,.95,*u,STEEL,(.42,.42,.41),6);[b.bar(u+[0,h,0],v+[0,h,0],.04,STEEL,(.42,.42,.41),4) for h in(.5,.93)]
+            with b.at(ho[0]-S.x,min(Y(ho+t*i*8+n*j*5) for i in(-1,1) for j in(-1,1)),ho[1]-S.z,ry+180): # the house, arches to the other road
+                OC=(.56,.265,.045);w,d,h=17.4,11.,4.1;k=5;aw=13.2/k
+                b.box(w,.55,d,0,-.4,0,CONC,(.36,.31,.26));b.box(w,h,d-2.4,0,.1,-1.2,PLASTER,OC,top=False);b.box(4.2,h,2.4,-w/2+2.1,.1,d/2-1.2,PLASTER,OC,top=False)
+                for i in range(k): panel(b,aw,h,aw-.62,1.55,(aw-.62)/2,.4,PLASTER,OC,-w/2+4.2+(i+.5)*aw,.1,d/2,back=PLASTER,bcol=(.30,.14,.03),kind='round',n=12)
+                b.quad((w/2,.1,d/2),(w/2,.1,d/2-2.4),(w/2,.1+h,d/2-2.4),(w/2,.1+h,d/2),PLASTER,OC);b.box(w-.3,.05,d-.3,0,h-.25,0,CONC,(.36,.34,.31))
+                b.box(1.5,1.15,.05,-w/2+2.2,1.15,d/2+.01,13,(.62,.60,.56));b.box(1.3,.95,.05,-w/2+2.2,1.25,d/2+.04,GLASS,(.05,.075,.08))
+                for x in(-2.6,.6,3.8,7.2):
+                    with b.at(x,-.35,d/2+1.3): rbench(b)
+            for a,b_ in((3.,18.),(6.,18.6),(9.,18.2)): # striped barriers before the forecourt
+                p=P(a,b_)
+                with b.at(p[0]-S.x,Y(p),p[1]-S.z,ry+180+a*3):
+                    for x in(-.85,.85): b.bar((x,0,-.32),(x,1.0,0),.05,13,(.62,.60,.57),4);b.bar((x,0,.32),(x,1.0,0),.05,13,(.62,.60,.57),4)
+                    [b.box(.36,.16,.05,-.72+q*.36,.92,0,13,(.55,.04,.03) if q%2 else(.66,.64,.60),bottom=True) for q in range(5)];b.box(1.5,.5,.03,0,.36,0,13,(.66,.45,.03) if a<8 else(.55,.05,.035),bottom=True)
+            lods.append(b)
+        p=P(0,5.75);y=dem(*p)+.14+2.67;f=p-n*1.215;g=p-t*2.135
+        for (x,z),m,w_,nm in((f-t*.62,-n,2.75,'MANIPAL UNIVERSITY JAIPUR'),(f+t*1.45,-n,1.15,'BUS STOP'),(g+n*.35,-t,1.55,'MANIPAL UNIVERSITY JAIPUR'),(g-n*.8,-t,.72,'BUS STOP')): board(x,y,z,m[0],m[1],w_,.40,nm)
+        for x in(-1.95,1.95): S.solid(shapely.Point(*(p+t*x+n*0)).buffer(.2,2),2.5)
+        S.solid(shapely.Polygon([ho+t*i*8.7+n*j*5.5 for i,j in((-1,-1),(1,-1),(1,1),(-1,1))]),4.2);return S
     def campuslife(lods): # benches, bins and lamps on the paths of the hostels, planters on the plazas, the red pyramid roof by the pool, white tents and a wet reservoir fence
         S=Site('Hostel garden',-140,170,dem(-140,170),600,130);r=np.random.default_rng(3);from grounds import BVD,PARKS;d=BVD[1]-BVD[0];Ln=np.hypot(*d);d=d/Ln;nn=np.array((-d[1],d[0]));at=lambda x,z:dem(x,z)-S.y
         ben=[(BVD[0]+d*s+nn*sg*8.6,sg) for s in np.arange(10,Ln-6,13) for sg in(-1,1)];ben=[(p,sg) for p,sg in ben if RDS.distance(shapely.Point(*p))>.6];lam=[p for p,_ in ben][::3];from grounds import hedges
@@ -734,7 +877,7 @@ def ground_things():
                     [b.box(.4,5.2,.4,sx*(a-.6),0,sz*(c-.6),PLASTER,OCH) for sx in(-1,1) for sz in(-1,1)]
             if not l:
                 for p,sg in ben:
-                    with b.at(p[0]-S.x,at(*p),p[1]-S.z,float(np.degrees(np.arctan2(*(-nn*sg))))): b.box(1.7,.06,.45,0,.42,0,CONC,(.44,.42,.38),bottom=True);b.box(1.7,.42,.06,0,.50,-.22,CONC,(.44,.42,.38),bottom=True);[b.box(.12,.42,.4,q,0,0,CONC,(.36,.34,.31)) for q in(-.65,.65)]
+                    with b.at(p[0]-S.x,at(*p),p[1]-S.z,float(np.degrees(np.arctan2(*(-nn*sg))))): rbench(b)
                     q=p+d*1.5
                     if r.random()<.5: b.cyl(.2,.7,q[0]-S.x,at(*q)+.12,q[1]-S.z,13,(.05,.25,.10),10)
             for p in lam: q=p+d*3;b.cyl(.05,3.6,q[0]-S.x,at(*q),q[1]-S.z,STEEL,(.06,.06,.065),7);b.lathe([(.05,3.6),(.17,3.75),(.17,4.0),(.03,4.12)],8,GLASS,(.75,.74,.68),q[0]-S.x,q[1]-S.z) if False else b.cyl(.15,.32,q[0]-S.x,at(*q)+3.6,q[1]-S.z,13,(.78,.77,.70),8)
@@ -895,10 +1038,10 @@ def ground_things():
             return S
         return f
     from grounds import CANOPY
-    return {**{f'verge{i}':verge(k,D) for i,(k,D) in enumerate(sorted(CELLS.items()))},'solar0':carport(0,CANOPY[:7],16.5),'solar1':carport(1,CANOPY[7:],11.2),'planters':planters,'groundside':groundside,'tents':tents,'green':green,'love':sign,'cricket':cricket,**{f'courts{i}':courts(i) for i in range(4)},'shops':shops,'garden':campuslife}
+    return {**{f'verge{i}':verge(k,D) for i,(k,D) in enumerate(sorted(CELLS.items()))},'solar0':carport(0,CANOPY[:7],16.5),'solar1':carport(1,CANOPY[7:],11.2),'planters':planters,'groundside':groundside,'b7yard':b7yard,'busstand':busstand,'joggers':joggers,'tents':tents,'green':green,'love':sign,'cricket':cricket,**{f'courts{i}':courts(i) for i in range(4)},'shops':shops,'garden':campuslife}
 def walls_(): # the boundary in pieces of a square each, and what grows over it (bloom.json)
     W_=boundary();cells={}
-    for p,k in W_:
+    for p,k in W_+farwall():
         xy=np.array(p.coords);acc=[]
         for a,e in zip(xy[:-1],xy[1:]):
             L=np.hypot(*(e-a));m=max(1,int(np.ceil(L/90)))

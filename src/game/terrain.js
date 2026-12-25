@@ -67,6 +67,7 @@ const FRAG_MAP = /* glsl */`
     soil = max( soil, smoothstep( 0.75, 0.35, abs( e - L ) + ( n2 - 0.5 ) * 0.4 ) * 0.8 );
   #endif
   vec3 a = texture( uGD, vec3( p * 0.36, 0.0 ) ).rgb, b = texture( uGD, vec3( p.yx * 0.053 + 0.37, 0.0 ) ).rgb; vec3 rt = mix( a, b, 0.32 + 0.45 * far ) / uMean[ 0 ]; vec3 nn = far < 0.99 ? tapN( p, 0.0 ) : vec3( 0.0, 0.0, 1.0 ); float ha = dot( a, vec3( 0.333 ) );
+  if ( dist > 260.0 ) { col = mix( mix( col, uFloor * ( 0.55 + 0.4 * n1 ), wf * 0.8 ), uGrav * ( 0.86 + 0.28 * n1 ), grav ); wf = 0.0; grav = soil = 0.0; } // out there the painted map says it all
   if ( wf > 0.01 ) { vec3 c = texture( uGD, vec3( p * 0.36 + 0.7, 1.0 ) ).rgb; wf = smoothstep( 0.25, 0.75, wf + ( dot( c, vec3( 0.333 ) ) - ha ) * 0.8 ); rt = mix( rt, c / uMean[ 1 ], wf ); col = mix( col, uFloor * ( 0.55 + 0.4 * n1 ), wf * 0.8 ); if ( far < 0.99 ) nn = mix( nn, tapN( p + 2.0, 1.0 ), wf ); }
   float gs = max( grav, soil ); if ( gs > 0.02 ) { vec3 c = texture( uGD, vec3( p * 0.36, 3.0 ) ).rgb; float sw = smoothstep( 0.22, 0.70, soil + ( dot( c, vec3( 0.333 ) ) - ha ) * 0.9 ) * ( 1.0 - 0.0 * grav ); gs = max( grav, sw ); rt = mix( rt, c / uMean[ 3 ], gs );
     #ifdef VERGE

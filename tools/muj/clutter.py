@@ -114,8 +114,8 @@ def one(k,l,z,side,off,a=None,s=1): # off counts to the middle of the thing. Tri
             if put(k,x,y,(o if a is None else t+a)+jit(.06),s): return True
     return False
 # the water tank: the free ground nearest to where it stands
-TT0=TT;TT=STRtree(shapely.points(TR[np.hypot(TR[:,0]-150,TR[:,1]-415)>60])) # trees under it do not count
-tk=next(p for p in sorted(((x,z) for x in np.arange(135,185,1.) for z in np.arange(375,440,1.)),key=lambda p:np.hypot(p[0]-150,p[1]-415)) if put('tank',*p,0));TT=TT0;print('water tank',tk)
+TT0=TT;TT=STRtree(shapely.points(TR[np.hypot(TR[:,0]-148,TR[:,1]-377)>60])) # trees under it do not count
+tk=next(p for p in sorted(((x,z) for x in np.arange(128,170,1.) for z in np.arange(355,392,1.)),key=lambda p:np.hypot(p[0]-148,p[1]-377)) if put('tank',*p,0));TT=TT0;print('water tank',tk)
 for i in range(8): # its columns
     a=(i+.5)*np.pi/4;c=np.array([tk[0]+np.cos(a)*3.4,tk[1]+np.sin(a)*3.4]);fence+=[[round(float(v),2) for v in(c[0]-.3,c[1],c[0]+.3,c[1])],[round(float(v),2) for v in(c[0],c[1]-.3,c[0],c[1]+.3)]]
 # campus gate: boards and cones first, then the rows

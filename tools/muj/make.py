@@ -48,7 +48,7 @@ def pieces(g,L,out,seed=0): # an outline falls apart into sections of about L me
         else: out.append(af.rotate(p,ANG,origin=(0,0)));continue
         st+=[q for q in shapely.get_parts(split(p,cut)) if q.area>12]
     return out
-LMS=unary_union([poly(o) for o in MODELS]).buffer(1);B=[];EST=[];have=[]
+from grounds import B7W;LMS=unary_union([poly(o) for o in MODELS]).buffer(1);B=[];EST=[];have=[]
 def add(g,cls,name,h,fl=None,paint=None,seed=0):
     if g.is_empty or g.area<7: return
     B.append((g,cls,name,h,fl));have.append(g)
@@ -61,6 +61,7 @@ for id,t,g in items:
     if g.is_empty or g.representative_point().within(LMS) or not g.within(box): continue
     g=max(shapely.get_parts(g),key=lambda q:q.area);c=g.centroid;K=CAMPUS.get(id);name=t.get('name','')
     if 'Faculty' not in name and 'Good Host' in t.get('operator','') or id in HOSTELS or re.match(r'Block B\d+|G-1',name):
+        if id=='1141643440': g=max(shapely.get_parts(g.difference(shapely.Polygon(B7W).buffer(.6,join_style=2)).buffer(-.5,join_style=2).buffer(.5,join_style=2)),key=lambda q:q.area) # the low wing is a model
         P=pieces(g,HOSTELS.get(id,{}).get('L',17),[]);k0=HOSTELS.get(id,{});col=k0.get('paint',OLDSET);fl=k0.get('floors');big=max(P,key=lambda q:q.area);rng=np.random.default_rng(int(id)%9973);last=None;nm=NAMES.get(id,name)
         for q in sorted(P,key=lambda q:(round((q.centroid.x*np.cos(np.radians(ANG))+q.centroid.y*np.sin(np.radians(ANG)))/6),q.centroid.y)):
             m=height(q);h=(fl+int(rng.integers(-1,2) if k0.get('step') else 0)+int(q is big and bool(k0.get('step'))))*3.2+1 if fl else max(9.5,round(m/3.2)*3.2+1) if m>5 else 13.8
@@ -75,7 +76,7 @@ for k in EXTRA:
         P=pieces(g,k['L'],[]);rng=np.random.default_rng(k['id']);last=None
         for q in sorted(P,key=lambda q:q.centroid.x+q.centroid.y*.3): w=[c for c in k['paint'] if c!=last];last=w[int(rng.integers(len(w)))];add(q,'university','',(k['floors']+int(rng.integers(-1,2)))*3.2+1,None,last,200+int(rng.integers(32)))
     else: add(g,'commercial',k.get('name',''),k['h'],None,k['paint'],5)
-no=len(B);T1=shapely.STRtree(have+[poly(o) for o in MODELS]);c=duckdb.connect();c.execute('load spatial')
+no=len(B);T1=shapely.STRtree(have+[poly(o) for o in MODELS]+[shapely.Polygon(B7W)]);c=duckdb.connect();c.execute('load spatial')
 def loc(b): return shapely.transform(shapely.from_wkb(bytes(b)),lambda a:np.c_[np.array(T.transform(a[:,0],a[:,1])[0])-OX,OY-np.array(T.transform(a[:,0],a[:,1])[1])])
 from grounds import CANOPY as CPY,U as GU,V as GV;CPT=shapely.union_all([shapely.Polygon([np.array(p)+GU*i*(16.5 if k<7 else 11.2)+GV*j*3.8 for i,j in((-1,-1),(1,-1),(1,1),(-1,1))]) for k,p in enumerate(CPY)])
 for b,src,lv,cl in c.execute("select st_aswkb(geometry),src,num_floors,class from 'bld.src.parquet' where src!='OpenStreetMap'").fetchall():
