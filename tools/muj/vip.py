@@ -84,7 +84,7 @@ def vip_all():
         for l in(0,1):
             b=B(l)
             with b.at(0,0,0,VR):
-                flat(b,conc,.05,gy,CONC,SLAB);flat(b,ramp,.08,gy,PLASTER,RAMP);flat(b,inn,.08,gy,PLASTER,RAMP);flat(b,tac,.065,gy,CONC,(.33,.31,.27));flat(b,lawn,.17,gy,GRASS,(.115,.190,.040),KERB,.05);flat(b,bed,.15,gy,GRASS,(.13,.17,.050),KERB,.06)
+                flat(b,conc,.05,gy,CONC,SLAB);flat(b,ramp,.08,gy,PLASTER,RAMP);flat(b,inn,.08,gy,PLASTER,RAMP);flat(b,tac,.065,gy,CONC,(.33,.31,.27));flat(b,lawn,.17,gy,GRASS,(.150,.195,.055),KERB,.05);flat(b,bed,.15,gy,GRASS,(.13,.17,.050),KERB,.06)
                 for sx in(-1,1): pier(b,sx*4.4,0);archgate(b,sx*8.75,0);rail(b,min(sx*5.05,sx*7.1),max(sx*5.05,sx*7.1));rail(b,min(sx*10.4,sx*(12.4)),max(sx*10.4,sx*12.4))
                 pier(b,-13.3,-.35);pier(b,T0[0],T0[1],gy(*T0),1.75,4.5,.52,2.1);pier(b,T1[0],T1[1],0,2.1,4.75,.52,2.5)
                 # the reception: two round arches before a deep porch, a floor three steps up
@@ -93,7 +93,7 @@ def vip_all():
                     for sx,aw in((-1,2.72),(1,2.72)): 
                         x=sx*1.72;panel(b,3.44,3.55,aw,2.12,1.22,.48,PLASTER,VO,x,0,0,back=None,kind='round',n=14,inner=PLASTER,icol=tint(VO,.8));b.quad((x-1.72,3.55,0),(x+1.72,3.55,0),(x+1.72,H,0),(x-1.72,H,0),PLASTER,VO)
                         for q in(-1,1): b.box(.20,.15,.62,x+q*(aw/2+.05),2.03,-.22,PLASTER,WHT,bottom=True)
-                    for sx in(-1,1): b.quad(*[(sx*(RL/2),yy,zz) for yy,zz in(((0,0),(0,-RD_),(H,-RD_),(H,0)) if sx>0 else ((0,-RD_),(0,0),(H,0),(H,-RD_)))],PLASTER,VO);b.box(.24,H,.02,sx*3.55,0,-.012,PLASTER,VO);b.quad(*[(sx*3.42,yy,zz) for yy,zz in(((0,-D),(0,-.4),(3.6,-.4),(3.6,-D)) if sx<0 else ((0,-.4),(0,-D),(3.6,-D),(3.6,-.4)))],PLASTER,tint(VO,.8))
+                    for sx in(-1,1): b.quad(*[(sx*(RL/2),yy,zz) for yy,zz in(((0,0),(0,-RD_),(H,-RD_),(H,0)) if sx>0 else ((0,-RD_),(0,0),(H,0),(H,-RD_)))],PLASTER,VO);b.box(.24,H,.02,sx*3.55,0,-.012,PLASTER,VO);b.quad(*[(sx*3.42,yy,zz) for yy,zz in(((0,-D),(0,-.4),(3.6,-.4),(3.6,-D)) if sx>0 else ((0,-.4),(0,-D),(3.6,-D),(3.6,-.4)))],PLASTER,tint(VO,.8))
                     b.quad((RL/2,0,-RD_),(-RL/2,0,-RD_),(-RL/2,H,-RD_),(RL/2,H,-RD_),PLASTER,VO);b.quad((-3.45,0,-D),(3.45,0,-D),(3.45,3.6,-D),(-3.45,3.6,-D),PLASTER,tint(VO,.92));b.quad((-3.45,3.58,-D),(3.45,3.58,-D),(3.45,3.58,-.3),(-3.45,3.58,-.3),PLASTER,(.36,.27,.15))
                     b.quad((-RL/2,H-.25,0),(RL/2,H-.25,0),(RL/2,H-.25,-RD_),(-RL/2,H-.25,-RD_),CONC,(.55,.52,.47));b.box(RL+.16,.10,.34,0,H-.02,-.1,PLASTER,VT,bottom=True);b.box(RL+.16,.10,.34,0,H-.02,-RD_+.1,PLASTER,VT,bottom=True);[b.box(.34,.10,RD_,sx*(RL/2-.1),H-.02,-RD_/2,PLASTER,VT,bottom=True) for sx in(-1,1)]
                     b.box(6.9,.46,D,0,0,-D/2-.02,PLASTER,(.27,.105,.08));[b.box(6.5,.46-.15*(i+1),.34,0,0,.17+.34*i,PLASTER,(.27,.105,.08)) for i in range(2)]
