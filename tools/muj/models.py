@@ -366,10 +366,12 @@ def boundary(): # wall lines round both halves of the campus, a little inside th
         for q in shapely.get_parts(g.exterior.difference(shapely.union_all([th,gt,bl]))): 
             if q.length>4: O.append((q,kind))
     return O
-def farwall(): # the stone wall on the east side of Vinayak Marg, as in the panoramas: neem trees and benches before it, no flowers on it
-    e=next(e for e in E if e[7]=='Vinayak Marg' and shapely.LineString(e[8]).distance(shapely.Point(156,410))<3);l=shapely.LineString(e[8]);l=max((l.offset_curve(d) for d in(e[6]/2+3.6,-e[6]/2-3.6)),key=lambda q:q.distance(shapely.Point(134,405)));l=shapely.clip_by_rect(l,100,245,400,421);l=max(shapely.get_parts(l),key=lambda q:q.length)
-    c=shapely.union_all([shapely.LineString(q[8]).buffer(q[6]/2+1.2) for q in E if q[2]<=11]+[shapely.Polygon([Nn[k] for k in n]).buffer(1.5) for _,t,n in W if 'building' in t and len(n)>3]);return [(q.simplify(.4),'stone') for q in shapely.get_parts(l.difference(c)) if q.length>6]
-def wall(pieces,i):
+OLD=19 # plaster of the boundary: cracked, patched and streaked in the shader
+def farwall(): # the stone wall on the east side of Vinayak Marg from the junction to a little past the wire gate opposite the academic blocks, as in the panoramas. Higher and on a grey plinth ('farh') but for the stretch along the car park at the VIP gate ('farl')
+    e=next(e for e in E if e[7]=='Vinayak Marg' and shapely.LineString(e[8]).distance(shapely.Point(156,410))<3);l=shapely.LineString(e[8]);l=max((l.offset_curve(d) for d in(e[6]/2+3.6,-e[6]/2-3.6)),key=lambda q:q.distance(shapely.Point(134,405)));l=shapely.clip_by_rect(l,100,-12,400,421);l=max(shapely.get_parts(l),key=lambda q:q.length)
+    c=shapely.union_all([shapely.LineString(q[8]).buffer(q[6]/2+1.2) for q in E if q[2]<=11]+[shapely.Polygon([Nn[k] for k in n]).buffer(1.5) for _,t,n in W if 'building' in t and len(n)>3]);c=c.union(WIREGATE.buffer(1.9));return [(q.simplify(.25),k) for k,a,z in(('farl',-20,8),('farh',8,166),('farl',166,318),('farh',318,430)) for w in shapely.get_parts(l.difference(c)) for q in shapely.get_parts(shapely.clip_by_rect(w,0,a,900,z)) if q.length>3]
+WIREGATE=shapely.Point(356.2,8.6)
+def wall(pieces,i,cell=(1e9,1e9)):
     def f(lods):
         c=shapely.union_all([p for p,_ in pieces]).centroid;S=Site('Campus wall',c.x,c.y,0,1100,170)
         for l in(0,1):
@@ -380,16 +382,54 @@ def wall(pieces,i):
                     L=float(np.hypot(*(e-a)))
                     if L<.8: continue
                     if l==0: FENCE.append([round(float(v),1) for v in(*a,*e)])
-                    n=max(1,int(round(L/4.6)));w=L/n;u=(e-a)/L;ry=np.degrees(np.arctan2(-u[1],u[0]));k=kind if kind=='fence' or not(a[0]>100 and 110<a[1]<240) else 'show'
+                    n=max(1,int(round(L/4.6)));w=L/n;u=(e-a)/L;ry=np.degrees(np.arctan2(-u[1],u[0]));k=kind if kind!='stone' or not(a[0]>100 and 110<a[1]<240) else 'show'
                     for j in range(n):
                         q=a+u*(j+.5)*w;y=dem(*q)
                         with b.at(q[0]-S.x,y,q[1]-S.z,ry):
-                            if k=='stone': b.box(w,3.0,.42,0,-.7,0,12,tuple(np.random.default_rng(int(abs(q[0])*53+abs(q[1])*29)).random(3)**2));b.box(w,.13,.54,0,2.3,0,CONC,(.42,.385,.33),bottom=True);b.box(.62,3.62,.62,w/2,-.7,0,PLASTER,PINK);b.box(.74,.10,.74,w/2,2.92,0,CONC,(.33,.30,.26),bottom=True);bars(b,-w/2+.31,w/2-.31,0,2.43,2.86,.15) # colour of the stones: where in the pattern this panel starts, and its tone
-                            elif k=='show': b.box(w,1.5,.5,0,-.7,0,PLASTER,OCH);pillar(b,w/2,0,3.0,1.0,cap=False) if j%2 else None;b.box(1.0,.75,1.0,w/2,-.7,0,PLASTER,OCH) if j%2 else None;bars(b,-w/2,w/2,0,.8,2.7)
-                            else: b.box(w,1.35,.42,0,-.7,0,PLASTER,OCL);b.box(.34,3.2,.34,w/2,-.7,0,STEEL,BLK);b.box(.40,.07,.40,w/2,2.5,0,STEEL,BLK,bottom=True);bars(b,-w/2,w/2,0,.65,2.35,spear=True)
+                            if k=='stone': b.box(w,3.0,.42,0,-.7,0,12,tuple(np.random.default_rng(int(abs(q[0])*53+abs(q[1])*29)).random(3)**2));b.box(w,.13,.54,0,2.3,0,CONC,(.42,.385,.33),bottom=True);b.box(.62,3.62,.62,w/2,-.7,0,OLD,PINK);chips(b,w/2,2.92,q);b.box(.74,.10,.74,w/2,2.92,0,CONC,(.33,.30,.26),bottom=True);bars(b,-w/2+.31,w/2-.31,0,2.43,2.86,.15) # colour of the stones: where in the pattern this panel starts, and its tone
+                            elif k[:3]=='far':
+                                hi=k=='farh';T_=2.42 if hi else 1.62;y1=T_+.56;r=np.random.default_rng(int(abs(q[0])*53+abs(q[1])*29));b.box(w,T_+.7,.42,0,-.7,0,12,tuple(r.random(3)**2));b.box(w,.11,.54,0,T_,0,CONC,(.40,.37,.32),bottom=True);bars(b,-w/2+.31,w/2-.31,0,T_+.13,T_+.52,.30,spear=not b.lod)
+                                if hi: b.box(w,1.48,.74,0,-.7,0,OLD,(.36,.335,.29))
+                                if j%6==4: # two pillars at a joint in the wall, not quite alike
+                                    for s_,d in((-.31,0),(.31,-r.uniform(.05,.35))): b.box(.56,y1+.7+d,.62,w/2+s_,-.7,0,OLD,PINK);b.box(.64,.08,.72,w/2+s_,y1+d,0,CONC,(.33,.30,.26),bottom=True);chips(b,w/2+s_,y1+d,q+s_,.56)
+                                else: b.box(.62,y1+.7,.62,w/2,-.7,0,OLD,PINK);b.box(.74,.09,.74,w/2,y1,0,CONC,(.33,.30,.26),bottom=True);chips(b,w/2,y1,q)
+                            elif k=='show': b.box(w,1.5,.5,0,-.7,0,OLD,OCH);pillar(b,w/2,0,3.0,1.0,cap=False) if j%2 else None;b.box(1.0,.75,1.0,w/2,-.7,0,PLASTER,OCH) if j%2 else None;bars(b,-w/2,w/2,0,.8,2.7)
+                            else: b.box(w,1.35,.42,0,-.7,0,OLD,OCL);b.box(.34,3.2,.34,w/2,-.7,0,STEEL,BLK);b.box(.40,.07,.40,w/2,2.5,0,STEEL,BLK,bottom=True);bars(b,-w/2,w/2,0,.65,2.35,spear=True)
+            for x,z,nx,nz,west,young in PITS: # saplings in their guards of wire
+                if young and int(x//220)==cell[0] and int(z//220)==cell[1]:
+                    with b.at(x-S.x,dem(x,z)+.12,z-S.z,x*31%90):
+                        n=6 if b.lod else 12;A=[(np.cos(t)*.40,np.sin(t)*.40) for t in np.arange(n)*2*np.pi/n]
+                        for i in range(n):
+                            (a0,b0),(a1,b1)=A[i],A[(i+1)%n];b.lod or b.bar((a0,0,b0),(a0,1.55,b0),.012,STEEL,(.05,.11,.07),3)
+                            for y in((.75,1.5) if b.lod else (.06,.42,.78,1.14,1.5)): b.bar((a0,y,b0),(a1,y,b1),.012,STEEL,(.05,.11,.07),3)
             lods.append(b)
         return S
     return f
+def chips(b,x,top,q,s=.62): # corners knocked off the pillars, down to the brick
+    if b.lod: return
+    r=np.random.default_rng(int(abs(q[0])*17+abs(q[1])*43))
+    for sx in(-1,1):
+        for sz in(-1,1):
+            if r.random()>.30: continue
+            h=r.uniform(.12,.55);y=top-h-.02 if r.random()<.4 else r.uniform(.8,max(.9,top-h-.1));n=5;Y=np.linspace(0,h,n+1);d=np.r_[.004,r.uniform(.035,.13,n-1),.004];e=s/2+.006
+            for ax in(0,1):
+                P=[((x+sx*(e-k*(1-ax)),y+v,sz*(.316-k*ax)) if 1 else 0) for v,k in zip(Y,d)];C=[(x+sx*e,y+v,sz*.316) for v in Y]
+                for i in range(n):
+                    T=[[C[i],P[i],P[i+1]],[C[i],P[i+1],C[i+1]]];T=np.array(T,float);m=np.cross(T[0][1]-T[0][0],T[0][2]-T[0][0]);o=np.array([0,0,sz]) if ax==0 else np.array([sx,0,0]);b.tri(T if m@o>0 else T[:,::-1],15,(.25,.09,.05))
+def wiregate(lods): # the opening towards the open plot: two leaves of wire net on a pale frame, both standing open
+    x,z=355.2,8.8;S=Site('Wire gate',x,z,dem(x,z),420,90)
+    for l in(0,1):
+        b=B(l)
+        with b.at(0,0,0,-69.0):
+            for s in(-1,1):
+                b.box(.55,2.35,.62,s*2.0,-.3,0,OLD,PINK);b.box(.64,.08,.72,s*2.0,2.05,0,CONC,(.33,.30,.26),bottom=True);chips(b,s*2.0,2.05,(x+s,z))
+                with b.at(s*1.7,0,-.1,s*78):
+                    for y in(.12,1.0,1.85): b.box(1.6,.045,.045,s*-.8,y,0,STEEL,(.42,.43,.42),bottom=True)
+                    for u in(0,-1.6): b.box(.05,1.8,.05,s*u,.1,0,STEEL,(.42,.43,.42))
+                    if not l: [b.bar((s*-u,.12,0),(s*-u,1.88,0),.006,STEEL,(.30,.31,.30),3) for u in np.arange(.13,1.55,.13)]
+        lods.append(b)
+    for s in(-1,1): c,d=np.cos(np.radians(-69)),np.sin(np.radians(-69));S.solid(shapely.box(x+s*2*c-.3,z-s*2*d-.3,x+s*2*c+.3,z-s*2*d+.3),2)
+    return S
 def blocks(lods): # police barricades where the streets leave the map
     S=Site('Barricades',0,0,0,2400,300);C=shapely.Point(0,0).buffer(1708,128).exterior;Q=[]
     for e in E:
@@ -1040,13 +1080,15 @@ def ground_things():
     from grounds import CANOPY
     return {**{f'verge{i}':verge(k,D) for i,(k,D) in enumerate(sorted(CELLS.items()))},'solar0':carport(0,CANOPY[:7],16.5),'solar1':carport(1,CANOPY[7:],11.2),'planters':planters,'groundside':groundside,'b7yard':b7yard,'busstand':busstand,'joggers':joggers,'tents':tents,'green':green,'love':sign,'cricket':cricket,**{f'courts{i}':courts(i) for i in range(4)},'shops':shops,'garden':campuslife}
 def walls_(): # the boundary in pieces of a square each, and what grows over it (bloom.json)
-    W_=boundary();cells={}
-    for p,k in W_+farwall():
+    global PITS;from pits import pits;PITS=pits(P_);W_=boundary();F_=farwall();cells={};far={}
+    for p,k in W_+F_:
         xy=np.array(p.coords);acc=[]
         for a,e in zip(xy[:-1],xy[1:]):
             L=np.hypot(*(e-a));m=max(1,int(np.ceil(L/90)))
-            for j in range(m): s,t=a+(e-a)*j/m,a+(e-a)*(j+1)/m;c=(s+t)/2;cells.setdefault((int(c[0]//220),int(c[1]//220)),[]).append((shapely.LineString([s,t]),k))
-    from bloom import bloom;bloom(W_,E,dem,GATES,P_);return {f'wall{i}':wall(l,i) for i,(c,l) in enumerate(sorted(cells.items()))}
+            for j in range(m): s,t=a+(e-a)*j/m,a+(e-a)*(j+1)/m;c=(s+t)/2;(far if k[:3]=='far' else cells).setdefault((int(c[0]//220),int(c[1]//220)),[]).append((shapely.LineString([s,t]),k))
+    from bloom import bloom;bloom(W_+F_,E,dem,GATES,P_);return {'wiregate':wiregate,**{f'wall{100+i}':wall(l,100+i,c) for i,(c,l) in enumerate(sorted(far.items()))},**{f'wall{i}':wall(l,i) for i,(c,l) in enumerate(sorted(cells.items()))}}
+def merge(J): # with MERGE=1 the index and the collision lines follow the models rebuilt one by one, enough to look at them in the game
+    I=json.load(open(OUT+'index.json'));I['lm']={**{k:v for k,v in I['lm'].items() if not(k[:4]=='wall' and k[4:].isdigit() and int(k[4:])>=100)},**J};json.dump(I,open(OUT+'index.json','w'),separators=(',',':'));X=json.load(open(P_+'/extra.json'));s={tuple(f) for f in X['fence']};X['fence']+=[f for f in FENCE if tuple(f) not in s];json.dump(X,open(P_+'/extra.json','w'),separators=(',',':'),ensure_ascii=False)
 def main():
     R1,R2,R3=ring('1165313085'),ring('1165312335'),ring('1244851612')
     ALL={'ab1':ab('Academic Block 1','1165313085',['1165313084'],16.2,4,(inward(R1,(43,81),4.2),9.5,(90,180)),20.7),'ab2':ab('Academic Block 2','1165312335',['1165312334'],17.4,4,(inward(R2,(214,9),4.2),9.5,(90,180)),20.7),'ab3':ab('Academic Block 3','1244851612',[],16.2,4,(inward(R3,(31,-225),4.2),9.5,(0,270)),20.7),
@@ -1060,8 +1102,8 @@ def main():
         if S.y==0: 
             for P,*_ in o: P[P[:,1]==-2.5,1]=0 
         tri,kb=pack(OUT+id+'.bin',o,None);P=o[0][0];r=float(np.hypot(P[:,0],P[:,2]).max());J.append((id,dict(name=S.name,x=S.x,z=S.z,y=S.y,ry=0,r=round(r,1),h=round(float(P[:,1].max()),1),far=S.far,solids=S.solids,tops=S.tops,hide=getattr(S,'hide',[]),**({'near':S.near} if S.near else {}))));print(id,'tris',tri,kb//1024,'KB h',round(float(P[:,1].max()),1),'solids',len(S.solids),flush=True)
-    if any(i[:4]=='wall' or i=='bloom' for i in want): [ALL[k]([]) for k in('gate','gate_vip','gate_ghs','love')];ALL.update(walls_());want=[i for i in want if i!='bloom']
-    if want or 'bloom' in sys.argv: [run(i,ALL[i]) for i in want];return
+    if any(i[:4] in('wall','wire') or i=='bloom' for i in want): [ALL[k]([]) for k in('gate','gate_vip','gate_ghs','love')];ALL.update(walls_());want=[i for i in want if i!='bloom']
+    if want or 'bloom' in sys.argv: [run(i,ALL[i]) for i in(sorted(ALL) if want==['walls'] else want) if want!=['walls'] or i[:4] in('wall','wire')];os.environ.get('MERGE') and merge(dict(J));return
     for id,f in ALL.items(): run(id,f)
     for id,f in walls_().items(): run(id,f)
     run('edge',blocks)
