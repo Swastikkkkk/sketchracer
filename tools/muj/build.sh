@@ -12,3 +12,4 @@ cp tiles/index.json g/tiles/; (cd g && python3 "$N/graph.py" "$P")
 for f in sattiles vegtiles; do sed "s/-38912,-32768/-8192,-8192/;s#/home/claude/sketchracer/public/ncr#$P#;s/^print(n\/1e6.*/print(n\/1e6,'MB')/" "$N/$f.py" > t/$f.py; python3 t/$f.py; done
 sed "s#/home/claude/ncr/#$PWD/#g;s/+38912/+8192/;s/+32768/+8192/;s#open(os.path.dirname(os.path.abspath(__file__))+'/repair.py')#open('$N/repair.py')#" "$N/street_trees.py" > t/street_trees.py; python3 t/street_trees.py "$P"
 python3 "$HERE/finish.py" "$P"; du -sh "$P"
+python3 "$HERE/open.py" "$P" # last of all, after models.py: no trees before the Old Mess
