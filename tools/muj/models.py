@@ -613,8 +613,8 @@ def ground_things():
                 for g in M: solidtext(b,af.translate(g,x0+wi+.62+hw,.60),.42,WHT2)
                 if not l:
                     rng=np.random.default_rng(4)
-                    for i in range(170): # marigolds and low shrubs in a bed at the back
-                        px,pz=rng.uniform(-tot/2-1.4,tot/2+.8),rng.uniform(-2.6,-1.0);b.lathe([(.10,.0),(.13,.26),(.02,.42)],5,14,(.08,.16,.03),px,pz);i%2 and b.lathe([(.07,.36),(.09,.43),(.01,.49)],5,13,[(.70,.28,.02),(.74,.48,.03),(.62,.05,.20)][i%3],px+.05,pz)
+                    n_=420;px,pz=rng.uniform(-tot/2-1.4,tot/2+.8,n_),rng.uniform(-2.6,-1.0,n_);b.box(tot+2.3,.24,1.65,-.3,0,-1.8,14,(.055,.115,.024));k=np.sin(px*1.7)+rng.normal(0,.35,n_);heads(b,np.c_[px,rng.uniform(.24,.32,n_),pz],rng.uniform(.040,.062,n_),np.where((k>.3)[:,None],(.78,.235,.010),np.where((k>-.5)[:,None],(.82,.47,.022),(.62,.05,.20))),rng)
+                    for i in range(200): tuft(b,(rng.uniform(-tot/2-1.4,tot/2+.8),.24,rng.uniform(-2.6,-1.)),(rng.normal(0,.3),1.,rng.normal(0,.3)),.07,rng,(.060,.130,.026))
             lods.append(b)
         c,s=np.cos(np.radians(ry)),np.sin(np.radians(ry));wd=lambda a,e:(S.x+a*c+e*s,S.z-a*s+e*c);S.solid(shapely.Polygon([wd(a,e) for a,e in((-tot/2-.7,-.9),(tot/2+.7,-.9),(tot/2+.7,.9),(-tot/2-.7,.9))]),2.6);GATES.append((x,z,9));return S
     def cricket(lods): # rope, stumps, sight screens, scoreboard, players' shelters
@@ -883,15 +883,29 @@ def ground_things():
             for p in lam: q=p+d*3;b.cyl(.05,3.6,q[0]-S.x,at(*q),q[1]-S.z,STEEL,(.06,.06,.065),7);b.lathe([(.05,3.6),(.17,3.75),(.17,4.0),(.03,4.12)],8,GLASS,(.75,.74,.68),q[0]-S.x,q[1]-S.z) if False else b.cyl(.15,.32,q[0]-S.x,at(*q)+3.6,q[1]-S.z,13,(.78,.77,.70),8)
             lods.append(b)
         return S
+    def heads(b,p,rad,col,r): # flower heads all at once: two ruffled whorls each, the upper one turned and paler. p (n,3), rad (n,), col (n,3)
+        n=len(p);t0=r.uniform(0,6.28,n);tl=r.normal(0,.22,(n,2))
+        for R_,h,dy,m,sh in((1.,.42,0.,6,.80),(.62,.55,.34,5,1.12)):
+            t=t0[:,None]+np.arange(m)/m*2*np.pi+(.5 if m==5 else 0);w=rad[:,None]*R_*r.uniform(.86,1.12,(n,m));X,Z=np.sin(t)*w,np.cos(t)*w;rim=np.stack([p[:,:1]+X,p[:,1:2]+dy*rad[:,None]+X*tl[:,:1]+Z*tl[:,1:],p[:,2:]+Z],2);top=p+np.c_[0*rad,(dy+h)*rad,0*rad];nx_=np.roll(rim,-1,1);T=np.stack([np.repeat(top[:,None],m,1),rim,nx_],2)
+            up=np.array((0,1.,0));N=np.stack([np.broadcast_to(up,T[:,:,0].shape),rim-p[:,None]+up*.5*rad[:,None,None],nx_-p[:,None]+up*.5*rad[:,None,None]],2);C=np.repeat((col*sh)[:,None],m,1).reshape(-1,3);b.tri(T.reshape(-1,3,3),14,C,N.reshape(-1,3,3))
+    def marigolds(b,R,y0,l,seed): # a round bed: low leafy mound, marigolds in drifts of orange and yellow, clipped shrubs in the middle
+        r=np.random.default_rng(seed);H=lambda q:.20+.10*np.cos(np.clip(q/R,0,1)*1.45);m=20 if not l else 10;a=np.arange(m+1)/m*2*np.pi;rings=(1.,.93,.7,.4,.01) if not l else(1.,.9,.01);w=1+.05*np.sin(a*5+seed)
+        G=np.stack([np.c_[np.sin(a)*R*k*w,np.full(m+1,y0-.04 if k==1. else y0+H(R*k)-.05),np.cos(a)*R*k*w] for k in rings]);c0=np.array((.055,.115,.024));cl=np.repeat(np.repeat(c0[None,None],len(rings)-1,0),m,1)
+        if l: cl=np.stack([np.repeat((c0*.6+k*.4)[None],m,0) for k in(np.array((.62,.22,.015)),np.array((.60,.33,.02)))])
+        b.grid(G,14,cl)
+        if l: b.lathe([(R*.36,y0+.1),(R*.40,y0+.42),(R*.22,y0+.66),(.01,y0+.70)],7,14,(.07,.15,.03));return
+        for i in range(9): t=i*2.4;shrub(b,np.cos(t)*R*.27*(i>0)*(1+(i%2)*.2),y0+.12,np.sin(t)*R*.27*(i>0)*(1+(i%2)*.2),r.uniform(.30,.40),i%3,1,r)
+        n=int(62*R*R);q=np.sqrt(r.uniform(.17,.98,n))*R;t=r.uniform(0,6.283,n);p=np.c_[np.cos(t)*q,y0+H(q)+r.uniform(-.02,.05,n),np.sin(t)*q];k=q/R+.10*np.sin(t*3+seed)+r.normal(0,.05,n);C=np.where((k>.80)[:,None],(.78,.235,.010),np.where((k>.62)[:,None],(.82,.47,.022),(.70,.150,.010)))*r.uniform(.78,1.12,(n,1));heads(b,p,r.uniform(.036,.058,n),C,r)
+        for i in range(int(40*R*R)): # leaves between and over the heads
+            t,q=r.uniform(0,6.283),np.sqrt(r.uniform(.15,1))*R;tuft(b,(np.cos(t)*q,y0+H(q)-.01,np.sin(t)*q),(r.normal(0,.3),1.,r.normal(0,.3)),.055,r,(.060,.130,.026))
     def planters(lods):
-        S=Site('Plazas',195,95,dem(195,95),600,170);at=lambda x,z:dem(x,z)-S.y
+        S=Site('Plazas',195,95,dem(195,95),600,120);at=lambda x,z:dem(x,z)-S.y
         for l in(0,1):
             b=B(l)
             for x,z,rr in((194,56,2.5),(185,60,2.5),(176,63,2.5),(220,176.5,2.6),(221.5,190.5,2.6)): # round planters with marigolds
                 with b.at(x-S.x,at(x,z),z-S.z):
-                    b.lathe([(rr,0),(rr,.42),(rr-.22,.42),(rr-.22,.30),(.01,.34)],24 if not l else 12,CONC,(.50,.44,.37),0,0)
-                    if not l:
-                        for i in range(90): a,q=i*2.4,(rr-.35)*np.sqrt((i+.5)/90);b.lathe([(.11,.34),(.13,.44),(.02,.52)],5,14 if i%3==0 else 13,(.09,.17,.03) if i%3==0 else [(.70,.28,.02),(.74,.48,.03)][i%2],np.cos(a)*q,np.sin(a)*q)
+                    b.lathe([(rr-.05,0),(rr-.05,.33),(rr,.33),(rr,.43),(rr-.26,.43),(rr-.26,.28)],28 if not l else 12,CONC,(.42,.375,.32),0,0,smooth=False)
+                    marigolds(b,rr-.26,.33,l,int(x*7+z*3))
             lods.append(b)
         S.solids+=[[[round(x-S.x+np.cos(a)*q,1),round(z-S.z+np.sin(a)*q,1)] for a in np.arange(8)*np.pi/4] for x,z,q in((194,56,2.5),(185,60,2.5),(176,63,2.5),(220,176.5,2.6),(221.5,190.5,2.6))];S.tops+=[.5]*5;return S
     def groundside(lods): # round the ground: floodlight masts, red benches at the hedge, a white pagoda tent on two sides, flags
@@ -1018,21 +1032,55 @@ def ground_things():
     if os.environ.get('VDBG'):
         import pickle as pk_;pk_.dump(([np.array(l.coords) for l in drains],[np.array(l.coords) for l in HL],SH,[(np.array(l.coords),w) for l,w in G8],[np.array(g.exterior.coords) for g in shapely.get_parts(BLK)]),open('/tmp/v.pkl','wb'));sys.exit()
     print('verges: drains',round(sum(l.length for l in drains)),'m, hedges',round(sum(l.length for l in HL)),'m, shrubs',len(SH),'cells',len(CELLS))
+    ROADY=.07;DSOIL=(.105,.092,.052);DRIM=(.255,.238,.205)
+    DE=[(np.array(l.coords[i]),np.array(l.coords[i])-np.array(l.coords[j])) for l in drains if l.length>4 for i,j in((0,1),(-1,-2))];LANE=shapely.union_all([shapely.LineString(e[8]).buffer(e[6]/2) for e in E if e[2] in(6,7,8)]);XG=[]
+    for i,(p,u) in enumerate(DE): # two ends that look at each other over a lane: a grating carries the drain across
+        for q,v in DE[i+1:]:
+            w=q-p;L_=np.hypot(*w)
+            if 3<L_<15 and w@u>.93*L_*np.hypot(*u) and -(w@v)>.93*L_*np.hypot(*v):
+                c=shapely.LineString([p,q]).intersection(LANE)
+                if c.geom_type=='LineString' and 2<c.length<10: XG.append(np.array(c.coords))
+    GRT=shapely.union_all([shapely.Point(*p) for p,_ in DE if LANE.distance(shapely.Point(*p))<4.]);print('gratings: ends',len(shapely.get_parts(GRT)),'across lanes',len(XG))
+    for P in XG: m=P.mean(0);k_=(int(m[0]//110),int(m[1]//110));CELLS.setdefault(k_,{'d':[],'h':[],'s':[]}).setdefault('g',[]).append(P)
+    def grating(b,w,Ln,h): # flat iron bars in a frame over the dark
+        I=(.034,.030,.027);f=lambda x0,x1,z0,z1:b.quad((x0,h,z1),(x1,h,z1),(x1,h,z0),(x0,h,z0),STEEL,I);[f(s_*w/2-.025,s_*w/2+.025,-Ln/2,Ln/2) for s_ in(-1,1)];m=max(3,int(Ln/.085))
+        for i in range(m+1): z=-Ln/2+Ln*i/m;f(-w/2+.02,w/2-.02,z-.016,z+.016)
+        return True
+    def slab(b,w,Ln,h,v,r,col): # a cover slab with two lifting slots; some lost a corner, a few are cracked through
+        a,c=w/2-.008,Ln/2-.014;R=[(-a,c),(a,c),(a,-c),(-a,-c)]
+        def plate(R,dh=(0,0)):
+            Y=[h+dh[0]*x+dh[1]*z for x,z in R];T=[(R[0][0],Y[0],R[0][1])]+[(x,y_,z) for (x,z),y_ in zip(R[1:],Y[1:])]
+            for i in range(1,len(T)-1): b.tri([[T[0],T[i],T[i+1]]],CONC,col)
+            for i in range(len(R)):
+                p,q=T[i],T[(i+1)%len(R)]
+                if abs(p[2]-q[2])<abs(p[0]-q[0])*3: b.quad((p[0],p[1]-.06,p[2]),(q[0],q[1]-.06,q[2]),q,p,CONC,tuple(np.array(col)*.72))
+        if v<.075: k,j=r.uniform(.09,.20),r.uniform(.08,.16);s_=1 if v<.047 else -1;R=[(-a,c),(a-k,c),(a-k*.45,c-j*.4),(a,c-j),(a,-c),(-a,-c)];R=[(x*s_,z) for x,z in R];plate(R if s_>0 else R[::-1])
+        elif v<.12: k,j=r.uniform(-.12,.12,2);plate([(-a,c),(a,c),(a,k+.008),(.05,(k+j)/2+.03),(-a,j+.008)],(0,.05));plate([(-a,j-.008),(.05,(k+j)/2+.014),(a,k-.008),(a,-c),(-a,-c)],(.02,-.03))
+        else: plate(R)
+        if v>.12:
+            for z in(-c*.62,c*.62): b.quad((-.055,h+.01,z+.016),(.055,h+.01,z+.016),(.055,h+.01,z-.016),(-.055,h+.01,z-.016),CONC,(.018,.016,.013))
     def verge(k,D):
         def f(lods):
             cx,cz=(k[0]+.5)*110,(k[1]+.5)*110;S=Site('Verge',cx,cz,dem(cx,cz),330,80);at=lambda x,z:dem(S.x+x,S.z+z)-S.y;r=np.random.default_rng(abs(k[0]*31+k[1])+2)
             for l in(0,1):
                 b=B(l)
                 for P in D['h']: hedge(b,P-[S.x,S.z],at,.30,.58,l)
-                for P in D['d']: # an open concrete channel, most of it under slabs
-                    g=shapely.LineString(P-[S.x,S.z]);n=max(1,int(g.length/1.2)) if not l else max(1,int(g.length/6));q=np.array([g.interpolate(i/n,normalized=True).coords[0] for i in range(n+1)]);d=np.gradient(q,axis=0) if n>1 else np.array([q[1]-q[0]]*2);d/=np.hypot(d[:,0],d[:,1])[:,None];nx=np.c_[-d[:,1],d[:,0]];y=np.array([at(*p) for p in q])
-                    ln=lambda o,h:np.c_[q[:,0]+nx[:,0]*o,y+h,q[:,1]+nx[:,1]*o];CC=(.40,.385,.35)
-                    b.grid(np.stack([ln(-.44,.05),ln(-.44,.13),ln(-.31,.13),ln(-.31,.02)]),CONC,CC,flip=True);b.grid(np.stack([ln(.31,.02),ln(.31,.13),ln(.44,.13),ln(.44,.05)]),CONC,CC,flip=True);b.grid(np.stack([ln(-.31,.03),ln(.31,.03)]),CONC,(.055,.050,.042),flip=True)
-                    if l: b.grid(np.stack([ln(-.36,.15),ln(.36,.15)]),CONC,(.37,.355,.32),flip=True);continue
+                for P in D['d']: # a concrete channel under precast slabs, its rim flush with the ground
+                    g=shapely.LineString(P-[S.x,S.z]);n=max(1,int(round(g.length/.75))) if not l else max(1,int(g.length/6));q=np.array([g.interpolate(i/n,normalized=True).coords[0] for i in range(n+1)]);d=np.gradient(q,axis=0) if n>1 else np.array([q[1]-q[0]]*2);d/=np.hypot(d[:,0],d[:,1])[:,None];nx=np.c_[-d[:,1],d[:,0]];y=np.array([at(*p) for p in q])
+                    ln=lambda o,h:np.c_[q[:,0]+nx[:,0]*o,y+h,q[:,1]+nx[:,1]*o]
+                    for prof,c_ in([(-.56,-.02),(-.42,.08)],DSOIL),([(-.42,.08),(-.31,.08)],DRIM),([(.31,.08),(.42,.08)],DRIM),([(.42,.08),(.56,-.02)],DSOIL): b.grid(np.stack([ln(*p) for p in prof]),CONC,c_,flip=True)
+                    if l: b.grid(np.stack([ln(-.31,.07),ln(.31,.07)]),CONC,(.215,.20,.172),flip=True);continue
+                    b.grid(np.stack([ln(*p) for p in((-.31,.08),(-.30,.03),(-.17,.02),(.17,.02),(.30,.03),(.31,.08))]),CONC,np.repeat(np.array([(.10,.09,.075),(.030,.027,.022),(.006,.006,.005),(.030,.027,.022),(.10,.09,.075)])[:,None],n,1),flip=True) # the inside: lit walls, black below
+                    iron=GRT.distance(shapely.points(q+[S.x,S.z]))<1.6
                     for i in range(n):
-                        if (i*7+int(abs(q[0][0])))%23 in(3,4): continue # open here
-                        m=(q[i]+q[i+1])/2;ry=float(np.degrees(np.arctan2(*(q[i+1]-q[i]))));Ln=float(np.hypot(*(q[i+1]-q[i])))
-                        with b.at(m[0],(y[i]+y[i+1])/2+.115+r.uniform(-.008,.012),m[1],ry+r.uniform(-1.2,1.2)): b.box(.74,.07,Ln-.035,0,0,0,CONC,tuple(np.array((.41,.39,.35))*r.uniform(.82,1.08)))
+                        m=(q[i]+q[i+1])/2;v=float(r.random());ry=float(np.degrees(np.arctan2(*(q[i+1]-q[i]))));Ln=float(np.hypot(*(q[i+1]-q[i])));tn=tuple(np.array((.235,.218,.187))*(r.uniform(.80,1.12) if r.random()<.88 else 1.38)) # now and then a new one, paler
+                        if v<.018 and not iron[i]: continue # a slab is gone
+                        with b.at(m[0],(y[i]+y[i+1])/2,m[1],ry): iron[i] and iron[i+1] and grating(b,.60,Ln,.08) or slab(b,.60,Ln,.08+r.uniform(-.005,.012),v,r,tn)
+                for P in D.get('g',()): # the grating across a lane, level with the tar
+                    a_,c_=P-[S.x,S.z];Lg=float(np.hypot(*(c_-a_)));m_=max(1,int(Lg/1.0));ry=float(np.degrees(np.arctan2(*(c_-a_))))
+                    for i in range(m_):
+                        p=a_+(c_-a_)*(i+.5)/m_
+                        with b.at(p[0],at(*p)+ROADY,p[1],ry): b.quad((-.33,0,Lg/m_/2),(.33,0,Lg/m_/2),(.33,0,-Lg/m_/2),(-.33,0,-Lg/m_/2),CONC,(.012,.011,.010));l or grating(b,.58,Lg/m_-.02,.012)
                 for x,z,s_,c in D['s']: shrub(b,x-S.x,at(x-S.x,z-S.z),z-S.z,s_,c,l,r)
                 lods.append(b)
             return S
