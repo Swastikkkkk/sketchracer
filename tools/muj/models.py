@@ -565,7 +565,7 @@ def ground_things():
             if l: continue
             for q in range(int(26*R/.7)):
                 t,e=r.uniform(0,6.28),np.arcsin(r.uniform(.0,1));n=np.array((np.cos(e)*np.cos(t),np.sin(e),np.cos(e)*np.sin(t)));p=(X+n[0]*R*.96,y+(n[1]*.95+.32)*R*.98,Z+n[2]*R*.96);tuft(b,p,n,.10,r,col)
-                if c>4 and q%2: b.box(.07,.05,.07,p[0]+n[0]*.07,p[1]+n[1]*.07,p[2]+n[2]*.07,13,[(.62,.05,.26),(.66,.62,.56)][c-5],bottom=True)
+                if c>4 and q%2: [tuft(b,p+n*.05+r.normal(0,.035,3),n,.055,r,[(.42,.03,.17),(.42,.40,.35)][c-5]) for _ in range(3)]
     def hedge(b,P,y,w,h,l,cx=0,cz=0): # a lumpy extrusion along a line
         g=shapely.LineString(P);n=max(2,int(g.length/(.5 if not l else 2.2)));q=np.array([g.interpolate(i/n,normalized=True).coords[0] for i in range(n+1)]);closed=np.hypot(*(P[0]-P[-1]))<.01;d=np.gradient(q,axis=0)
         if closed: d[0]=d[-1]=q[1]-q[-2]
@@ -1023,6 +1023,7 @@ def ground_things():
         q=(rs.uniform(zx[0],zx[2]),rs.uniform(zx[1],zx[3]));pt=shapely.Point(q)
         if zone.contains(pt) and not hx.contains(pt):
             for i in range(int(rs.integers(1,4))): SH.append((q[0]+(rs.uniform(-1.3,1.3) if i else 0),q[1]+(rs.uniform(-1.3,1.3) if i else 0),rs.uniform(.35,.85),int(rs.integers(0,7))))
+    dr_=shapely.union_all(drains);shapely.prepare(dr_);SH=[q for q in SH if dr_.distance(shapely.Point(q[0],q[1]))>.45+q[2]*1.15] # none grows over a drain
     CELLS={}
     for kind,LS_ in(('d',drains),('h',HL)):
         for l in LS_:
@@ -1032,7 +1033,7 @@ def ground_things():
     if os.environ.get('VDBG'):
         import pickle as pk_;pk_.dump(([np.array(l.coords) for l in drains],[np.array(l.coords) for l in HL],SH,[(np.array(l.coords),w) for l,w in G8],[np.array(g.exterior.coords) for g in shapely.get_parts(BLK)]),open('/tmp/v.pkl','wb'));sys.exit()
     print('verges: drains',round(sum(l.length for l in drains)),'m, hedges',round(sum(l.length for l in HL)),'m, shrubs',len(SH),'cells',len(CELLS))
-    ROADY=.07;DSOIL=(.120,.128,.050);DRIM=(.272,.240,.190)
+    ROADY=.07;DSOIL=(.118,.122,.034);DRIM=(.272,.240,.190)
     DE=[(np.array(l.coords[i]),np.array(l.coords[i])-np.array(l.coords[j])) for l in drains if l.length>4 for i,j in((0,1),(-1,-2))];LANE=shapely.union_all([shapely.LineString(e[8]).buffer(e[6]/2) for e in E if e[2] in(6,7,8)]);XG=[]
     for i,(p,u) in enumerate(DE): # two ends that look at each other over a lane: a grating carries the drain across
         for q,v in DE[i+1:]:
@@ -1069,7 +1070,7 @@ def ground_things():
                     g=shapely.LineString(P-[S.x,S.z]);n=max(1,int(round(g.length/.75))) if not l else max(1,int(g.length/6));q=np.array([g.interpolate(i/n,normalized=True).coords[0] for i in range(n+1)]);d=np.gradient(q,axis=0) if n>1 else np.array([q[1]-q[0]]*2);d/=np.hypot(d[:,0],d[:,1])[:,None];nx=np.c_[-d[:,1],d[:,0]];y=np.array([at(*p) for p in q])
                     ln=lambda o,h:np.c_[q[:,0]+nx[:,0]*o,y+h,q[:,1]+nx[:,1]*o]
                     gl=lambda o:(lambda w:np.c_[w[:,0],[at(*p)-.03 for p in w],w[:,1]])(q+nx*o)
-                    for u_,v_,m_,c_ in((gl(-.74),ln(-.42,.075),GRASS,DSOIL),(ln(-.42,.08),ln(-.31,.08),CONC,DRIM),(ln(.31,.08),ln(.42,.08),CONC,DRIM),(ln(.42,.075),gl(.74),GRASS,DSOIL)): b.grid(np.stack([u_,v_]),m_,c_,flip=True)
+                    for u_,v_,m_,c_ in((gl(-.62),ln(-.42,.075),GRASS,DSOIL),(ln(-.42,.08),ln(-.31,.08),CONC,DRIM),(ln(.31,.08),ln(.42,.08),CONC,DRIM),(ln(.42,.075),gl(.62),GRASS,DSOIL)): b.grid(np.stack([u_,v_]),m_,c_,flip=True)
                     if l: b.grid(np.stack([ln(-.31,.07),ln(.31,.07)]),CONC,(.215,.20,.172),flip=True);continue
                     b.grid(np.stack([ln(*p) for p in((-.31,.08),(-.30,.03),(-.17,.02),(.17,.02),(.30,.03),(.31,.08))]),CONC,np.repeat(np.array([(.10,.09,.075),(.030,.027,.022),(.006,.006,.005),(.030,.027,.022),(.10,.09,.075)])[:,None],n,1),flip=True) # the inside: lit walls, black below
                     iron=GRT.distance(shapely.points(q+[S.x,S.z]))<1.6
