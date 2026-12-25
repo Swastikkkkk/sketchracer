@@ -169,6 +169,9 @@ for l,z0,z1,g in((DK,965,1360,9),(DK,450,960,46),(MU,-330,-62,60)):
     a,b=span(l,z0,z1);s=a
     while s<b:
         d=1 if R.random()<.5 else -1;x,z,t,o=at(l,s,d*(2.6+abs(jit(2.2))));put('keekar',x,z,R.uniform(0,6),R.uniform(.7,1.6));s+=R.exponential(g)+1.5
+# the market at the junction has its own stalls and stools (market.py)
+MKT=shapely.Polygon([(118,400),(131,400),(138,430),(139,452),(135,510),(118,510)])
+for k in('thela','stall','stools','auto'): items[k]=[v for i in range(0,len(items[k]),5) if not MKT.contains(PT(items[k][i]/100,items[k][i+1]/100)) for v in items[k][i:i+5]]
 # ---- small things on every street: thick on the two main ones
 NB=shapely.union_all([MU.buffer(300),DK.buffer(300)]);seen=set()
 for e in E:

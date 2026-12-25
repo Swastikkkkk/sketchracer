@@ -152,4 +152,5 @@ def bare(X,Z): # no tree on a court, a plaza or under a solar roof
     for x,z,c,sn,w,h,r,ty in [p for p in gplots(N,W,Wd) if p[7] not in(0,9,12)]+[(x,z,.9354,-.3535,16.5 if i<7 else 11.5,4.6,0,1) for i,(x,z) in enumerate(CANOPY)]: o|=(np.abs((X-x)*c+(Z-z)*sn)<w+1.3)&(np.abs(-(X-x)*sn+(Z-z)*c)<h+1.3)
     return o
 k&=~bare(q['x'],q['z']);GT=GT[~bare(GT[:,0],GT[:,1])];q={a:v[k] for a,v in q.items() if a in('x','z','h')};TX+=[tuple(t) for t in GT];print('garden trees',len(GT))
+TX+=NEEMS
 TX=np.array(TX);np.savez_compressed('trees2.npz',x=np.r_[q['x'],TX[:,0]].astype(np.float32),z=np.r_[q['z'],TX[:,1]].astype(np.float32),h=np.r_[q['h'],TX[:,2].astype(np.uint8)]);print('street trees',len(TX))

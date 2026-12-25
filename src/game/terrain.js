@@ -117,7 +117,7 @@ export async function buildTerrain(track, scene, sky, q) {
   const Y = (a, b) => { const e = D[b * N + a]; return H[b * N + a] - (e < 400 ? 1.1 * smooth(21, 15.5, e - vergeExtra(track, a, b)) : 0); };
   const CH = 10, cs = GRID / CH;
   for (let gb = 0; gb < CH; gb += 2) for (let ga = 0; ga < CH; ga += 2) { const g = new Geo(); for (let cb = gb; cb < gb + 2; cb++) for (let ca = ga; ca < ga + 2; ca++) {
-    let near = 1e9; for (let b = 0; b <= cs; b += 5) for (let a = 0; a <= cs; a += 5) near = Math.min(near, D[(cb * cs + b) * N + ca * cs + a]); const st = near < 90 ? 1 : near < 1000 ? 2 : 4, m = cs / st, W = m + 3, o = g.p.length / 3;
+    let near = 1e9; for (let b = 0; b <= cs; b += 5) for (let a = 0; a <= cs; a += 5) near = Math.min(near, D[(cb * cs + b) * N + ca * cs + a]); const st = near < 90 ? 1 : near < 320 ? 2 : near < 900 || cs % 8 ? 4 : 8, m = cs / st, W = m + 3, o = g.p.length / 3;
     for (let b = -1; b <= m + 1; b++) for (let a = -1; a <= m + 1; a++) { const A = ca * cs + clamp(a, 0, m) * st, Bz = cb * cs + clamp(b, 0, m) * st, sk = a < 0 || b < 0 || a > m || b > m; const n = nrm(A, Bz); g.v(A * CELL - HALF, Y(A, Bz) - (sk ? (st > 1 ? 45 : 5) : 0), Bz * CELL - HALF, ...n, 0, 0); }
     for (let b = 0; b < W - 1; b++) for (let a = 0; a < W - 1; a++) { const i = o + b * W + a; g.i.push(i, i + W, i + 1, i + 1, i + W, i + W + 1); } }
     const me = new THREE.Mesh(g.build(), mat); me.receiveShadow = true; me.renderOrder = 4.5; // after the verge, which hides much of it

@@ -63,6 +63,7 @@ def rim(kind, R, W, rr, q):
     if kind == 'fine': o += rep(spoke(.045, e, .0085, .0075, xe - .030, xe + .012, .030, .016, q, waist=.12), 14)
     if kind == 'pairs': o += rep(spoke(.05, e, .0095, .0095, xe - .026, xe + .010, .03, .018, q, off0=.012, off1=.034), 6) + rep(spoke(.05, e, .0095, .0095, xe - .026, xe + .010, .03, .018, q, off0=-.012, off1=-.034), 6)
     if kind == 'twin': o += rep(spoke(.045, e, .034, .042, xe - .036, xe + .004, .035, .02, q, waist=.42), 5) + (rep(spoke(.07, e - .01, .006, .012, xe - .0345, xe - .002, .004, .004, q, face='gun', side='gun'), 5) if q == 0 else [])
+    if kind == 'block': o += rep(spoke(.050, e, .026, .036, xe - .034, xe + .004, .036, .024, q, waist=.12, ch=.006, face='rim', side='gun'), 6)
     if kind == 'classic': o += rep(spoke(.052, e, .030, .050, xe - .070, xe - .028, .03, .02, q, bow=1.0, waist=.10, ch=.007, face='rim'), 5)
     xh = {'classic': xe - .066, 'turbine': xe - .030}.get(kind, xe - .025); o.append(lathe([(xh - .03, .075), (xh - .002, .073), (xh + .002, .068), (xh + .003, .040), (xh + .012, .035), (xh + .015, .028), (xh + .017, 0.0005)][(0 if q < 2 else 2):], (32, 14, 8)[q], M['rim']))
     if q == 0:
@@ -74,8 +75,16 @@ def caliper(rd, x, q, a0, span=1.15): # rounded six-pot block hugging the disc
     P = np.stack([np.stack([x + sec[:, 0] * 1.0, (rd + sec[:, 1] * kk + (1 - kk) * -.02) * np.cos(t), (rd + sec[:, 1] * kk + (1 - kk) * -.02) * np.sin(t)], 1) for t, kk in zip(a, k)], 1); T = grid(P, True); cap = lambda c, f: np.stack([np.broadcast_to(c.mean(0), c.shape), c, np.roll(c, -1, 0)], 1)[:, ::f]; S = smooth(np.concatenate([T, cap(P[:, 0], 1), cap(P[:, -1], -1)]), M['cal'], 40, 5)
     if (S.N * (S.T - S.T.mean((0, 1)))).sum() < 0: S = Soup(S.T[:, ::-1], -S.N[:, ::-1], S.m, S.p)
     return S
+def lugs(R, W, q): # open blocks and shoulder bars of an all-terrain tyre
+    n = 30; o = []
+    for x, w, d, r, tw in ((.12, .062, .56, 0, .5), (-.12, .062, .56, .5, .5), (.33, .072, .52, .25, -.35), (-.33, .072, .52, .75, -.35)):
+        for i in range(n):
+            a = (i + r) / n * 2 * np.pi; h = d * np.pi * R / n; t = np.array([(-w * W, -h), (w * W, -h), (w * W, h), (-w * W, h)]); z = t[:, 1] + tw * t[:, 0]; u = np.stack([x * W + t[:, 0], np.full(4, R + .0005), z], 1); b = u.copy(); b[:, 1] = R - .012; b[:, 0] = x * W + t[:, 0] * 1.1; b[:, 2] *= 1.1; T = [u[[0, 2, 1]], u[[0, 3, 2]]]
+            for j in range(4): k = (j + 1) % 4; T += [np.array([u[j], u[k], b[k]]), np.array([u[j], b[k], b[j]])]
+            o.append(np.array(T) @ rot(a).T)
+    S = smooth(np.concatenate(o), M['rubber'], 20); f = np.einsum('ij,ij->i', S.N.mean(1), S.T.mean(1) * [0, 1, 1]) < -1e-3; return S
 def wheel(c, q):
-    R, W, rr = c['R'], c['W'], c['rr']; o = [tyre(R, W, rr, q), rim(c['rim'], R, W, rr, q)]
+    R, W, rr = c['R'], c['W'], c['rr']; o = [tyre(R - (.011 if c.get('lug') else 0), W, rr, q), *([lugs(R, W, q)] if c.get('lug') and q < 2 else []), rim(c['rim'], R, W, rr, q)]
     if q < 2: rd = rr * c.get('disc', .80); x = W * .5 * .60 - .098; o.append(disc(rd, x, q))
     w = cat(*o); w.p[:] = 1; return cat(w, caliper(rd, x, q, np.pi * .5 + 1.35)) if q < 2 else w
 
@@ -169,8 +178,11 @@ CARS = dict(
     kaida=dict(src='zxr', ax=FY, fn=kaida, fin=fin_kaida, L=4.60, wb=.511, rim='pairs', tyres='Rueda'),
     rampart=dict(src='muscle1', ax=FY, fn=rampart, fin=fin_rampart, R=(.684, .694), L=4.74, wb=.511, rim='twin', tyres='pPipe4?5_'),
     brute=dict(src='gsketch', ax=FY, fn=brute, L=4.96, wb=.495, rim='classic', W=(.225, .255), tyres='Standard_070C05', rr=.70),
+    dhora=dict(make='car_dhora', rim='block', lug=1, W=(.255, .255), rr=.60, disc=.72, n0=70000, n2=(3400, .03)),
 )
 def prepare(id, src): # source -> classified soup in metres plus wheel data
+    if 'make' in CARS[id]: # modelled by code
+        m = __import__(CARS[id]['make']); c = Ctx(); c.S = m.build(globals()); c.w = [dict(R=m.WR, z=z, x1=.875, x0=.60, y=0) for z in (m.FZ, m.RZ)]; return c
     K = CARS[id]; c = Ctx(); c.path = f"{src}/{K['src']}.glb"; P, N, c.U, c.G, c.names = load(K['src'], c.path); R = np.array(K['ax'], float); c.S = Soup(P @ R.T, N @ R.T, 0); c.extra = None; c.id = id; K['fn'](c)
     ty = part(c, K['tyres']); s = c.S.m >= 0; X = c.S.T[s].reshape(-1, 3); k = K['L'] / np.ptp(X[:, 2]); cx = (X[:, 0].min() + X[:, 0].max()) / 2; T = c.S.T[ty].reshape(-1, 3); T = T[T[:, 0] > cx]; f = T[:, 2] > X[:, 2].mean(); w = []
     for q in (T[f], T[~f]): w.append(dict(R=(q[:, 1].max() - q[:, 1].min()) / 2 * k, z=(q[:, 2].max() + q[:, 2].min()) / 2, x1=(q[:, 0].max() - cx) * k, x0=(q[:, 0].min() - cx) * k, y=q[:, 1].min()))
@@ -240,7 +252,7 @@ def mo_cache(I, n): import meshoptimizer as mo; o = np.zeros_like(I); mo.optimiz
 
 def bake(id, src):
     import time; t0 = time.time(); K = CARS[id]; c = prepare(id, src); c.wc = []
-    for i, w in enumerate(c.w): W = min(w['x1'] - w['x0'], K.get('W', (.275, .325))[i]); w['x1'] = K.get('x1', (w['x1'],) * 2)[i]; c.wc.append(dict(R=w['R'], W=W, rr=w['R'] * K.get('rr', .765), rim=K['rim'], x=w['x1'] - W / 2))
+    for i, w in enumerate(c.w): W = min(w['x1'] - w['x0'], K.get('W', (.275, .325))[i]); w['x1'] = K.get('x1', (w['x1'],) * 2)[i]; c.wc.append(dict(R=w['R'], W=W, rr=w['R'] * K.get('rr', .765), rim=K['rim'], lug=K.get('lug'), disc=K.get('disc', .80), x=w['x1'] - W / 2))
     wh = wheelset(c, 1); S = orient(dense(c.S, K.get('cap', {}))); S = S[visible(S, wh)]; print(id, 'visible faces', len(S), '%.0fs' % (time.time() - t0)); pr = []; V = index(S); L = []; lm = lampmap(S)
     for q, (n, e, wn) in enumerate(((K.get('n0', 62000), .0012, .30), (10500, .008, .16), (*K.get('n2', (2300, .045)), .05))):
         if q == 1: S1 = soup(V); k = np.isin(S1.m, [M[i] for i in ('seat', 'seat2', 'void', 'alum', 'plast', 'mirror')]); V = index(cat(S1[~k], soup(simplify(index(S1[k]), int(k.sum() * .16), .02, .1, 8))))

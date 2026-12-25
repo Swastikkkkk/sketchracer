@@ -65,11 +65,21 @@ const S = {
     susp: { hz: [1.35, 1.4], bump: .30, reb: .48, arb: [18000, 0], stop: .085, rc: [.05, .20], anti: [.05, .3] },
     aero: { cda: 1.02, cla: -.12, front: .7 }, lock: .72,
   },
+  dhora: {
+    mass: 1720, cg: .70, yawK: 1.02,
+    eng: { cyl: 4, litres: 2.0, idle: 850, red: 6200, launch: 2400, inertia: .22, turbo: .45, spool: .5, tq: [[0, 150], [1000, 200], [1750, 330], [3000, 340], [4000, 325], [5000, 270], [5800, 205], [6200, 170], [6800, 80]] },
+    gears: [4.17, 2.34, 1.52, 1.14, .87, .69], final: 3.73, rev: 3.5, shift: .30, eff: .82,
+    rwd: .55, diffF: [20, .05], diffR: [120, .40], centre: 300, live: 1, // part-time four-wheel drive on a solid rear axle
+    tyre: { mu: [.92, .96], kp: .105, ap: [.155, .128], C: 1.24, ls: .10, relax: .38, opt: 70 }, // all-terrain blocks
+    brakes: { max: 1.0, bias: .63, fade: .16 },
+    susp: { hz: [1.35, 1.45], bump: .36, reb: .58, arb: [26000, 9000], stop: .13, rc: [.10, .28], anti: [.1, .3] },
+    aero: { cda: 1.46, cla: -.05, front: .5 }, lock: .66,
+  },
 };
 // one-number summaries used for AI speed profiles: grip = sustained lateral g / 1.12, power relative to
 // 268 W/kg at the wheels, brake = usable stopping g, plus the aero terms they need (see Track.speedProfile)
-const LAT = { corsaro: 1.12, nocturne: 1.19, falcata: 1.13, kaida: 1.1, rampart: 1.06, brute: .86 };
-const STOP = { corsaro: 1.2, nocturne: 1.27, falcata: 1.2, kaida: 1.17, rampart: 1.12, brute: .9 };
+const LAT = { corsaro: 1.12, nocturne: 1.19, falcata: 1.13, kaida: 1.1, rampart: 1.06, brute: .86, dhora: .78 };
+const STOP = { corsaro: 1.2, nocturne: 1.27, falcata: 1.2, kaida: 1.17, rampart: 1.12, brute: .9, dhora: .85 };
 for (const k in S) {
   const s = S[k]; let p = 0; for (let r = 1000; r <= s.eng.red; r += 100) { let i = 1; while (s.eng.tq[i][0] < r) i++; const a = s.eng.tq[i - 1], b = s.eng.tq[i]; p = Math.max(p, (a[1] + (b[1] - a[1]) * (r - a[0]) / (b[0] - a[0])) * r / 9549.3); }
   s.kw = p; s.ps = Math.round(p * 1000 / PS); s.power = p * 1000 * s.eff / s.mass / 268; s.grip = LAT[k] / 1.12; s.brake = STOP[k];

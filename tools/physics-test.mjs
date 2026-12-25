@@ -3,7 +3,7 @@
 import { Vehicle, DT, collide } from '../src/game/vehicle.js'; import { CARS } from '../src/game/cars.js'; import { Driver } from '../src/game/ai.js'; import { Track } from '../src/game/track.js'; import { TRACKS } from '../src/game/tracks.js'; import { flat } from './flat.mjs';
 const only = process.argv[2], T = flat(), fails = []; const need = (car, what, v, lo, hi) => { if (!(v >= lo && v <= hi)) fails.push(`${car} ${what} = ${typeof v === 'number' ? v.toFixed(3) : v}, wanted ${lo}..${hi}`); return v; };
 // expected: 0-100 s, top km/h, 100-0 m, skidpad g, each as [low, high]
-const WANT = { corsaro: [[2.6, 3.2], [335, 355], [29, 34], [1.06, 1.22]], nocturne: [[2.3, 2.9], [360, 380], [28, 33], [1.1, 1.3]], falcata: [[3.4, 4.0], [296, 314], [29, 34], [1.06, 1.22]], kaida: [[3.0, 3.6], [298, 318], [30, 35], [1.03, 1.2]], rampart: [[3.6, 4.2], [307, 323], [31, 36], [1.0, 1.15]], brute: [[5.4, 6.4], [227, 243], [38, 46], [.82, .95]] };
+const WANT = { corsaro: [[2.6, 3.2], [335, 355], [29, 34], [1.06, 1.22]], nocturne: [[2.3, 2.9], [360, 380], [28, 33], [1.1, 1.3]], falcata: [[3.4, 4.0], [296, 314], [29, 34], [1.06, 1.22]], kaida: [[3.0, 3.6], [298, 318], [30, 35], [1.03, 1.2]], rampart: [[3.6, 4.2], [307, 323], [31, 36], [1.0, 1.15]], brute: [[5.4, 6.4], [227, 243], [38, 46], [.82, .95]], dhora: [[8.5, 11.5], [155, 178], [42, 54], [.70, .88]] };
 const rest = (def, o = T) => { const c = new Vehicle(o, def); c.input.analog = true; c.place(0, 0, 0); for (let i = 0; i < 480; i++) c.step(); return c; };
 const deg = 57.2958, rows = [], cars = CARS.filter((c) => !only || c.id === only);
 for (const def of cars) { const id = def.id, W = WANT[id], r = { car: id };

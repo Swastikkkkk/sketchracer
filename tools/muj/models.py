@@ -349,7 +349,7 @@ E=pickle.load(open('roads.pkl','rb'))[0]
 def front(x,z,w,b0,b1): # the ground before a hangout, w to each side and from b0 to b1 towards its street
     e=min((shapely.LineString(e[8]) for e in E if e[2] in(3,4,5,6)),key=lambda l:l.distance(shapely.Point(x,z)));q=e.interpolate(e.project(shapely.Point(x,z)));v=np.array([q.x-x,q.y-z]);v/=np.hypot(*v);t=np.array([v[1],-v[0]]);o=np.array([x,z]);return shapely.Polygon([o+t*a+v*b for a,b in((-w,b0),(w,b0),(w,b1),(-w,b1))])
 def cleared(zones): # no tree grows in front of the shops or inside their yards
-    import gzip,struct;N='dem ground text nv hh type bn bx bz dx dz rc rf rw rn rk rd ra rb gx gz gh tx tz th px pz lt ln lx lz'.split();Z=shapely.union_all(zones);shapely.prepare(Z);c=0
+    import gzip,struct;N='dem ground text nv hh type bn bx bz dx dz rc rf rw rn rk rd ra rb gx gz gh tx tz th px pz lt ln lx lz'.split();Z=shapely.union_all(zones).difference(shapely.union_all([shapely.Point(p[:2]).buffer(1.5) for p in NEEMS]));shapely.prepare(Z);c=0
     for k in json.load(open(P_+'/tiles.json')):
         ix,iz=map(int,k.split('_'));f=f'{P_}/{k}.bin';b=gzip.decompress(open(f,'rb').read());o=8;D={}
         for n in N: l=struct.unpack_from('<I',b,o)[0];D[n]=b[o+4:o+4+l];o+=4+l
@@ -1053,13 +1053,13 @@ def main():
     'lhc':lhc,'admin':admin,'knowledge':knowledge,'mess':mess}
     # the main gate stands where the campus road leaves Manipal University Road, the ceremonial one on Vinayak Marg in front of the portico
     ALL['gate']=gate('Main Gate',GX,GZ,GR,(9.6,),reception=(-24,-6,20,8));ALL['gate_vip']=gate('VIP Gate',VX,VZ,VR,(8.0,),flag=(-7,-9));ALL['gate_ghs']=gate('Hostel Gate',-26.5,134.2,float(np.degrees(np.arctan2(.948,-.316))),(10.6,),ghs=True)
-    ALL.update(ground_things());ALL.update(wild_all());ALL.update(spots_all());ALL.update({f'hot{i}':spot(n,x,z,face(E,x,z),PLACED[k]) if k in PLACED else hotspot(n,k,x,z,r) for i,(n,k,x,z,r) in enumerate(hot(E))});from grounds import WG_PATHS,WG_PLAZA;WALK=[[*a,*b,w] for P,w in WG_PATHS for a,b in zip(P[:-1],P[1:])]+[[-58,-54,-57,-64.5,3.1]]
+    ALL.update(ground_things());ALL.update(wild_all());ALL.update(spots_all());ALL.update(market_all());ALL.update({f'hot{i}':spot(n,x,z,face(E,x,z),PLACED[k]) if k in PLACED else hotspot(n,k,x,z,r) for i,(n,k,x,z,r) in enumerate(hot(E))});from grounds import WG_PATHS,WG_PLAZA;WALK=[[*a,*b,w] for P,w in WG_PATHS for a,b in zip(P[:-1],P[1:])]+[[-58,-54,-57,-64.5,3.1]]
     J=[];want=sys.argv[2:]
     def run(id,f):
         L=[];S=f(L);o=[finish(b,40 if i==0 else 20,16) for i,b in enumerate(L)]
         if S.y==0: 
             for P,*_ in o: P[P[:,1]==-2.5,1]=0 
-        tri,kb=pack(OUT+id+'.bin',o,None);P=o[0][0];r=float(np.hypot(P[:,0],P[:,2]).max());J.append((id,dict(name=S.name,x=S.x,z=S.z,y=S.y,ry=0,r=round(r,1),h=round(float(P[:,1].max()),1),far=S.far,solids=S.solids,tops=S.tops,hide=[],**({'near':S.near} if S.near else {}))));print(id,'tris',tri,kb//1024,'KB h',round(float(P[:,1].max()),1),'solids',len(S.solids),flush=True)
+        tri,kb=pack(OUT+id+'.bin',o,None);P=o[0][0];r=float(np.hypot(P[:,0],P[:,2]).max());J.append((id,dict(name=S.name,x=S.x,z=S.z,y=S.y,ry=0,r=round(r,1),h=round(float(P[:,1].max()),1),far=S.far,solids=S.solids,tops=S.tops,hide=getattr(S,'hide',[]),**({'near':S.near} if S.near else {}))));print(id,'tris',tri,kb//1024,'KB h',round(float(P[:,1].max()),1),'solids',len(S.solids),flush=True)
     if any(i[:4]=='wall' or i=='bloom' for i in want): [ALL[k]([]) for k in('gate','gate_vip','gate_ghs','love')];ALL.update(walls_());want=[i for i in want if i!='bloom']
     if want or 'bloom' in sys.argv: [run(i,ALL[i]) for i in want];return
     for id,f in ALL.items(): run(id,f)
@@ -1076,4 +1076,4 @@ if __name__=='__main__':
             for p in shapely.get_parts(x): p.geom_type=='Point' and np.hypot(p.x,p.y)<500 and print('crossing',e[2],e[7],round(p.x,1),round(p.y,1),e[8][0].round(),e[8][-1].round())
     GX=GZ=GR=VX=VZ=VR=0
     if os.environ.get('LOOK'): sys.exit()
-    exec(open(H_+'/gates.py').read());exec(open(H_+'/wild.py').read());exec(open(H_+'/spots.py').read());main()
+    exec(open(H_+'/gates.py').read());exec(open(H_+'/wild.py').read());exec(open(H_+'/spots.py').read());exec(open(H_+'/market.py').read());main()
