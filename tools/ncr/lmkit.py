@@ -7,14 +7,14 @@ class B:
     @contextlib.contextmanager
     def at(s, x=0, y=0, z=0, ry=0, k=1, sy=None): # ry in degrees, +z turns towards +x
         o = s.M; c, n = np.cos(np.radians(ry)), np.sin(np.radians(ry)); T = np.array([[c * k, 0, n * k, x], [0, sy or k, 0, y], [-n * k, 0, c * k, z], [0, 0, 0, 1.]]); s.M = o @ T; yield s; s.M = o
-    def tri(s, P, mat, col=None, N=None): # P: (n,3,3)
+    def tri(s, P, mat, col=None, N=None): # P: (n,3,3). col: one colour, one per triangle or (n,3,3); mat: a number or (n,3)
         P = np.asarray(P, float).reshape(-1, 3, 3)
         if not len(P): return
         Q = P @ s.M[:3, :3].T + s.M[:3, 3]; n = np.cross(Q[:, 1] - Q[:, 0], Q[:, 2] - Q[:, 0]); l = np.linalg.norm(n, axis=1); k = l > 1e-7; Q, n, l = Q[k], n[k], l[k]
         if not len(Q): return
         if N is None: nn = np.repeat((n / l[:, None])[:, None], 3, 1)
         else: R = np.linalg.inv(s.M[:3, :3]).T; nn = (np.asarray(N, float).reshape(-1, 3, 3)[k] @ R.T); nn /= np.maximum(np.linalg.norm(nn, axis=2, keepdims=True), 1e-9)
-        c = np.asarray(COL[mat] if col is None else col, float); c = np.broadcast_to(c, (len(k), 3))[k] if c.ndim == 1 else c[k]; s.V.append(Q); s.N.append(nn); s.C.append(np.repeat(c[:, None], 3, 1)); s.K.append(np.full(len(Q), mat))
+        c = np.asarray(COL[mat] if col is None else col, float); c = np.broadcast_to(c, (len(k), 3))[k] if c.ndim == 1 else c[k]; s.V.append(Q); s.N.append(nn); s.C.append(c if c.ndim == 3 else np.repeat(c[:, None], 3, 1)); s.K.append(np.asarray(mat)[k] if np.ndim(mat) else np.full((len(Q), 3), mat))
     def quad(s, a, b, c, d, mat, col=None): s.tri([[a, b, c], [a, c, d]], mat, col)
     def grid(s, P, mat, col=None, N=None, flip=False): # P (r,c,3)
         a, b, c, d = P[:-1, :-1], P[:-1, 1:], P[1:, 1:], P[1:, :-1]; f = (lambda a, b, c, d: np.concatenate([np.stack([a, b, c], 2).reshape(-1, 3, 3), np.stack([a, c, d], 2).reshape(-1, 3, 3)])); o = (lambda A: f(A[:-1, :-1], A[1:, :-1], A[1:, 1:], A[:-1, 1:]) if flip else f(A[:-1, :-1], A[:-1, 1:], A[1:, 1:], A[1:, :-1])); 
@@ -91,7 +91,7 @@ def stairs(b, w, h, run, x, y, z, mat, col=None, n=None): # climbing towards -z,
     for i in range(n): b.box(w, h * (n - i) / n, run / n, x, y, z + run * (i + .5) / n, mat, col)
 # ---- occlusion, welding, packing
 def finish(b, rays=40, reach=14, ground=True, seed=1):
-    V = np.concatenate(b.V); N = np.concatenate(b.N); C = np.concatenate(b.C); K = np.repeat(np.concatenate(b.K)[:, None], 3, 1); P = V.reshape(-1, 3); n = N.reshape(-1, 3); c = C.reshape(-1, 3); k = K.reshape(-1); cen = np.repeat(V.mean(1), 3, 0)
+    V = np.concatenate(b.V); N = np.concatenate(b.N); C = np.concatenate(b.C); K = np.concatenate(b.K); P = V.reshape(-1, 3); n = N.reshape(-1, 3); c = C.reshape(-1, 3); k = K.reshape(-1); cen = np.repeat(V.mean(1), 3, 0)
     key = np.c_[np.round(P * 64), np.round(n * 100), np.round(c * 200), k].astype(np.int64); u, ix, inv = np.unique(key, axis=0, return_index=True, return_inverse=True); inv = inv.reshape(-1); P, n, c, k, cen = P[ix], n[ix], c[ix], k[ix], cen[ix]; T = inv.reshape(-1, 3)
     m = trimesh.Trimesh(V.reshape(-1, 3), np.arange(len(V) * 3).reshape(-1, 3), process=False); rng = np.random.default_rng(seed); d = rng.normal(size=(rays, 3)); d /= np.linalg.norm(d, axis=1, keepdims=True); from trimesh.ray.ray_pyembree import RayMeshIntersector; I = RayMeshIntersector(m, scale_to_box=False); s = np.zeros(len(P)); w = np.zeros(len(P)); e = cen - P; el = np.linalg.norm(e, axis=1, keepdims=True); O = P + e * np.minimum(.35, 2.2 / np.maximum(el, 1e-6)) + n * .06 # sampled a little inside the face, so a big wall is not darkened by what its corners touch
     for q in d: D = n + q * .98; D /= np.maximum(np.linalg.norm(D, axis=1, keepdims=True), 1e-6); loc, ir, _ = I.intersects_location(O, D, multiple_hits=False); t = np.full(len(P), 1e9); t[ir] = np.linalg.norm(loc - O[ir], axis=1); g = np.where((D[:, 1] < -.02) & ground, O[:, 1] / np.maximum(-D[:, 1], .02), 1e9); s += np.minimum(1, t / reach) ** .6 * np.where(g < t, .45 + .55 * np.minimum(1, g / 12), 1)
