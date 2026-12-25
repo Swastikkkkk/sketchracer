@@ -7,7 +7,7 @@ EST=json.load(open('est.json'))
 # a tile knows only its own streets: those of the tiles next door that come within 14 m of its border go in as bare lines ('o': x0 z0 x1 z1 half width in decimetres from the middle, class), so that nothing is put on them either
 RD=[(e[8],e[6]/2,e[2]) for e in pickle.load(open('roads.pkl','rb'))[0] if e[2]<=9 and e[5]==0];SG=np.array([(*a,*b,w,c) for P,w,c in RD for a,b in zip(P[:-1],P[1:])]);RS=shapely.STRtree([shapely.LineString(P).buffer(w+(1.6 if c<=5 else .9),cap_style=2) for P,w,c in RD]);gone=0
 OPEN=[(126,562,24),(124,582,14),(108,546,20),(130,540,16),(648,1412,10),(631,1389,8)]+[(x,z,r+9) for _,_,x,z,r in hot(pickle.load(open('roads.pkl','rb'))[0])]+[(x,z,22) for x,z in GATES]+[(-10,872,16),(-195,-585,22),(-200,-556,16),(250,1034,22),(215,1012,18),(-172,-396,16)]+[(690,1441,30),(735,1421,30),(780,1402,30),(812,1388,24)]+[(*HK,60),(-186,-359,24),(-172,-353,14),(-92,-95,26),(-66,-26,22)] # no plot wall in front of these
-from grounds import plots,CR;PLOTS=plots(*(lambda q:(q[0],q[2],q[3]))(read()));print('lawns and courts',len(PLOTS))
+from grounds import plots,CR,GHSP;PLOTS=plots(*(lambda q:(q[0],q[2],q[3]))(read()));print('lawns and courts',len(PLOTS))
 def clear(X,Z): b=np.ones(len(X),bool);b[np.unique(RS.query(shapely.points(X,Z),'intersects')[0])]=False;return b
 for k in json.load(open('tiles/index.json')):
     ix,iz=map(int,k.split('_'));t=rd(k);e=[]
@@ -21,8 +21,11 @@ for k in json.load(open('tiles/index.json')):
     t['text']['o']=o
     t['text']['k']=[[round(float(v),1) for v in q] for q in OPEN if abs(q[0]-cx)<620 and abs(q[1]-cz)<620]
     G=np.frombuffer(np.asarray(t['ground'],np.uint8).tobytes(),np.uint8).copy().reshape(512,512);gx,gz=np.meshgrid(np.arange(512)*2+1.+ix*1024,np.arange(512)*2+1.+iz*1024);d=np.hypot(gx-CR[0],gz-CR[1]);G[d<CR[2]+6]=31
-    for i,(x,z,c,s,w,h,r,ty) in enumerate(PLOTS): # 31 the cricket ground, 32 on a lawn, 128 on a court or paving: the shader draws them from their true outlines
+    for i,(x,z,c,s,w,h,r,ty) in enumerate(PLOTS[:-len(GHSP)]): # 31 the cricket ground, 32 on a lawn, 128 on a court or paving: the shader draws them from their true outlines
         u,v=(gx-x)*c+(gz-z)*s,-(gx-x)*s+(gz-z)*c;G[(np.abs(u)<w+2.6)&(np.abs(v)<h+2.6)&(d>CR[2]+4.6)]=(32 if int(ty) in(0,5,7) else 128)+i
+    B0=np.full(G.shape,-9.) # the paving round the new hostel blocks is several boxes that run into each other: each cell belongs to the one it lies deepest in
+    for i,(x,z,c,s,w,h,r,ty) in list(enumerate(PLOTS))[-len(GHSP):]:
+        u,v=(gx-x)*c+(gz-z)*s,-(gx-x)*s+(gz-z)*c;q=np.minimum(w-np.abs(u),h-np.abs(v));k_=(q>-1.5)&(q>B0);G[k_]=(32 if int(ty)==0 else 128)+i;B0[k_]=q[k_]
     t['ground']=G.ravel()
     ok=clear(cx+t['tx']/10.,cz+t['tz']/10.);t['tx'],t['tz'],t['th']=(t[c][ok] for c in('tx','tz','th'));wr(k,t)
     f=f'{O}/v/{k}.bin';raw=gzip.decompress(open(f,'rb').read());n=raw[0]|raw[1]<<8|raw[2]<<16;q=np.frombuffer(raw[8196:],np.uint8);g=lambda j:q[j*n:(j+1)*n].astype(int);Z=np.cumsum(g(0)<<8|g(1));X=g(2)<<8|g(3);H=g(4);ok=clear(ix*1024+X/2+.25,iz*1024+Z/2+.25);X,Z,H=X[ok],Z[ok],H[ok];gone+=n-len(X);n=len(X);dz=np.diff(np.r_[0,Z])
@@ -35,6 +38,7 @@ img=np.zeros((s,s),np.uint8);wat=np.zeros_like(img);bl=np.zeros_like(img)
 for id,t,nn in W:
     p=[Nn[n] for n in nn]
     if 'building' in t and id not in SKIP: cv2.fillPoly(bl,[px(p)],74 if min(np.hypot(*np.array(p).T))<520 else 50,cv2.LINE_AA,4)
+    elif id in GONE: continue
     elif t.get('natural')=='water' or t.get('leisure')=='swimming_pool': cv2.fillPoly(wat,[px(p)],170,cv2.LINE_AA,4)
     elif t.get('leisure') in('pitch','track') and len(p)>3: cv2.polylines(img,[px(p)],True,58,1,cv2.LINE_AA,4)
     elif t.get('highway') in('footway','path','pedestrian'): cv2.polylines(img,[px(p)],False,62,1,cv2.LINE_AA,4)
@@ -46,7 +50,7 @@ for lo,hi,a,w in((11,11,70,1),(8,8,150,2),(6,7,120,2),(5,5,170,3),(0,4,255,5)):
 yy,xx=np.mgrid[0:s,0:s];r=np.hypot(xx-s/2,yy-s/2)/f;fade=np.clip((1723-r)/6,0,1);a=np.maximum(np.maximum(img,bl),wat).astype(float)*fade;ring=np.zeros_like(img);cv2.circle(ring,(s//2,s//2),int(1720*f),120,2,cv2.LINE_AA);a=np.maximum(a,ring)
 rgb=np.zeros((s,s,4),np.uint8);w=(wat>np.maximum(img,bl))[...,None];b=((bl>img)&(bl>=70))[...,None];rgb[...,:3]=np.where(w,[190,130,70],np.where(b,[90,165,225],[238,243,243]));rgb[...,3]=a;cv2.imwrite(O+'/map.webp',rgb,[cv2.IMWRITE_WEBP_QUALITY,80])
 # ---- names for the search box and the area under the car
-PL=[['Dahmi Kalan',-71,841],['Cricket Ground',34,-320],['Academic Block 1',62,14],['Academic Block 2',239,-59],['Academic Block 3',18,-153],['Lecture Hall Complex',95,-174],['Administrative Block',205,105],['Knowledge Center',301,21],['Old Mess',149,-35],['Workshop Building',314,-120],['Water Reservoir',-170,-81],['Swimming Pool',-167,321],['Faculty Apartments',-40,340],['Boys Hostels',-160,70],['Girls Hostels',-90,220],['Blue Dove',-198,255],['CDTI Jaipur',-584,-295],['Vasundhara Nagar',244,662],['Highway King',692,1362],['CrossRoads Cafe',504,555],['Cafe DR Khokha',630,-408],['Temptation Jaipur',-164,-522],['Nothing Before Coffee',-60,-84],['Wild Garden',-60,-58],['Baba Ki Thadi',-88,-84],['Mangal Chai Ghar',-68,-33],*[[n,round(x),round(z)] for n,_,x,z,_ in hot(E)]]
+PL=[['Dahmi Kalan',-71,841],['Cricket Ground',34,-320],['Academic Block 1',62,14],['Academic Block 2',239,-59],['Academic Block 3',18,-153],['Lecture Hall Complex',95,-174],['Administrative Block',205,105],['Knowledge Center',301,21],['Old Mess',149,-35],['Workshop Building',314,-120],['Water Reservoir',-170,-81],['Faculty Apartments',-40,340],['Boys Hostels',-160,70],['Girls Hostels',-90,220],['Hostel Mess',-218,157],['Blue Dove Mess',-198,250],['CDTI Jaipur',-584,-295],['Vasundhara Nagar',244,662],['Highway King',692,1362],['CrossRoads Cafe',504,555],['Cafe DR Khokha',630,-408],['Temptation Jaipur',-164,-522],['Nothing Before Coffee',-60,-84],['Wild Garden',-60,-58],['Baba Ki Thadi',-88,-84],['Mangal Chai Ghar',-68,-33],*[[n,round(x),round(z)] for n,_,x,z,_ in hot(E)]]
 json.dump({'map':[0,0,Wm],'a':PL},open(O+'/places.json','w'),separators=(',',':'),ensure_ascii=False);json.dump({},open(O+'/paint.json','w'))
 # ---- the land beyond: satellite colours, with the streets of the first two kilometres drawn in, and the height of the ground out to eight
 A=np.load('sat.npz')['a'][...,:3].astype(np.float32)/10000;enc=lambda p:(np.sqrt(np.clip(p/.6,0,1))*255).round().astype(np.uint8)[...,::-1];cv2.imwrite(O+'/far.webp',cv2.resize(enc(A),(1024,1024),interpolation=cv2.INTER_AREA),[cv2.IMWRITE_WEBP_QUALITY,80])

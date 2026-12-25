@@ -19,6 +19,7 @@ seen=set()
 for id,t,nn in Wy:
     P=[Nn[n] for n in nn]
     if 'building' in t and id not in SKIP and len(P)>3 and np.hypot(*np.mean(P,0))<560: out['c'].append(flat(P));seen.add(id)
+    elif id in GONE: continue
     elif t.get('natural')=='water' or t.get('leisure')=='swimming_pool': out['w'].append(flat(P))
 for i in MODELS:
     if i not in seen: out['c'].append(flat([Nn[n] for n in Wd[i][2]]))

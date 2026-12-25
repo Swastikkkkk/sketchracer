@@ -6,9 +6,10 @@ ROADS={'758426673':'Manipal University Road','160118929':'Vinayak Marg','7584266
 WIDTH={'758426673':9.0,'160118929':7.4}
 DIRT={'160118929':-190} # beyond this the tar is gone
 # modelled one by one in models.py: AB1, AB2, AB3, lecture halls, administration, knowledge centre, old mess
-MODELS=['1165313085','1165312335','1244851612','1359652183','1158522861','1581553392','1162173991']
+MODELS=['1165313085','1165312335','1244851612','1359652183','1158522861','1581553392','1162173991','1141643445','1356153775'] # the last two are the messes of the hostels, see ghs.py; both names are on the map, with a gym each and three floors
 # OSM draws the food stalls as one big shape: the ground stays open and the two real roofs come from the satellite picture. The rest here are the small gate houses that models.py builds
-SKIP=['1359652338','1158936648']
+SKIP=['1359652338','1158936648','1159010179']
+GONE=['1159010179','1141643444','1154143679'] # the pool of the hostels, its roof and the path to it: a tower stands there on the picture of 2026
 SHEDS=[[(-46,-22),(8,-26),(48,84),(4,84)],[(50,142),(92,128),(114,192),(66,200)]] # car parks under solar roofs
 HOSTELS={'1141643440':dict(L=19,paint=[OCHRE,CORAL]),'1158516081':dict(L=17),'1568303891':dict(L=16,floors=8,paint=NEWSET),'1568303897':dict(L=16,floors=8,paint=NEWSET,step=1),'1568303899':dict(L=16,floors=8,paint=NEWSET,step=1)}
 NAMES={'1141643440':'B7 Block','1151360713':'B2 Block','1158516081':'B4 Block','1158516082':'B5 Block','1158515143':'B6 Block','1158512990':'G4 Block','1158514978':'G3 Block','1158514979':'G2 Block','15765627':'G1 Block','1141643445':'Mess and Gym','1356153775':'Blue Dove','1159753599':'Faculty Apartments','1164410983':'Faculty Apartments','1164291981':'Faculty Apartments','15777926':'Laundry and GHS Library','1158191366':'Boxing and MMA'}
@@ -16,6 +17,11 @@ CAMPUS={**{i:dict(paint=17,cls='apartments',seed=22) for i in('1159753599','1164
 # built after the footprint sets were made and not in OSM yet: outlines read off Sentinel-2 (about 8 m exact), eight to ten floors counted from the road. In campus grid metres (along, across)
 def grid(P): c,s=.9354,-.3535;return [(u*c-v*s,u*s+v*c) for u,v in P]
 EXTRA=[dict(p=grid([(-276,-192),(-160,-192),(-160,-174),(-258,-174),(-258,-152),(-183,-152),(-183,-134),(-276,-134)]),floors=9,step=1,L=17,paint=NEWSET,id=1)]
+# the hostel blocks behind Joggers Park, base outlines off the satellite picture of 2026 (about 3 m exact), floors counted from shadows and from Manipal University Road, where their coral, yellow and ochre show over the trees. 'model': built in ghs.py
+TOWERS=[YELLOW,CORAL,OCHRE,CORAL]
+EXTRA+=[dict(p=p,floors=f,L=17,paint=TOWERS,id=i) for i,f,p in((2,(9,10),[(-138.7,270.8),(-125.8,266.1),(-113.4,301.2),(-162.9,321.5),(-166.6,308.3),(-130.6,294.3)]),(3,(9,9),[(-248.6,301.8),(-213.4,288.9),(-208.2,302.4),(-243.5,316.8)]),(4,(10,10),[(-242.3,332),(-207.8,317.3),(-187.9,370.2),(-200.4,374.7),(-215.1,337.2),(-237.9,344.5)]),(5,(10,10),[(-235.7,360.7),(-221,355.5),(-208.5,390.1),(-187.9,382.7),(-181.3,396.7),(-216.6,410.7)]))]
+GHSE=[(-214.4,421.8),(-171,407.1),(-162.9,427.7),(-207.8,443.1)];GHSF=[(-203.8,276.3),(-173.7,265.7),(-161.9,290.2),(-196.5,304.2)];GHSG=[(-187,318.6),(-174.4,312),(-170,324.5),(-180.3,329.6)];GHSH=[grid([(-320,353),(-292,353),(-292,371),(-320,371)]),grid([(-334,352),(-322,352),(-322,367),(-334,367)])] # services, the annex of the turf building, the red canopy, two low flat roofs
+EXTRA+=[dict(p=p,model=1) for p in(GHSE,GHSF,*GHSH)]
 GATES=[(6.2,120.9),(244.2,207.8),(-26.5,134.2)]
 
 # the places everyone goes to. Positions from OpenStreetMap (Baba, Janak, Highway King) and from the published addresses; hot() stands each at the edge of its street, front to the street
