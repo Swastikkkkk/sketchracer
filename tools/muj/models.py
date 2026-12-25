@@ -15,10 +15,12 @@ def walls(b,R,sg=1): # frames along a ring: x along the wall, z outwards. sg -1 
         a,c=r[i],r[(i+1)%len(r)];e=c-a;l=float(np.hypot(*e))
         if l<.4: continue
         with b.at(a[0],0,a[1],np.degrees(np.arctan2(-e[1],e[0]))): yield l
-def window(b,x,y,w,h,shade=True,frame=OCL,g=WIN):
+def stain(b,x0,x1,y,h,z,col): z+=.02;T=[(0,1,2),(0,2,3)];P=np.array([(x0,y-h,z),(x1,y-h,z),(x1,y,z),(x0,y,z)],float);col is None or b.tri(P[T,:],np.array([18,18,17,17])[T],col) # kinds 17 to 18: dirty water run down the wall from a ledge at y; col is the wall's own colour
+def window(b,x,y,w,h,shade=True,frame=OCL,g=WIN,wcol=None):
     q=.03 if not b.lod else .10
     if not b.lod: b.quad((x-w/2-.14,y-.14,q),(x+w/2+.14,y-.14,q),(x+w/2+.14,y+h+.14,q),(x-w/2-.14,y+h+.14,q),PLASTER,frame);q=.06
-    b.quad((x-w/2,y,q),(x+w/2,y,q),(x+w/2,y+h,q),(x-w/2,y+h,q),GLASS,g)
+    P=np.array([(x-w/2,y,q),(x+w/2,y,q),(x+w/2,y+h,q),(x-w/2,y+h,q)],float);o=b.M@np.array([x,y,q,1.]);r=(np.sin(o[0]*12.9898+o[1]*78.233+o[2]*37.719)*43758.5453)%1;U=np.array([(0,0,0),(1,0,0),(1,1,0),(0,1,0)],float);U[:,2]=.49*r+(.5 if frame[2]>.3 else 0);T=[(0,1,2),(0,2,3)];b.tri(P[T,:],16,U[T,:]**2) # kind 16: the shader draws the window, colour holds the place in it and a number of its own (above a half: cream surrounds)
+    b.lod or stain(b,x-w/2-.16,x+w/2+.16,y-.14,1.05,q-.045,wcol)
     if shade and not b.lod: b.box(w+.5,.12,.55,x,y+h+.18,.27,PLASTER,frame,bottom=True)
 def academic(b,O,holes,H,fl,gf=4.7,name=None,tower=None,col=OCH,trim=OCD,bay=4.6,arcade=True):
     fh=(H-1.1-gf)/max(1,fl-1);b.prism(O,H-1.05,H-1.0,CONC,(.42,.38,.31),holes=holes,wall=False)
@@ -35,10 +37,10 @@ def academic(b,O,holes,H,fl,gf=4.7,name=None,tower=None,col=OCH,trim=OCD,bay=4.6
                 if w>2.2:
                     for f in range(fl-1):
                         y=gf+f*fh+1.0;hh=min(1.75,fh-1.55)
-                        if w>3.6: window(b,x-.95,y,1.25,hh);window(b,x+.95,y,1.25,hh)
-                        else: window(b,x,y,1.3,hh)
+                        if w>3.6: window(b,x-.95,y,1.25,hh,wcol=col);window(b,x+.95,y,1.25,hh,wcol=col)
+                        else: window(b,x,y,1.3,hh,wcol=col)
             if not b.lod:
-                b.box(l+.3,.34,.36,l/2,gf-.05,.10,PLASTER,trim,bottom=True);b.box(l+.2,.26,.30,l/2,H-1.35,.08,PLASTER,trim,bottom=True)
+                b.box(l+.3,.34,.36,l/2,gf-.05,.10,PLASTER,trim,bottom=True);b.box(l+.2,.26,.30,l/2,H-1.35,.08,PLASTER,trim,bottom=True);stain(b,0,l,H-1.35,1.1,-.005,col)
                 m=int(l/1.7)
                 for i in range(m): x=(i+.5)*l/m;b.quad((x-.2,H-.8,.03),(x+.2,H-.8,.03),(x+.2,H-.25,.03),(x-.2,H-.25,.03),DARK,(.10,.05,.02))
     if tower is not None: # taller stair block on the corner with the name
@@ -142,7 +144,7 @@ def lhc(lods): # after photographs from the cricket ground: two brick towers wit
             for d in(-1.0,0,1.0):
                 lat(b,x+d,6.25,.52,1.75,.05,True,.52)
                 if not b.lod:
-                    for y in(10.5,13.4): window(b,x+d,y,.62,1.85,False,YD)
+                    for y in(10.5,13.4): window(b,x+d,y,.62,1.85,False,YD,wcol=YL)
                 else:
                     for y in(10.5,13.4): b.quad((x+d-.31,y,.08),(x+d+.31,y,.08),(x+d+.31,y+1.85,.08),(x+d-.31,y+1.85,.08),GLASS,WIN)
         eave(b,0,L,9.15,0,1.35,.75,.34)
@@ -236,7 +238,7 @@ def admin(lods):
                 b.quad((x0,0,.25),(x1,0,.25),(x1,H,.25),(x0,H,.25),PLASTER,CR1);b.quad((x0,0,0),(x0,0,.25),(x0,H,.25),(x0,H,0),PLASTER,CR1);b.quad((x1,0,.25),(x1,0,0),(x1,H,0),(x1,H,.25),PLASTER,CR1)
                 with b.at(0,0,.25):
                     for q in(-2.2,2.2):
-                        for y in(1.6,5.9,9.2,12.3): window(b,(x0+x1)/2+q,y,1.35,1.75,False,CR3)
+                        for y in(1.6,5.9,9.2,12.3): window(b,(x0+x1)/2+q,y,1.35,1.75,False,CR3,wcol=CR1)
                     if not b.lod: [b.quad((x0,y,.012),(x1,y,.012),(x1,y+.05,.012),(x0,y+.05,.012),PLASTER,(.56,.43,.295)) for y in np.arange(.7,H-2.6,.62)]
             if L<9: b.quad((end,0,0),(L-end,0,0),(L-end,H,0),(end,H,0),PLASTER,CR1)
             else: b.quad((end,5.2,0),(L-end,5.2,0),(L-end,H,0),(end,H,0),PLASTER,CR1)
@@ -245,7 +247,7 @@ def admin(lods):
                 if L>=9: # arches below, tall round columns above, a round window under the entablature of every bay
                     if not b.lod: panel(b,w,5.2,min(2.3,w*.55),2.6,min(1.15,w*.27),1.1,PLASTER,CR2,x,0,0,back=DARK,kind='round',n=8,inner=PLASTER,icol=CR2)
                     else: b.quad((x-w/2,0,0),(x+w/2,0,0),(x+w/2,5.2,0),(x-w/2,5.2,0),PLASTER,CR2);b.quad((x-w*.27,.05,.10),(x+w*.27,.05,.10),(x+w*.27,3.4,.10),(x-w*.27,3.4,.10),DARK)
-                    window(b,x,6.1,1.45,2.05,False,CR3);window(b,x,9.3,1.45,1.95,False,CR3)
+                    window(b,x,6.1,1.45,2.05,False,CR3,wcol=CR1);window(b,x,9.3,1.45,1.95,False,CR3,wcol=CR1)
                     if not b.lod:
                         b.tri([[(x-1.05,11.5,.30),(x+1.05,11.5,.30),(x,12.05,.30)]],PLASTER,CR3);b.quad((x-1.05,11.5,.02),(x-1.05,11.5,.30),(x,12.05,.30),(x,12.05,.02),PLASTER,CR3);b.quad((x,12.05,.02),(x,12.05,.30),(x+1.05,11.5,.30),(x+1.05,11.5,.02),PLASTER,CR3);b.quad((x-1.05,11.5,.02),(x+1.05,11.5,.02),(x+1.05,11.5,.30),(x-1.05,11.5,.30),PLASTER,CR2)
                     oculus(x,13.15,.62)
@@ -300,13 +302,16 @@ def pillar(b,x,z,h,s=1.5,col=OCH,cap=True): # the gate piers with their little w
     b.box(s*1.25,.7,s*1.25,x,0,z,PLASTER,col);b.box(s,h,s,x,0,z,PLASTER,col);b.box(s*1.3,.28,s*1.3,x,h,z,PLASTER,OCL,bottom=True)
     if not b.lod:
         for r in range(4):
-            with b.at(x,0,z,90*r): panel(b,s*.7,1.9,s*.38,1.1,.3,.12,PLASTER,OCD,0,h*.45,s/2+.02,back=PLASTER,bcol=OCD,n=6)
+            with b.at(x,0,z,90*r): panel(b,s*.7,1.9,s*.38,1.1,.3,.015,PLASTER,OCD,0,h*.45,s/2+.022,back=PLASTER,bcol=(.26,.082,.022),n=6)
     if cap: chhatri(b,s*.42,1.0,x,h+.28,z,8 if not b.lod else 6,PLASTER,WHT,PLASTER,WHT)
 def archway(b,x,z,w=3.2,h=3.9,col=OCH): b.box(w+1.2,.35,1.2,x,h,z,PLASTER,OCD,bottom=True);[panel(q,w+1.0,h,w*.62,2.1,.95,1.0,PLASTER,col,0,0,.5,back=None,kind='round',n=8) for _ in(0,) for q in(b,)] if 0 else None;[b.box(.8,h,1.0,x+s*(w/2),0,z,PLASTER,col) for s in(-1,1)];b.box(w,h-3.0,1.0,x,3.0,z,PLASTER,col,bottom=True)
-def bars(b,x0,x1,z,y0,y1,gap=.17): # iron railings
+def bars(b,x0,x1,z,y0,y1,gap=.17,spear=False): # iron railings
     b.box(x1-x0,.06,.05,(x0+x1)/2,y1-.18,z,STEEL,BLK,bottom=True);b.box(x1-x0,.06,.05,(x0+x1)/2,y0+.12,z,STEEL,BLK,bottom=True)
     if b.lod: return
-    for x in np.arange(x0+gap,x1,gap): b.quad((x-.018,y0,z+.01),(x+.018,y0,z+.01),(x+.018,y1,z+.01),(x-.018,y1,z+.01),STEEL,BLK);b.quad((x+.018,y0,z-.01),(x-.018,y0,z-.01),(x-.018,y1,z-.01),(x+.018,y1,z-.01),STEEL,BLK)
+    def bar(x,y1,w=.018):
+        for s in(1,-1): b.quad((x-s*w,y0,z+s*.01),(x+s*w,y0,z+s*.01),(x+s*w,y1,z+s*.01),(x-s*w,y1,z+s*.01),STEEL,BLK);spear and b.quad((x,y1-.03,z+s*.013),(x+s*.034,y1+.03,z+s*.013),(x,y1+.13,z+s*.013),(x-s*.034,y1+.03,z+s*.013),STEEL,BLK)
+    for x in np.arange(x0+gap,x1,gap): bar(x,y1);spear and y1-y0>1.2 and bar(x-gap/2,y0+.62,.013)
+    if spear and y1-y0>1.2: b.box(x1-x0,.04,.04,(x0+x1)/2,y0+.52,z,STEEL,BLK,bottom=True)
 def pole(b,x,z,h,flag): 
     b.cyl(.09,h,x,0,z,STEEL,(.6,.6,.6),6)
     if flag:
@@ -329,7 +334,7 @@ def gate(name,x,z,ry,opens,flag=None,reception=None,ghs=False): # opens: the cle
                 if reception:
                     rx,rz,rw,rd=reception
                     with b.at(rx,0,rz):
-                        b.box(rw,5.2,rd,0,0,0,PLASTER,OCH);b.box(rw+.6,.3,rd+.6,0,4.7,0,PLASTER,OCD,bottom=True);[panel(b,4.0,4.4,2.9,2.0,1.2,1.2,PLASTER,OCH,-rw/2+2+i*4,0,rd/2+.03,back=DARK,kind='round',n=8) for i in range(int(rw//4))]
+                        b.box(rw,5.2,rd-1.25,0,0,-.625,PLASTER,OCH);b.box(rw,.8,1.25,0,4.4,rd/2-.625,PLASTER,OCH);b.quad((-rw/2,0,rd/2),(-rw/2,4.4,rd/2),(-rw/2,4.4,rd/2-1.25),(-rw/2,0,rd/2-1.25),PLASTER,OCH);b.quad((rw/2,0,rd/2),(rw/2,0,rd/2-1.25),(rw/2,4.4,rd/2-1.25),(rw/2,4.4,rd/2),PLASTER,OCH);b.box(rw+.6,.3,rd+.6,0,4.7,0,PLASTER,OCD,bottom=True);[panel(b,4.0,4.4,2.9,2.0,1.2,1.2,PLASTER,OCH,-rw/2+2+i*4,0,rd/2+.03,back=DARK,kind='round',n=8) for i in range(int(rw//4))]
                         b.box(9.5,4.2,.5,-rw*.18,5.6,-1,STEEL,BLK,bottom=True)
             lods.append(b)
         a=-tot/2;pts=[a]
@@ -376,9 +381,9 @@ def wall(pieces,i):
                     for j in range(n):
                         q=a+u*(j+.5)*w;y=dem(*q)
                         with b.at(q[0]-S.x,y,q[1]-S.z,ry):
-                            if k=='stone': b.box(w,3.0,.42,0,-.7,0,12,STONE);b.box(w,.14,.52,0,2.3,0,CONC,(.33,.27,.21),bottom=True);b.box(.62,3.55,.62,w/2,-.7,0,PLASTER,PINK)
+                            if k=='stone': b.box(w,3.0,.42,0,-.7,0,12,tuple(np.random.default_rng(int(abs(q[0])*53+abs(q[1])*29)).random(3)**2));b.box(w,.13,.54,0,2.3,0,CONC,(.42,.385,.33),bottom=True);b.box(.62,3.62,.62,w/2,-.7,0,PLASTER,PINK);b.box(.74,.10,.74,w/2,2.92,0,CONC,(.33,.30,.26),bottom=True);bars(b,-w/2+.31,w/2-.31,0,2.43,2.86,.15) # colour of the stones: where in the pattern this panel starts, and its tone
                             elif k=='show': b.box(w,1.5,.5,0,-.7,0,PLASTER,OCH);pillar(b,w/2,0,3.0,1.0,cap=False) if j%2 else None;b.box(1.0,.75,1.0,w/2,-.7,0,PLASTER,OCH) if j%2 else None;bars(b,-w/2,w/2,0,.8,2.7)
-                            else: b.box(w,1.35,.42,0,-.7,0,PLASTER,OCL);b.box(.34,3.2,.34,w/2,-.7,0,STEEL,BLK);bars(b,-w/2,w/2,0,.65,2.35)
+                            else: b.box(w,1.35,.42,0,-.7,0,PLASTER,OCL);b.box(.34,3.2,.34,w/2,-.7,0,STEEL,BLK);b.box(.40,.07,.40,w/2,2.5,0,STEEL,BLK,bottom=True);bars(b,-w/2,w/2,0,.65,2.35,spear=True)
             lods.append(b)
         return S
     return f
