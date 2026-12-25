@@ -6,6 +6,7 @@ html, body { margin: 0; height: 100%; background: #0a0b0d; color: #f3f3f0; overf
 button { cursor: pointer; } input { user-select: text; -webkit-user-select: text; }
 :focus-visible { outline: 2px solid #fff; outline-offset: 3px; border-radius: 6px; }
 .scroll { overflow-y: auto; scrollbar-width: thin; scrollbar-color: rgba(255,255,255,.25) transparent; }
+.noscroll { scrollbar-width: none; } .noscroll::-webkit-scrollbar { display: none; }
 .seg { background: rgba(255,255,255,.08); border-radius: 10px; padding: 3px; display: flex; gap: 2px; }
 .seg button { flex: 1; min-height: 38px; padding: 0 10px; border-radius: 8px; font-size: 14px; font-weight: 500; color: rgba(243,243,240,.72); transition: background .15s, color .15s; white-space: nowrap; }
 .seg button:hover { color: #fff; } .seg button[aria-pressed="true"] { background: #f3f3f0; color: #0a0b0d; }

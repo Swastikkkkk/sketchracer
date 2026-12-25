@@ -5,7 +5,7 @@ const COMMON = GLSL_NOISE + /* glsl */`
 ` + HASH;
 const STREET = /* glsl */`{ int kd = int( vB.x + 0.5 ); float cl = floor( vB.y + 0.5 ), ln = floor( mod( vB.z + 0.5, 16.0 ) ); int fl = int( vB.w + 0.5 ); float x = vA.x, s = vA.y, hw = vA.z, J = vA.w, fx = fwidth( x ) + 0.004, fs = fwidth( s ) + 0.004; vec3 c; gR = 0.9; gM = 0.0; gE = vec3( 0.0 ); vec2 w = vW.xz; 
   #ifdef SANDY
-  ${SLOPES} gax_ = dFdx( vA.xy ); gay_ = dFdy( vA.xy ); noise_( w ); float n1 = N0_.r, n2 = N1_.r, n3 = n3_, LN = 4.5;
+  ${SLOPES} gax_ = dFdx( vA.xy ); gay_ = dFdy( vA.xy ); noise_( w ); float n1 = N0_.r, n2 = N1_.r, n3 = n3_, LN = 4.5, cln = cl > 7.5 && campus_( w ) ? 1.0 : 0.0; // the lanes inside the walls of the college and the hostels are swept: no sand, stones or leaves on them
   #else
   float n1 = vn( w * 0.21 ), n2 = vn( w * 1.3 ), n3 = vn( w * 0.045 ), LN = 2.5;
   #endif
