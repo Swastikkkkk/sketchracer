@@ -61,7 +61,7 @@ const V_POS = /* glsl */`vec3 transformed = position; vO = position; vON = norma
 // occlusion for baked cars: dims bounce light fully, reflections by how open the surface is, direct light a little
 const AO = [['#include <aomap_fragment>', /* glsl */`{ float ao = vAO; float nv = saturate( dot( geometryNormal, geometryViewDir ) ); reflectedLight.indirectDiffuse *= ao; reflectedLight.directDiffuse *= mix( 1.0, ao, 0.35 ); float so = saturate( pow( nv + ao, 1.6 ) - 1.0 + ao ); reflectedLight.indirectSpecular *= so;
   #ifdef USE_CLEARCOAT
-  clearcoatSpecularIndirect *= 1.9 * saturate( pow( nv + ao, 1.2 ) - 1.0 + ao );
+  clearcoatSpecularIndirect *= 1.2 * saturate( pow( nv + ao, 1.2 ) - 1.0 + ao );
   #endif
 }`], ['#include <envmap_physical_pars_fragment>', () => THREE.ShaderChunk.envmap_physical_pars_fragment.replace('pow( roughness, 0.7 ) * 6.5', 'pow( max( roughness - 0.0525, 0.0 ) * 1.055, 0.62 ) * 6.5')]];
 const rep = (l) => l.map(([a, b]) => [a, typeof b === 'function' ? b() : b]);
