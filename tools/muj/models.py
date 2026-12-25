@@ -613,7 +613,7 @@ def ground_things():
                 for g in M: solidtext(b,af.translate(g,x0+wi+.62+hw,.60),.42,WHT2)
                 if not l:
                     rng=np.random.default_rng(4)
-                    n_=420;px,pz=rng.uniform(-tot/2-1.4,tot/2+.8,n_),rng.uniform(-2.6,-1.0,n_);b.box(tot+2.3,.24,1.65,-.3,0,-1.8,14,(.055,.115,.024));k=np.sin(px*1.7)+rng.normal(0,.35,n_);heads(b,np.c_[px,rng.uniform(.24,.32,n_),pz],rng.uniform(.040,.062,n_),np.where((k>.3)[:,None],(.78,.235,.010),np.where((k>-.5)[:,None],(.82,.47,.022),(.62,.05,.20))),rng)
+                    n_=620;px,pz=rng.uniform(-tot/2-1.4,tot/2+.8,n_),rng.uniform(-2.6,-1.0,n_);b.box(tot+2.3,.24,1.65,-.3,0,-1.8,14,(.055,.115,.024));k=np.sin(px*1.7)+rng.normal(0,.35,n_);heads(b,np.c_[px,rng.uniform(.24,.32,n_),pz],rng.uniform(.055,.085,n_),np.where((k>.3)[:,None],(.78,.235,.010),np.where((k>-.5)[:,None],(.82,.47,.022),(.62,.05,.20))),rng)
                     for i in range(200): tuft(b,(rng.uniform(-tot/2-1.4,tot/2+.8),.24,rng.uniform(-2.6,-1.)),(rng.normal(0,.3),1.,rng.normal(0,.3)),.07,rng,(.060,.130,.026))
             lods.append(b)
         c,s=np.cos(np.radians(ry)),np.sin(np.radians(ry));wd=lambda a,e:(S.x+a*c+e*s,S.z-a*s+e*c);S.solid(shapely.Polygon([wd(a,e) for a,e in((-tot/2-.7,-.9),(tot/2+.7,-.9),(tot/2+.7,.9),(-tot/2-.7,.9))]),2.6);GATES.append((x,z,9));return S
@@ -895,9 +895,9 @@ def ground_things():
         b.grid(G,14,cl)
         if l: b.lathe([(R*.36,y0+.1),(R*.40,y0+.42),(R*.22,y0+.66),(.01,y0+.70)],7,14,(.07,.15,.03));return
         for i in range(9): t=i*2.4;shrub(b,np.cos(t)*R*.27*(i>0)*(1+(i%2)*.2),y0+.12,np.sin(t)*R*.27*(i>0)*(1+(i%2)*.2),r.uniform(.30,.40),i%3,1,r)
-        n=int(62*R*R);q=np.sqrt(r.uniform(.17,.98,n))*R;t=r.uniform(0,6.283,n);p=np.c_[np.cos(t)*q,y0+H(q)+r.uniform(-.02,.05,n),np.sin(t)*q];k=q/R+.10*np.sin(t*3+seed)+r.normal(0,.05,n);C=np.where((k>.80)[:,None],(.78,.235,.010),np.where((k>.62)[:,None],(.82,.47,.022),(.70,.150,.010)))*r.uniform(.78,1.12,(n,1));heads(b,p,r.uniform(.036,.058,n),C,r)
-        for i in range(int(40*R*R)): # leaves between and over the heads
-            t,q=r.uniform(0,6.283),np.sqrt(r.uniform(.15,1))*R;tuft(b,(np.cos(t)*q,y0+H(q)-.01,np.sin(t)*q),(r.normal(0,.3),1.,r.normal(0,.3)),.055,r,(.060,.130,.026))
+        n=int(112*R*R);q=np.sqrt(r.uniform(.17,.98,n))*R;t=r.uniform(0,6.283,n);p=np.c_[np.cos(t)*q,y0+H(q)+r.uniform(-.01,.05,n),np.sin(t)*q];k=q/R+.10*np.sin(t*3+seed)+r.normal(0,.05,n);C=np.where((k>.80)[:,None],(.78,.235,.010),np.where((k>.62)[:,None],(.82,.47,.022),(.70,.150,.010)))*r.uniform(.78,1.12,(n,1));heads(b,p,r.uniform(.055,.088,n),C,r)
+        for i in range(int(26*R*R)): # leaves between and over the heads
+            t,q=r.uniform(0,6.283),np.sqrt(r.uniform(.15,1))*R;tuft(b,(np.cos(t)*q,y0+H(q)-.01,np.sin(t)*q),(r.normal(0,.3),1.,r.normal(0,.3)),.075,r,(.060,.130,.026))
     def planters(lods):
         S=Site('Plazas',195,95,dem(195,95),600,120);at=lambda x,z:dem(x,z)-S.y
         for l in(0,1):
@@ -1032,14 +1032,14 @@ def ground_things():
     if os.environ.get('VDBG'):
         import pickle as pk_;pk_.dump(([np.array(l.coords) for l in drains],[np.array(l.coords) for l in HL],SH,[(np.array(l.coords),w) for l,w in G8],[np.array(g.exterior.coords) for g in shapely.get_parts(BLK)]),open('/tmp/v.pkl','wb'));sys.exit()
     print('verges: drains',round(sum(l.length for l in drains)),'m, hedges',round(sum(l.length for l in HL)),'m, shrubs',len(SH),'cells',len(CELLS))
-    ROADY=.07;DSOIL=(.105,.092,.052);DRIM=(.255,.238,.205)
+    ROADY=.07;DSOIL=(.120,.128,.050);DRIM=(.272,.240,.190)
     DE=[(np.array(l.coords[i]),np.array(l.coords[i])-np.array(l.coords[j])) for l in drains if l.length>4 for i,j in((0,1),(-1,-2))];LANE=shapely.union_all([shapely.LineString(e[8]).buffer(e[6]/2) for e in E if e[2] in(6,7,8)]);XG=[]
     for i,(p,u) in enumerate(DE): # two ends that look at each other over a lane: a grating carries the drain across
         for q,v in DE[i+1:]:
             w=q-p;L_=np.hypot(*w)
             if 3<L_<15 and w@u>.93*L_*np.hypot(*u) and -(w@v)>.93*L_*np.hypot(*v):
                 c=shapely.LineString([p,q]).intersection(LANE)
-                if c.geom_type=='LineString' and 2<c.length<10: XG.append(np.array(c.coords))
+                if c.geom_type=='LineString' and 2<c.length<10: XG.append(np.array([p,q]))
     GRT=shapely.union_all([shapely.Point(*p) for p,_ in DE if LANE.distance(shapely.Point(*p))<4.]);print('gratings: ends',len(shapely.get_parts(GRT)),'across lanes',len(XG))
     for P in XG: m=P.mean(0);k_=(int(m[0]//110),int(m[1]//110));CELLS.setdefault(k_,{'d':[],'h':[],'s':[]}).setdefault('g',[]).append(P)
     def grating(b,w,Ln,h): # flat iron bars in a frame over the dark
@@ -1068,12 +1068,13 @@ def ground_things():
                 for P in D['d']: # a concrete channel under precast slabs, its rim flush with the ground
                     g=shapely.LineString(P-[S.x,S.z]);n=max(1,int(round(g.length/.75))) if not l else max(1,int(g.length/6));q=np.array([g.interpolate(i/n,normalized=True).coords[0] for i in range(n+1)]);d=np.gradient(q,axis=0) if n>1 else np.array([q[1]-q[0]]*2);d/=np.hypot(d[:,0],d[:,1])[:,None];nx=np.c_[-d[:,1],d[:,0]];y=np.array([at(*p) for p in q])
                     ln=lambda o,h:np.c_[q[:,0]+nx[:,0]*o,y+h,q[:,1]+nx[:,1]*o]
-                    for prof,c_ in([(-.56,-.02),(-.42,.08)],DSOIL),([(-.42,.08),(-.31,.08)],DRIM),([(.31,.08),(.42,.08)],DRIM),([(.42,.08),(.56,-.02)],DSOIL): b.grid(np.stack([ln(*p) for p in prof]),CONC,c_,flip=True)
+                    gl=lambda o:(lambda w:np.c_[w[:,0],[at(*p)-.03 for p in w],w[:,1]])(q+nx*o)
+                    for u_,v_,m_,c_ in((gl(-.74),ln(-.42,.075),GRASS,DSOIL),(ln(-.42,.08),ln(-.31,.08),CONC,DRIM),(ln(.31,.08),ln(.42,.08),CONC,DRIM),(ln(.42,.075),gl(.74),GRASS,DSOIL)): b.grid(np.stack([u_,v_]),m_,c_,flip=True)
                     if l: b.grid(np.stack([ln(-.31,.07),ln(.31,.07)]),CONC,(.215,.20,.172),flip=True);continue
                     b.grid(np.stack([ln(*p) for p in((-.31,.08),(-.30,.03),(-.17,.02),(.17,.02),(.30,.03),(.31,.08))]),CONC,np.repeat(np.array([(.10,.09,.075),(.030,.027,.022),(.006,.006,.005),(.030,.027,.022),(.10,.09,.075)])[:,None],n,1),flip=True) # the inside: lit walls, black below
                     iron=GRT.distance(shapely.points(q+[S.x,S.z]))<1.6
                     for i in range(n):
-                        m=(q[i]+q[i+1])/2;v=float(r.random());ry=float(np.degrees(np.arctan2(*(q[i+1]-q[i]))));Ln=float(np.hypot(*(q[i+1]-q[i])));tn=tuple(np.array((.235,.218,.187))*(r.uniform(.80,1.12) if r.random()<.88 else 1.38)) # now and then a new one, paler
+                        m=(q[i]+q[i+1])/2;v=float(r.random());ry=float(np.degrees(np.arctan2(*(q[i+1]-q[i]))));Ln=float(np.hypot(*(q[i+1]-q[i])));tn=tuple(np.array((.252,.222,.176))*(r.uniform(.80,1.12) if r.random()<.88 else 1.38)) # now and then a new one, paler
                         if v<.018 and not iron[i]: continue # a slab is gone
                         with b.at(m[0],(y[i]+y[i+1])/2,m[1],ry): iron[i] and iron[i+1] and grating(b,.60,Ln,.08) or slab(b,.60,Ln,.08+r.uniform(-.005,.012),v,r,tn)
                 for P in D.get('g',()): # the grating across a lane, level with the tar
