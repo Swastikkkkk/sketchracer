@@ -59,7 +59,7 @@ export class Track {
     // lateral d is positive to the LEFT of travel: left = (tz, -tx)
     this.bank.set(blurLoop(Array.from(this.k, (c) => clamp(c * 6.5, -0.085, 0.085)), 14, 2)); // slope dy/dd, outside edge high
     this.hw.set(blurLoop(Array.from({ length: n }, (_, i) => (i * this.step < 330 || i * this.step > p.L - 230 ? 7.4 : 6.1)), 25, 2));
-    this.buildHash(); this.buildBarriers(); this.buildLine(); this.buildCorners();
+    if (def.road) this.hw.fill(12.4); this.buildHash(); this.buildBarriers(); this.buildLine(); this.buildCorners();
   }
   get waterY() { const d = this.def; return d.lake ? this._wy ?? (this._wy = this.base(d.lake.x, d.lake.z) - (d.lake.drop ?? 7)) : d.sea ? -14 : -999; }
   base(x, z) {
@@ -111,6 +111,7 @@ export class Track {
       const wide = (c) => 7.5 + smooth(0.003, 0.016, c) * 15; L[i] = this.hw[i] + wide(mx); R[i] = this.hw[i] + wide(-mn);
       const s = i * this.step; if (s < 300 || s > this.length - 200) { L[i] = this.hw[i] + 6; R[i] = this.hw[i] + 4.2; }
     }
+    if (this.def.road) { L.fill(this.hw[0] + 1.9); R.fill(this.hw[0] + 1.9); }
     // keep clear of other parts of the loop
     for (let i = 0; i < n; i++) for (const side of [1, -1]) {
       const A = side > 0 ? L : R; for (let d = 8; d < A[i] + 14; d += 2) { const x = this.x[i] + this.tz[i] * d * side, z = this.z[i] - this.tx[i] * d * side; const j = this.find(x, z, 40); if (j >= 0) { let g = Math.abs(j - i); g = Math.min(g, n - g); if (g > 40 && DM.hypot(this.x[j] - x, this.z[j] - z) < 14) { A[i] = Math.min(A[i], Math.max(this.hw[i] + 2.5, d - 8)); break; } } }
@@ -150,7 +151,7 @@ export class Track {
   buildCorners() {
     const n = this.n, c = []; let i = 0; while (Math.abs(this.k[i]) > 0.004) i++; const st = i;
     for (let a = 0; a < n; a++) { const j = (st + a) % n; if (Math.abs(this.k[j]) > 0.0065) { let e = a, pk = 0, pj = j; const sg = Math.sign(this.k[j]); while (e < n && this.k[(st + e) % n] * sg > 0.004) { const q = (st + e) % n; if (Math.abs(this.k[q]) > pk) { pk = Math.abs(this.k[q]); pj = q; } e++; } if (e - a > 12) c.push({ a: j, b: (st + e) % n, apex: pj, dir: sg, k: pk }); a = e; } }
-    this.corners = c.sort((p, q) => p.apex - q.apex);
+    this.corners = this.def.road ? [] : c.sort((p, q) => p.apex - q.apex); // nothing is built outside the bends of a highway
     // kerb strength per side
     const L = new Float32Array(n), R = new Float32Array(n);
     for (const q of this.corners) { const mark = (A, from, len) => { for (let t = 0; t < len; t++) A[(from + t + n) % n] = 1; }; const len = (q.b - q.a + n) % n, In = q.dir > 0 ? R : L, Out = q.dir > 0 ? L : R; mark(In, q.a + Math.floor(len * .18), Math.floor(len * .64)); mark(Out, q.b - Math.floor(Math.min(len * .25, 12)), 26); mark(Out, q.a - 20, 24); }
@@ -166,7 +167,7 @@ export class Track {
     }
   }
   // even ground for the paddock and the stands beside the start, 0 to 1
-  level(o, e) { const s = o.s > this.length / 2 ? o.s - this.length : o.s; return (o.d < 0 ? smooth(-60, -22, s) * smooth(240, 200, s) * smooth(86, 50, e) : smooth(-160, -128, s) * smooth(310, 282, s) * smooth(84, 62, e)); }
+  level(o, e) { if (this.def.road) return 0; const s = o.s > this.length / 2 ? o.s - this.length : o.s; return (o.d < 0 ? smooth(-60, -22, s) * smooth(240, 200, s) * smooth(86, 50, e) : smooth(-160, -128, s) * smooth(310, 282, s) * smooth(84, 62, e)); }
   grid(A, x, z) { const N = GRID + 1; const u = clamp((x + WORLD / 2) / CELL, 0, GRID - 1e-3), v = clamp((z + WORLD / 2) / CELL, 0, GRID - 1e-3), i = u | 0, j = v | 0, a = u - i, b = v - j, k = j * N + i; return (A[k] * (1 - a) + A[k + 1] * a) * (1 - b) + (A[k + N] * (1 - a) + A[k + N + 1] * a) * b; }
   // surface query used by the wheels
   surface(x, z, hint, out) {
@@ -180,7 +181,7 @@ export class Track {
     out.type = 2; out.h = this.H && !this.flat ? this.grid(this.H, x, z) : this.corridorY(out); return out;
   }
   // floodlight positions, alternating sides
-  lamps() { const out = []; let k = 0; for (let s = 18; s < this.length - 10; s += 38, k++) { const sd = k % 2 ? 1 : -1, i = Math.floor(s / this.step) % this.n, lim = (sd > 0 ? this.bL : this.bR)[i], p = this.pos(s, (lim + (s < 200 && sd < 0 ? 1.4 : 2.4)) * sd); out.push({ x: p.x, z: p.z, y: this.H ? this.grid(this.H, p.x, p.z) : p.y, nx: -p.tz * sd, nz: p.tx * sd, s }); } return out; }
+  lamps() { const out = []; let k = 0; for (let s = 18; s < this.length - 10; s += 38, k++) { const sd = k % 2 ? 1 : -1, i = Math.floor(s / this.step) % this.n, lim = (sd > 0 ? this.bL : this.bR)[i], p = this.pos(s, (lim + (this.def.road ? 1.1 : s < 200 && sd < 0 ? 1.4 : 2.4)) * sd); out.push({ x: p.x, z: p.z, y: this.H ? this.grid(this.H, p.x, p.z) : p.y, nx: -p.tz * sd, nz: p.tx * sd, s }); } return out; }
   gravel(o) { return o.lim - o.hw > 14 && o.e > 5.2; }
   pos(s, d, out = {}) { const L = this.length; s = ((s % L) + L) % L; const f = s / this.step, i = Math.floor(f) % this.n, q = (i + 1) % this.n, u = f - Math.floor(f); out.i = i; out.q = q; out.u = u; out.d = d; out.tx = lerp(this.tx[i], this.tx[q], u); out.tz = lerp(this.tz[i], this.tz[q], u); out.x = lerp(this.x[i], this.x[q], u) + out.tz * d; out.z = lerp(this.z[i], this.z[q], u) - out.tx * d; out.y = this.corridorY(out); return out; }
 }
