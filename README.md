@@ -7,6 +7,7 @@ GT racing in the browser. Free, nothing to install: **[sketchracer.com](https://
 - **Career** of twelve events with bronze, silver and gold.
 - **Quick race** against up to nine rivals. They drive the same physics you do.
 - **Knockout**, where the last car is out every 30 seconds, and **drift**, scored on angle, speed and links.
+- **Daily**: one new track every day at midnight (India), same car and weather for everyone, with its own leaderboard.
 - **Time attack** against your own ghost, with a leaderboard per circuit.
 - **Race friends** in a private room of up to 8.
 - Seven fictional cars, from a V12 wedge to a 1970 big block and a boxy 4x4, each with its own engine, gearbox, tyres, suspension and sound.

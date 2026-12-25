@@ -65,6 +65,14 @@
       "destination": "/index.html"
     },
     {
+      "source": "/daily",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/daily/",
+      "destination": "/index.html"
+    },
+    {
       "source": "/draw",
       "destination": "/index.html"
     },
@@ -141,11 +149,6 @@
   "redirects": [
     {
       "source": "/type",
-      "destination": "/",
-      "permanent": false
-    },
-    {
-      "source": "/daily",
       "destination": "/",
       "permanent": false
     },
