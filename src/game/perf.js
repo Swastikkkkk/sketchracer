@@ -6,6 +6,12 @@ export class GpuClock { // EXT_disjoint_timer_query: results arrive a few frames
   end() { if (!this.on) return; const x = this.x, gl = this.gl; gl.endQuery(x.TIME_ELAPSED_EXT); this.wait.push(this.q); this.on = false; }
   lost() { this.free = []; this.wait = []; this.on = false; this.x = this.gl.getExtension('EXT_disjoint_timer_query_webgl2'); }
 }
+// Never more than two pictures waiting in the graphics chip. The browser draws its own windows and tabs through the same queue: when a game fills it, all of Chrome or Edge stands still
+export class Queue {
+  constructor(gl) { this.gl = gl; this.q = []; this.at = 0; }
+  full(now) { const gl = this.gl, q = this.q; if (gl.isContextLost()) { q.length = 0; return false; } while (q.length) { const s = gl.getSyncParameter(q[0], gl.SYNC_STATUS); if (s !== gl.SIGNALED) break; gl.deleteSync(q.shift()); this.at = now; } if (q.length < 2) return false; if (now - this.at > 1500) { for (const s of q) gl.deleteSync(s); q.length = 0; this.at = now; return false; } return true; }
+  add(now) { const gl = this.gl, s = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0); if (!s) return; if (!this.q.length) this.at = now; this.q.push(s); gl.flush(); }
+}
 const N = 240; const pct = (A, n, p, T) => { T.set(A.subarray(0, n)); const s = T.subarray(0, n).sort(); return s[Math.min(n - 1, Math.floor(n * p))]; };
 export class Stats {
   constructor() { this.dt = new Float32Array(N); this.cpu = new Float32Array(N); this.gpu = new Float32Array(N); this.tmp = new Float32Array(N); this.reset(); this.T = 1 / 60; }
@@ -29,15 +35,17 @@ export class Governor {
   reset() { this.f = 0; this.miss = 0; this.t = 0; this.bad = 0; this.good = 0; this.cap = 1; this.capT = 0; this.cs = 0; this.gs = 0; this.gn = 0; }
   // dt, cpu, gpu in seconds, T: refresh interval. Returns true when the picture settings changed
   push(dt, cpu, gpu, T) {
-    const B = budget(refresh(T)); this.f++; this.t += dt; this.cs += cpu; if (gpu > 0) { this.gs += gpu; this.gn++; } if (dt > B * 1.3) this.miss++; if (this.t < .5 || this.f < 12) return false;
-    const W = this.w, c = this.cs / this.f, g = this.gn ? this.gs / this.gn : 0, ours = !g || g > B * .62 || c > B * .55, miss = ours ? this.miss / this.f : 0, /* late frames while both chips are half idle come from something else on the machine: a plainer picture would not help */ k0 = W.dyn, Bg = W.soft ? B * .76 : B, over = W.soft && g > Bg * 1.05, floor = W.city && !W.soft ? Math.max(W.q.floor, .8) : W.q.floor; /* soft: graphics shared with the rest of the laptop. A game that fills them freezes everything else, sound included, so a quarter stays free */ this.load = { miss, cpu: c, gpu: g, budget: B }; const span = this.t; this.f = this.miss = this.t = this.cs = this.gs = this.gn = 0; if (this.capT > 0) this.capT -= span; else this.cap = Math.min(1, this.cap + .02 * span);
+    const B0 = budget(refresh(T)), B = B0 * (this.w.half ? 2 : 1); this.f++; this.t += dt; this.cs += cpu; if (gpu > 0) { this.gs += gpu; this.gn++; } if (dt > B * 1.3) this.miss++; if (this.t < .5 || this.f < 12) return false;
+    const W = this.w, c = this.cs / this.f, g = this.gn ? this.gs / this.gn : 0, ours = !g || g > B * .62 || c > B * .55, miss = ours ? this.miss / this.f : 0, /* late frames while both chips are half idle come from something else on the machine: a plainer picture would not help */ k0 = W.dyn, Bg = B * (W.soft ? .76 : .84), over = g > Bg * 1.05, floor = W.city && !W.soft && W.relief < 3 ? Math.max(W.q.floor, .8) : W.q.floor; /* soft: graphics shared with the rest of the laptop. A game that fills them freezes everything else, sound included, so a quarter stays free */ this.load = { miss, cpu: c, gpu: g, budget: B }; const span = this.t; this.f = this.miss = this.t = this.cs = this.gs = this.gn = 0; if (this.capT > 0) this.capT -= span; else this.cap = Math.min(1, this.cap + .02 * span);
     this.run = miss > .1 ? (this.run || 0) + 1 : 0; const cpuBound = c > B * .8 && (!g || g < B * .75); let k = k0;
     if (over || (miss > .1 && !cpuBound)) { if (!g && this.run < 2 && miss < .3) return false; const want = g ? Math.sqrt(Bg * .88 / Math.max(g, Bg * .4)) : .93; k = k0 * Math.max(.86, Math.min(.97, want)); this.good = 0; if (k0 > floor) { this.cap = Math.max(floor, k * 1.01); this.capT = 12; } }
     else if (miss < .03 && (!g || g < Bg * (W.soft ? .86 : .78))) { if ((this.good += span) > 1.5) k = k0 * (g && g < Bg * .55 ? 1.035 : 1.015); } else this.good = 0;
     // in the city sharp walls matter more than soft extras: those go first
     if (W.city && W.relief < 3 && k < .9 && k < k0) { W.setRelief(W.relief + 1); this.cap = 1; W.setDyn(Math.max(.9, k0)); return true; }
     k = Math.max(floor, Math.min(1, this.cap, k)); if (Math.abs(k - k0) > .004 || (k === 1 && k0 < 1)) W.setDyn(k);
-    if ((miss > .18 || (over && g > Bg * 1.12)) && (k <= floor + .001 || cpuBound)) { if ((this.bad += span) > 2 && W.relief < 3) { W.setRelief(W.relief + 1); this.bad = 0; return true; } } else this.bad = Math.max(0, this.bad - span * .5); return false;
+    if ((miss > .18 || (over && g > Bg * 1.12)) && (k <= floor + .001 || cpuBound)) { if ((this.bad += span) > 2 && W.relief < 3) { W.setRelief(W.relief + 1); this.bad = 0; return true; } } else this.bad = Math.max(0, this.bad - span * .5);
+    // nothing left to switch off and still too much: every second picture only, evenly, so that the machine keeps room for the rest
+    if (W.relief > 2 && k <= floor + .001 && (g ? g > B * .95 : miss > .3)) { if ((this.sat = (this.sat || 0) + span) > 3) W.half = true; } else { this.sat = 0; if (W.half && g && g < B0 * .6) W.half = false; } return false;
   }
 }
 // ?fps

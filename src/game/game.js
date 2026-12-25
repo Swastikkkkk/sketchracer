@@ -12,7 +12,7 @@ import { trackById, ROADS } from './tracks.js'; import { isDrawn, keyOf, bare, r
 import { U, L_SHADOW, TW } from './gfx.js';
 import { clamp, rng } from './noise.js';
 import { Geo } from './gfx.js';
-import { Stats, Pacer, Governor, Overlay, budget, refresh } from './perf.js';
+import { Queue, Stats, Pacer, Governor, Overlay, budget, refresh } from './perf.js';
 
 const LS = { get: (k, d) => { try { const v = localStorage.getItem('skgt_' + k); return v == null ? d : JSON.parse(v); } catch { return d; } }, set: (k, v) => { try { localStorage.setItem('skgt_' + k, JSON.stringify(v)); } catch {} } };
 const NAMES = ['M. Okafor', 'L. Brandt', 'A. Rossi', 'K. Tanaka', 'J. Mercier', 'S. Lindqvist', 'R. Castellan', 'D. Novak', 'P. Iyer', 'T. Whitlock']; const NUMS = [11, 23, 4, 86, 31, 58, 9, 77, 16, 42];
@@ -138,7 +138,7 @@ export class Game {
     const T = this.vT || 0; if (!T || T > 11) { this.div = undefined; return false; } const k = Math.max(1, Math.floor(16.667 / T + .06)); if (this.div === undefined || this.div > k) this.div = k; const g = this.world.clock.ms, easy = this.world.clock.x && g > 0 && g < T * .6 && this.cpu < T * .4; this.ez = easy ? (this.ez || 0) + d : 0; if (this.div === k && this.ez > 4000) { this.div = 1; this.vm = 0; } else if (this.div < k) { this.vm = (this.vm || 0) * .985 + (d > T * 1.5 ? 1 : 0); if (this.vm > 3) { this.div = k; this.ez = -20000; } }
     return this.div > 1 && this.last && now - this.last < (this.div - .45) * T;
   }
-  loop(now) { requestAnimationFrame(this.loop); this.fl.watch(); if (this.hold(now)) return; if (this.busy || this.cover || (!this.world.scene && !this.show.on) || (!this.hero && !this.show.on) || this.state === 'boot' || this.state === 'loading' || document.hidden) { this.last = 0; return; } const raw = this.last ? (now - this.last) / 1000 : 0; this.last = now; if (!raw || raw > .25) this.pace.reset(); const c0 = performance.now(); this.frame(Math.min(raw && raw <= .25 ? this.pace.step(raw) : 1 / 60, .05)); this.cpu = performance.now() - c0; if (raw && raw < .25) this.adapt(raw); }
+  loop(now) { requestAnimationFrame(this.loop); this.fl.watch(); if (this.hold(now)) return; if (this.world.half && this.state === 'race' && !this.room && this.last && now - this.last < 30) return; const qu = this.gq ||= new Queue(this.world.R.getContext()); if (qu.full(now)) return; if (this.busy || this.cover || (!this.world.scene && !this.show.on) || (!this.hero && !this.show.on) || this.state === 'boot' || this.state === 'loading' || document.hidden) { this.last = 0; return; } const raw = this.last ? (now - this.last) / 1000 : 0; this.last = now; if (!raw || raw > .25) this.pace.reset(); const c0 = performance.now(); this.frame(Math.min(raw && raw <= .25 ? this.pace.step(raw) : 1 / 60, .05)); this.cpu = performance.now() - c0; qu.add(now); if (raw && raw < .25) this.adapt(raw); }
   frame(dt, warm) {
     if (this.show.on) return this.show.render(dt);
     const W = this.world, racing = this.state === 'race', cam = W.cam; let alpha = 1; if (!racing) this.mt = (this.mt || 0) + dt;
