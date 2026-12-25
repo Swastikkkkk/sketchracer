@@ -73,11 +73,11 @@ def s_neem(n,r,v):
             pinnate(P,o,dd,r.uniform(.25,.36),r.integers(5,8),.092,.026,c,r,droop=-np.sign(dd[0]+1e-6)*r.uniform(.25,.9))
     return P.out()
 def s_gul(n,r,v):
-    P=Pad(n);S=twig(P,r,2,w=.016,c=(.17,.14,.11),reach=.45,side=.32);S.sort(key=lambda q:q[2]);G=A([.092,.142,.036])
-    for lay in (.6,.82,1.):
+    P=Pad(n);S=twig(P,r,3,w=.013,c=(.17,.14,.11),reach=.62,side=.42);S.sort(key=lambda q:q[2]);G=A([.092,.142,.036])
+    for lay in (.42,.72,1.08):
         for o,d,t in S:
-            if t<.4 or r.random()>.46: continue
-            a=r.choice([-1,1])*r.uniform(.15,1.35);dd=nrm(rot(d,a)+A([0,-.05]));feather(P,o,dd,r.uniform(.34,.48),r.integers(7,10),.125,G*lay*r.uniform(.85,1.12),r,droop=-np.sign(dd[0]+1e-6)*r.uniform(.2,.8))
+            if t<.3 or r.random()>.27: continue
+            a=r.choice([-1,1])*r.uniform(.15,1.35);dd=nrm(rot(d,a)+A([0,-.05]));feather(P,o,dd,r.uniform(.30,.42),r.integers(5,7),.105,G*lay*r.uniform(.85,1.12),r,droop=-np.sign(dd[0]+1e-6)*r.uniform(.2,.8))
     if v in (4,8): # two sprays carry flowers: five wide petals, one paler
         for k in range(15):
             o=S[int(r.integers(len(S)//2,len(S)))][0]+r.normal(0,.07,2)+A([0,.05]);c0=A([.62,.085,.018])*r.uniform(.7,1.15);a0=r.random()*6
@@ -110,7 +110,7 @@ def atlas(fn,ts,gx,gy,seed):
     T=np.zeros((ts*gy,ts*gx,3),np.float32);a=np.zeros((ts*gy,ts*gx),np.float32)
     for i in range(gx*gy): X,Y=i%gx*ts,i//gx*ts;c,al=fn(ts,np.random.default_rng(seed*100+i),i);T[Y:Y+ts,X:X+ts]=c;a[Y:Y+ts,X:X+ts]=al
     return T,a
-# ---------------------------------------------------------------- bark, 512 px, tiles both ways: x once round the trunk, y two metres
+# ---------------------------------------------------------------- bark, 512 px, tiles both ways: x once round the trunk, y 1.25 metres
 def tnoise(n,fx,fy,r): # noise that repeats, by filtering white noise round the edges
     w=np.fft.rfft2(r.normal(size=(n,n)));kx=np.fft.rfftfreq(n)*n;ky=np.fft.fftfreq(n)*n;g=np.exp(-((kx[None]/fx)**2+(ky[:,None]/fy)**2)/2)*(((kx[None]/fx)**2+(ky[:,None]/fy)**2)>.12);q=np.fft.irfft2(w*g,(n,n));return (q/q.std()).astype(np.float32)
 def bark(kind,seed):
@@ -122,26 +122,11 @@ def bark(kind,seed):
         big=tnoise(n,4,6,r);ring=tnoise(n,5,60,r);fine=tnoise(n,70,70,r);po=np.clip(tnoise(n,46,120,r)-1.7,0,1);h=.7+.10*big+.10*np.clip(ring,-2,1)+.06*fine-.5*po;hi=A([.235,.205,.165]) if kind=='gulmohar' else A([.150,.130,.105]);c=hi*np.clip(h,.1,1.3)[...,None]*A([1,1,1])
     gx=np.roll(h,-1,1)-np.roll(h,1,1);gy=np.roll(h,-1,0)-np.roll(h,1,0);return np.clip(c*np.clip(1+.55*(gx-gy),.6,1.5)[...,None],0,1)
 # ---------------------------------------------------------------- growing the wood: branches reach for points spread through the crown
-def grow(r,att,stem,step,ki,kd,grav=0.,out=.0):
-    P=[p for p in stem];Pa=[-1]+list(range(len(stem)-1));P=[A(p,float) for p in P];att=att.copy();alive=np.ones(len(att),bool)
-    for it in range(400):
-        X=np.array(P);d2=((att[alive][:,None]-X[None])**2).sum(2) if alive.any() else None
-        if d2 is None: break
-        j=d2.argmin(1);m=np.sqrt(d2[np.arange(len(j)),j]);ok=m<ki;al=np.flatnonzero(alive);kill=m<kd;V={}
-        for q,n in zip(al[ok],j[ok]): V.setdefault(n,[]).append(nrm(att[q]-X[n]))
-        new=0
-        for n,l in V.items():
-            v=np.mean(l,0);par=X[n]-X[Pa[n]] if Pa[n]>=0 else A([0,1,0]);v=nrm(nrm(v)+nrm(par)*.55+r.normal(0,.12,3)+A([0,-grav,0]));q=X[n]+v*step
-            if min(((A(P[len(X):])-q)**2).sum(1).min() if len(P)>len(X) else 9,((X-q)**2).sum(1).min())<(step*.35)**2: continue
-            P.append(q);Pa.append(n);new+=1
-        alive[al[kill]]=False
-        if not new or len(P)>6000: break
-    return np.array(P),np.array(Pa)
 def radii(P,Pa,tip,r0,e=2.35):
     n=len(P);w=np.zeros(n);kid=np.zeros(n,int);np.add.at(kid,Pa[Pa>=0],1);w[kid==0]=tip**e
-    for i in range(n-1,0,-1): w[Pa[i]]+=w[i]*(1.0) if True else 0
+    for i in range(n-1,0,-1): w[Pa[i]]+=w[i]
     rd=w**(1/e);k=np.log(r0/tip)/np.log(rd[0]/tip);return tip*(rd/tip)**k,kid
-def tubes(P,Pa,rd,minr,sides,flare,simp,uvl=2.,lob=0,r=None):
+def tubes(P,Pa,rd,minr,sides,flare,simp,uvl=1.25,lob=0,r=None):
     # chains of nodes -> tapered tubes. the thickest child carries its parent on
     n=len(P);ch=[[] for _ in range(n)]
     for i in range(1,n): ch[Pa[i]].append(i)
@@ -173,9 +158,9 @@ def tubes(P,Pa,rd,minr,sides,flare,simp,uvl=2.,lob=0,r=None):
         for k in range(len(q)-1):
             for s in range(S): a=b0+k*(S+1)+s;b=a+S+1;I+=[a,a+1,b,a+1,b+1,b]
     return np.array(V,np.float32),np.array(N,np.float32),np.array(UV,np.float32),np.array(I,np.int64)
-def patch(r0,R,r): # the bare soil and litter round the foot, a little heap that fades out at its rim. uv.x > 8 marks it for the shader: 10 at the trunk .. 9 at the rim
+def patch(r0,R,r): # the bare soil and litter round the foot, a little heap (trees are planted 8 cm deep) that fades out at its rim. uv.x > 8 marks it for the shader: 10 at the trunk .. 9 at the rim
     V=[];N=[];UV=[];I=[];S=14
-    for k,(q,y) in enumerate(((r0*.8,.075),(R*.55,.045),(R,-.03))):
+    for k,(q,y) in enumerate(((r0*.8,.215),(R*.55,.175),(R,.075))):
         for s in range(S+1): a=s/S*6.28318;w=1+(k>0)*.13*np.sin(a*3+1)*(1+.4*np.sin(a*2));V.append((np.cos(a)*q*w,y,np.sin(a)*q*w));N.append((np.cos(a)*.12,.99,np.sin(a)*.12));UV.append((10-k*.5,a))
     for k in range(2):
         for s in range(S): a=k*(S+1)+s;b=a+S+1;I+=[a,a+1,b,a+1,b+1,b]
@@ -207,7 +192,7 @@ def tree(kind,r): # returns nodes, parents, attractors' crown centre
         q=ball(r,260,.35);att=q*A([.85,.62,.85])+A([0,.72,0]);att=att[att[:,1]>.18];st,pa=fork(r,stem(r,.12,.02,.05),8,.5,1.1,.07);tip,r0=.004,.022;P,Pa=cont(r,att,st,pa,.07,.7,.12,0)
     rd,kid=radii(P,Pa,tip,r0);return P,Pa,rd,kid
 def cont(r,att,st,pa,step,ki,kd,grav,wild=.12):
-    # grow() with a given start
+    # from a given stem
     P=list(st);Pa=list(pa);alive=np.ones(len(att),bool)
     for it in range(300):
         X=np.array(P);al=np.flatnonzero(alive)
@@ -223,18 +208,18 @@ def cont(r,att,st,pa,step,ki,kd,grav,wild=.12):
         if not new: break
     return np.array(P),np.array(Pa)
 SP=dict( # n: cards, sz: card size in metres, near: share of the cards that is left far off
- neem=dict(seed=11,tex='neem',n=560,sz=.90,fn=s_neem,ts=340,g=(3,3),droop=.35,bk='neem',bark='neem',soil=.95),
- neem2=dict(seed=23,tex='neem',n=500,sz=.90,fn=None,ts=340,g=(3,3),droop=.45,bk='neem',bark='neem',soil=.9),
- gulmohar=dict(seed=5,tex='gulmohar',n=540,sz=1.08,fn=s_gul,ts=340,g=(3,3),droop=-.05,flat=.75,bk='gulmohar',bark='gulmohar',soil=1.0,flower=.05),
- ashoka=dict(seed=7,tex='ashoka',n=640,sz=.68,fn=s_ash,ts=256,g=(4,2),droop=1.25,bk='ashoka',bark='ashoka',soil=.55),
- keekar=dict(seed=9,tex='keekar',n=380,sz=1.05,fn=s_keek,ts=256,g=(4,2),droop=.18,bk='keekar',bark='keekar',soil=.7),
- shrub=dict(seed=3,tex='shrub2',n=230,sz=.52,fn=s_shrub,ts=256,g=(4,2),droop=-.15,bk='ashoka',bark='ashoka',soil=.45))
+ neem=dict(seed=11,tex='neem',n=560,sz=.90,fn=s_neem,ts=340,g=(3,3),droop=.35,bk='neem',bark='neem',soil=1.28),
+ neem2=dict(seed=23,tex='neem',n=500,sz=.90,fn=None,ts=340,g=(3,3),droop=.45,bk='neem',bark='neem',soil=1.22),
+ gulmohar=dict(seed=5,tex='gulmohar',n=680,sz=.98,fn=s_gul,ts=340,g=(3,3),droop=-.05,flat=.75,bk='gulmohar',bark='gulmohar',soil=1.35,flower=.05),
+ ashoka=dict(seed=7,tex='ashoka',n=640,sz=.68,fn=s_ash,ts=256,g=(4,2),droop=1.25,bk='ashoka',bark='ashoka',soil=0.74),
+ keekar=dict(seed=9,tex='keekar',n=380,sz=1.05,fn=s_keek,ts=256,g=(4,2),droop=.18,bk='keekar',bark='keekar',soil=0.94),
+ shrub=dict(seed=3,tex='shrub2',n=230,sz=.52,fn=s_shrub,ts=256,g=(4,2),droop=-.15,bk='ashoka',bark='ashoka',soil=0.61))
 def bake(kind,FW=256,FH=256):
     t0=time.time();o=SP[kind];r=np.random.default_rng(o['seed']);P,Pa,rd,kid=tree(kind,r);gx,gy=o['g'];ts=o['ts'];tp=OUT+o['tex']
     if o['fn']:
         T,a=atlas(o['fn'],ts,gx,gy,o['seed']);W,Hh=(1024,1024) if gx==3 else (1024,512);T2=np.zeros((Hh,W,3),np.float32);a2=np.zeros((Hh,W),np.float32);T2[:T.shape[0],:T.shape[1]]=T;a2[:T.shape[0],:T.shape[1]]=a
         cv2.imwrite(tp+'_t.webp',np.hstack([np.clip(np.clip(T2[...,::-1],0,1)**(1/2.2)*255+.5,0,255),np.repeat(np.clip(a2*255+.5,0,255)[...,None],3,2)]).astype(np.uint8),[cv2.IMWRITE_WEBP_QUALITY,84]);print(kind,'atlas',[round(float((a[Y*ts:Y*ts+ts,X*ts:X*ts+ts]>.5).mean()),2) for Y in range(gy) for X in range(gx)],round(time.time()-t0,1),flush=True)
-        cv2.imwrite(tp+'_b0.webp',np.clip(bark(o['bark'],o['seed'])[...,::-1]**(1/2.2)*255+.5,0,255).astype(np.uint8),[cv2.IMWRITE_WEBP_QUALITY,74])
+        if o['bk']==o['tex']: cv2.imwrite(tp+'_b0.webp',np.clip(bark(o['bark'],o['seed'])[...,::-1]**(1/2.2)*255+.5,0,255).astype(np.uint8),[cv2.IMWRITE_WEBP_QUALITY,74])
     im=cv2.imread(tp+'_t.webp');W_=im.shape[1]//2;im=np.dstack([im[:,:W_],im[:,W_:,0]]);H_,W_=im.shape[:2];TT=np.flipud(im).copy();TT[...,3]=np.where(TT[...,3]>110,255,0)
     # ---- leaf cards: a spray on every thin twig, spread evenly, in an order of which the first quarter still covers the whole crown
     thin=np.flatnonzero((rd<np.percentile(rd,86))&(P[:,1]>(.3 if kind=='shrub' else .55 if kind in('keekar',) else 1.1)));Tn=np.array([P[i]-P[Pa[i]] for i in thin]);Tn=nrm(Tn);m=o['n'];k=r.integers(0,len(thin),m*5);C=P[thin][k]+r.normal(0,.05,(m*5,3));D=Tn[k];o_=[int(np.argmax(C[:,1]))];dm=((C-C[o_[0]])**2).sum(1)
