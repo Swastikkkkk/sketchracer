@@ -44,6 +44,12 @@ export const WALL = /* glsl */`{ int k0 = int( vB.x + 0.5 ), id = int( vB.w + 0.
     vec2 wo = vec2( u + sd * 1.7 + float( id & 31 ) * 2.3, v ); vec3 we9 = texture( uFac, vec3( wo / 6.3, 9.0 ) ).rgb; // weather: cloudy paint, rain running down, hairline cracks, paint gone pale where the sun stands on it
     c *= 1.0 + ( brick ? 0.3 : 0.6 ) * ( we9.g - 0.5 ); if ( ! brick ) { float lm = dot( c, vec3( 0.3, 0.55, 0.15 ) ); c = mix( c, vec3( lm ) * vec3( 1.05, 1.0, 0.9 ), 0.06 + 0.5 * max( we9.g - 0.5, 0.0 ) ); c = mix( c, c * 0.66 + vec3( 0.30, 0.27, 0.23 ) * ( 0.25 + lm ), 0.30 * max( dot( N, vec3( 0.36, 0.12, 0.92 ) ), 0.0 ) * we9.g * 1.3 ); }
     c = mix( c, c * vec3( 0.40, 0.37, 0.34 ) + 0.012, min( 0.7, we9.r * ( host ? 0.55 : old ? 1.9 : posh ? 0.6 : 1.15 ) ) ); if ( ! brick && ! acc && far > 0.0 ) c *= 1.0 - far * 0.40 * ( 1.0 - texture( uFac, vec3( wo.yx / 3.1 + 0.3, 9.0 ) ).b ) * smoothstep( 0.42, 0.6, we9.g );
+    #ifdef CAMPUS
+    if ( host && fw < 0.16 ) { float nr = 1.0 - smoothstep( 0.05, 0.16, fw ); vec3 w2 = texture( uFac, vec3( wo.yx / 1.9 + 0.61, 9.0 ) ).rgb, w3 = texture( uFac, vec3( wo / vec2( 19.0, 11.0 ) + 0.23, 9.0 ) ).rgb; float lm = dot( c, vec3( 0.3, 0.55, 0.15 ) ); // the hostels seen from near: paint gone chalky in patches, finer cracks where it did, water below the parapet, damp climbing from the foot
+      float pt = smoothstep( 0.52, 0.66, w3.g + 0.10 * ( w2.g - 0.5 ) ); c = mix( c, mix( c, vec3( lm ) * vec3( 1.10, 1.0, 0.88 ) + 0.03, 0.42 ) * 1.05, pt * 0.55 * nr ); c *= 1.0 - far * 0.46 * ( 1.0 - w2.b ) * smoothstep( 0.40, 0.58, w3.g );
+      float dw = max( H - v, 0.0 ); c = mix( c, c * vec3( 0.42, 0.39, 0.36 ), nr * 0.55 * exp( - dw * 0.62 ) * smoothstep( 0.03, 0.26, w3.r + 0.35 * we9.r ) );
+      float dp_ = ( 1.0 - smoothstep( 0.15, 0.45 + 1.7 * w3.g * w3.g + 0.35 * w2.g, v ) ); c = mix( c, c * vec3( 0.52, 0.47, 0.42 ) + 0.010, nr * 0.62 * dp_ ); }
+    #endif
     if ( ! acc && k0 != 2 && k0 != 3 ) { float sl = bx( y, - 1.0, 0.15, fw ); c = mix( c, mix( base, vec3( 0.52, 0.49, 0.44 ), 0.4 ) * ( 0.6 + 0.7 * t.r ), sl * ( brick ? 0.95 : old ? 0.5 : 0.35 ) ); c *= 1.0 - 0.22 * bx( y, fh - 0.16, fh + 0.2, 0.05 + fw ); }
     // ---- openings
     float ww = 0.0, y0 = 0.0, y1 = 0.0, dp = 0.14; int kind = 0; bool bal = f > 0.5 && ! top && bal_( pat, k, nb ); float vz = max( - dot( V, N ), 0.09 ); vec2 o = vec2( dot( V, T ), V.y ) / vz; vec3 s3 = vec3( dot( S, T ), S.y, dot( S, N ) );

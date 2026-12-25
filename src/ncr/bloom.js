@@ -42,7 +42,7 @@ export function grow(k, lod) {
 }
 
 // ---- drawing
-const HUE = [[.62, .018, .20], [.70, .030, .285], [.54, .012, .235], [.80, .20, .43], [.74, .69, .60], [.66, .022, .150]], FAR = [24, 78, 430];
+const HUE = [[.62, .018, .20], [.70, .030, .285], [.54, .012, .235], [.80, .20, .43], [.74, .69, .60], [.66, .022, .150], [.78, .17, .028]], FAR = [24, 78, 430];
 const LEAFY = [['#include <roughnessmap_fragment>', 'float roughnessFactor = mix( 0.62, 0.86, bK.y );'], ['#include <metalnessmap_fragment>', 'float metalnessFactor = 0.0;'], ['#include <normal_fragment_begin>', 'vec3 normal = normalize( vNormal ); vec3 nonPerturbedNormal = normal; float faceDirection = 1.0;'],
   ['#include <lights_fragment_end>', `#include <lights_fragment_end>
  { reflectedLight.indirectSpecular *= 0.12 * vA; reflectedLight.directSpecular *= mix( 0.30, 0.10, bK.y ); reflectedLight.indirectDiffuse *= 0.35 + 0.65 * vA;
