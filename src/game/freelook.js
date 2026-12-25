@@ -10,10 +10,10 @@ export class FreeLook {
     // the Esc that frees the cursor does only that; pressed again it opens the pause menu as before
     addEventListener('keydown', (e) => { if (e.code !== 'Escape' || !(this.on || performance.now() - this.out < 250)) return; e.stopImmediatePropagation(); this.again = false; this.release(); }, true);
     try { this.used = !!localStorage.getItem('skgt_look'); } catch {} }
-  ask() { const g = this.g; if (this.on || !g.driving || g.settings.mouse || !this.el.requestPointerLock) return; try { this.el.requestPointerLock()?.catch?.(() => {}); } catch {} } // refused (some browsers wait a second after Esc): dragging still works
+  ask() { const g = this.g; if (this.on || !g.driving || g.settings.mouse || g.settings.free === false || !this.el.requestPointerLock) return; try { this.el.requestPointerLock()?.catch?.(() => {}); } catch {} } // refused (some browsers wait a second after Esc): dragging still works
   release() { if (document.pointerLockElement === this.el) document.exitPointerLock(); }
   // menus need the cursor. Coming back from one the player opened while looking around, the mouse is caught again
-  watch() { if (this.on && (!this.g.driving || this.g.settings.mouse)) { this.again = this.g.paused; this.release(); } }
+  watch() { if (this.on && (!this.g.driving || this.g.settings.mouse || this.g.settings.free === false)) { this.again = this.g.paused; this.release(); } }
   resume() { if (this.again) { this.again = false; this.ask(); } }
   // a double click: swing round behind the car, and stay there until the mouse moves
   back() { this.home = true; this.free = false; this.g.mouse.zoom = 1; }
