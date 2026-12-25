@@ -29,7 +29,9 @@ if __name__=='__main__':
     P=sys.argv[1];Q=pits(P);S=[(shapely.LineString(C),hw) for C,hw in streets(P)];Z=[]
     for west in(0,1): # the footpaths and the walls behind them
         z0,z1=ends(west);Z+=[shapely.clip_by_rect(shapely.LineString(l.coords).buffer((hw+(5.9 if west else 5.0))*g,single_sided=True,cap_style=2),-9e3,z0-3,9e3,z1) for l,hw in S for g in(1,-1) if (shapely.LineString(l.coords).buffer(g,single_sided=True).centroid.x<l.centroid.x)==bool(west)]
-    Z=shapely.union_all(Z);shapely.prepare(Z);out=n=0;r=np.random.default_rng(3);H=[3 if q[5] else int(r.integers(5,9)) for q in Q]
+    Z=shapely.union_all(Z);shapely.prepare(Z);out=n=0;r=np.random.default_rng(3);H=[4 if q[5] else int(r.integers(5,9)) for q in Q]
+    kind=lambda a,b:(np.sin((a*1.3-b)*91.7)*43758.5)%1 # view.js picks the kind of tree by this number, neem from .24 up: half a metre to one side makes sure of it
+    Q=[next(((a,b) for u,w in((0,0),(.5,0),(-.5,0),(0,.5),(0,-.5),(.5,.5),(-.5,-.5)) for a,b in((np.round((q[0]-.25)*2)/2+.25+u,np.round((q[1]-.25)*2)/2+.25+w),) if kind(a,b)>.25),(q[0],q[1])) for q in Q]
     for k in json.load(open(P+'/tiles.json')):
         ix,iz=map(int,k.split('_'));f=f'{P}/{k}.bin';h,D=tile(f);x,z=[np.frombuffer(D[a],'<i2') for a in('tx','tz')];q=~shapely.contains_xy(Z,ix*1024+512+x/10,iz*1024+512+z/10)
         if not q.all(): D['tx']=x[q].tobytes();D['tz']=z[q].tobytes();D['th']=np.frombuffer(D['th'],'u1')[q].tobytes();open(f,'wb').write(gzip.compress(h+b''.join(struct.pack('<I',len(D[a]))+D[a] for a in N),9,mtime=0))
