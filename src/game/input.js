@@ -10,7 +10,7 @@ export class Input {
   read(out, dt, speed) {
     const K = this.k; let thr = this.held('ArrowUp', 'KeyW') ? 1 : 0, br = this.held('ArrowDown', 'KeyS') ? 1 : 0, hand = K.has('Space') ? 1 : 0, st = (this.held('ArrowLeft', 'KeyA') ? 1 : 0) - (this.held('ArrowRight', 'KeyD') ? 1 : 0), analog = false; this.look = K.has('KeyB') ? -1 : 0;
     const T = this.t; out.nos = this.held('ShiftLeft', 'ShiftRight') || K.has('KeyN') || T.nos > 0 || this.padNos; thr = Math.max(thr, T.gas); br = Math.max(br, T.brake); hand = Math.max(hand, T.hand); if (T.steer) st = T.steer;
-    const W = !st && this.mouse?.steer(this.mw ||= {}) ? this.mw : null; if (W) { thr = Math.max(thr, W.gas); br = Math.max(br, W.brake); }
+    const W = !st && this.mouse?.steer(this.mw ||= {}, dt) ? this.mw : null; if (W) { thr = Math.max(thr, W.gas); br = Math.max(br, W.brake); if (br || hand) thr = this.held('ArrowUp', 'KeyW') ? 1 : 0; } out.mouse = !!W;
     // keys ramp toward full lock and snap back faster, softer at speed
     const rate = st === 0 || Math.sign(st) !== Math.sign(this.steer) ? 9 : 3.7 - 1.4 * clamp(speed / 70, 0, 1); this.steer += clamp(st - this.steer, -rate * dt, rate * dt); let s = this.steer; if (W) { s = W.steer; analog = true; }
     if (!this.pad && (this.pn = (this.pn || 0) + 1) % 30) { out.throttle = thr; out.brake = br; out.hand = hand; out.steer = clamp(s, -1, 1); out.analog = analog; out.key = analog ? null : st; return; } // look for a new pad twice a second
