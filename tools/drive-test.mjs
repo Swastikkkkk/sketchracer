@@ -2,8 +2,8 @@
 // for the career goals instead. Usage: node tools/drive-test.mjs [track or car] [--ref]
 import { Track } from '../src/game/track.js'; import { TRACKS } from '../src/game/tracks.js'; import { Vehicle, DT } from '../src/game/vehicle.js'; import { CARS } from '../src/game/cars.js'; import { Driver } from '../src/game/ai.js';
 const arg = process.argv[2], ref = process.argv.includes('--ref'); let bad = 0;
-export function drive(t, def, { laps = 2, wet = 1, skill = 1, start = 2 } = {}) {
-  const c = new Vehicle(t, def); c.gripMul = wet; c.place(start, 0, 0); const D = new Driver(c, skill), r = { laps: [], off: 0, hits: 0, top: 0, z100: 0, slip: 0, flips: 0, resets: 0 }; let time = 0, t0 = 0, prev = c.s;
+export function drive(t, def, { laps = 2, wet = 1, skill = 1, start = 2, help } = {}) {
+  const c = new Vehicle(t, def); c.gripMul = wet; help?.(c); c.place(start, 0, 0); const D = new Driver(c, skill), r = { laps: [], off: 0, hits: 0, top: 0, z100: 0, slip: 0, flips: 0, resets: 0 }; let time = 0, t0 = 0, prev = c.s;
   while (time < 200 * laps && r.laps.length < laps) { for (let i = 0; i < 4; i++) { c.save(); c.step(); } const dt = 4 * DT; time += dt; D.think(dt, [c], time); if (!r.z100 && c.vf > 27.78) r.z100 = time; r.top = Math.max(r.top, c.vf); if (c.off > 2) r.off += dt; if (c.impact) { if (c.impact > 2) r.hits++; c.impact = 0; } if (c.flip) r.flips++; if (c.vf > 8) r.slip = Math.max(r.slip, Math.abs(Math.atan2(c.vs, c.vf))); if (c.s < 100 && prev > t.length - 100) { r.laps.push(time - t0); t0 = time; } prev = c.s; if (!Number.isFinite(c.p[0]) || c.bad_) { r.nan = 1; break; } }
   r.resets = D.resets; return r; }
 if (process.argv[1].endsWith('drive-test.mjs')) { const T = TRACKS.map((d) => { const t = new Track(d); t.buildField(); return t; });

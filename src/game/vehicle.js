@@ -4,6 +4,7 @@
 //  tyres     Magic Formula on carcass deflection (relaxation length), so grip builds over distance and a parked car holds still
 //  driveline engine with inertia, turbo, clutch, gears, centre and axle differentials; wheel speeds solved implicitly
 //  aids      ABS, traction and stability control act only through brakes, throttle and a little steering
+import * as DM from './dm.js';
 import { clamp, lerp, smooth } from './noise.js'; import { CARS } from './cars.js';
 
 export const DT = 1 / 240;
@@ -13,7 +14,7 @@ const G = 9.81, RHO = 1.2, RAD = 9.5493, KT = 270000, CT = 350, MU = 42, SMAX = 
 const SMU = [1, .95, .64, .64], SRR = [.012, .016, .036, .07], SPK = [1, 1.05, 1.7, 2.2];
 const table = (rows, end, n = 128) => { const a = new Float64Array(n + 2); for (let i = 0; i < n + 2; i++) { const r = i / n * end; let j = 1; while (j < rows.length - 1 && rows[j][0] < r) j++; const p = rows[j - 1], q = rows[j]; a[i] = lerp(p[1], q[1], clamp((r - p[0]) / (q[0] - p[0]), 0, 1)); } return a; };
 // normalised tyre curve f(rho) / rho with f(1) = 1
-const NC = 256, magic = (C) => { const B = Math.tan(Math.PI / 2 / C), a = new Float64Array(NC + 2); for (let i = 0; i < NC + 2; i++) { const r = Math.max(1e-4, i / NC * SMAX); a[i] = Math.sin(C * Math.atan(B * r)) / r; } return a; };
+const NC = 256, magic = (C) => { const B = DM.tan(Math.PI / 2 / C), a = new Float64Array(NC + 2); for (let i = 0; i < NC + 2; i++) { const r = Math.max(1e-4, i / NC * SMAX); a[i] = DM.sin(C * DM.atan(B * r)) / r; } return a; };
 const O = {}, U = {}; // scratch surface queries
 
 export class Vehicle {
@@ -32,8 +33,8 @@ export class Vehicle {
   clear() { this.steer = 0; this.gear = 1; this.rpm = this.idle; this.shiftT = 0; this.sinceS = 9; this.lastS = 0; this.throttle = 0; this.brakeIn = 0; this.thrS = 0; this.brkS = 0; this.tcf = 1; this.tcx = 1; this.boost = 0; this.locked = false; this.speed = this.vf = this.vs = 0; this.off = 0; this.bump = 0; this.hit = 0; this.scrape = 0; this.cut = 0; this.flip = 0; this.revT = 0; this.wake = this.wkT = 0; this.aeroA = 0; this.nos = 0; this.grounded = 4; this.slipMax = 0; this.absOn = this.escOn = this.tcOn = false; this.latG = this.lonG = 0; this.bad = 0; }
   // put the car on the road at distance s, offset d, rolling at `speed`
   place(s, d, speed = 0) {
-    const t = this.t, o = t.pos(s, d), W = this.wh, h = Math.atan2(o.tx, o.tz), pitch = -Math.atan(t.at(t.grade, o)), roll = Math.atan(t.at(t.bank, o)); this.clear(); this.p[0] = o.x; this.p[1] = o.y + this.restY + .004; this.p[2] = o.z;
-    const cy = Math.cos(h / 2), sy = Math.sin(h / 2), cp = Math.cos(pitch / 2), sp = Math.sin(pitch / 2), cr = Math.cos(roll / 2), sr = Math.sin(roll / 2), ax = cy * sp, ay = sy * cp, az = -sy * sp, aw = cy * cp; this.q[0] = ax * cr + ay * sr; this.q[1] = ay * cr - ax * sr; this.q[2] = az * cr + aw * sr; this.q[3] = aw * cr - az * sr; this.rot();
+    const t = this.t, o = t.pos(s, d), W = this.wh, h = DM.atan2(o.tx, o.tz), pitch = -DM.atan(t.at(t.grade, o)), roll = DM.atan(t.at(t.bank, o)); this.clear(); this.p[0] = o.x; this.p[1] = o.y + this.restY + .004; this.p[2] = o.z;
+    const cy = DM.cos(h / 2), sy = DM.sin(h / 2), cp = DM.cos(pitch / 2), sp = DM.sin(pitch / 2), cr = DM.cos(roll / 2), sr = DM.sin(roll / 2), ax = cy * sp, ay = sy * cp, az = -sy * sp, aw = cy * cp; this.q[0] = ax * cr + ay * sr; this.q[1] = ay * cr - ax * sr; this.q[2] = az * cr + aw * sr; this.q[3] = aw * cr - az * sr; this.rot();
     const R = this.R; for (let i = 0; i < 3; i++) { this.v[i] = R[i * 3 + 2] * speed; this.w[i] = 0; } this.hint = o.i; this.s = ((s % t.length) + t.length) % t.length; this.d = d; this.edge = Math.abs(d) - t.hw[o.i]; this.lim = d > 0 ? t.bL[o.i] : t.bR[o.i]; this.vf = this.speed = speed;
     for (const w of W) { w.om = speed / w.R; w.hint = o.i; w.comp = w.pcv = w.comp0; w.cv = w.uk = w.ut = w.fl = w.ft = w.slip = w.sr = w.sa = w.steer = w.esc = 0; w.bp = 1; w.Fz = w.load = w.Fz0; w.ground = true; const x = this.p[0] + R[0] * w.x + R[2] * w.z, z = this.p[2] + R[6] * w.x + R[8] * w.z; t.surface(x, z, w.hint, O); w.hint = O.hint; w.gh = w.gy = O.h; w.type = O.type; w.T = Math.max(w.T, this.spec.tyre.opt - 12); }
     if (speed > 8) { this.gear = this.top; for (let g = 1; g <= this.top; g++) if (this.rpmFor(g) < this.redline * .86) { this.gear = g; break; } this.rpm = clamp(this.rpmFor(this.gear), this.idle, this.redline); this.locked = true; } this.save();
@@ -53,7 +54,7 @@ export class Vehicle {
     const vf = this.vf = v[0] * fx + v[1] * fy + v[2] * fz, vs = this.vs = v[0] * lx + v[1] * ly + v[2] * lz, sp = this.speed = hyp(v[0], v[1], v[2]), a = Math.abs(vf), wy = w[0] * ux + w[1] * uy + w[2] * uz;
     this.latG += (vf * wy / G - this.latG) * dt * 12;
     // ---- steering: demand is a share of the useful angle; past the rear tyres' peak the wheels are helped into the slide
-    const maxS = this.maxSteer(a); let tgt = I.steer * maxS; const slideR = a > 5 && vf > 0 ? Math.atan2(vs - wy * this.dim.rear, a) : 0, dz = wh[2].ap * .75, over = slideR > dz ? slideR - dz : slideR < -dz ? slideR + dz : 0, help = I.analog ? .85 * this.sc : lerp(.62, .9, this.sc); 
+    const maxS = this.maxSteer(a); let tgt = I.steer * maxS; const slideR = a > 5 && vf > 0 ? DM.atan2(vs - wy * this.dim.rear, a) : 0, dz = wh[2].ap * .75, over = slideR > dz ? slideR - dz : slideR < -dz ? slideR + dz : 0, help = I.analog ? .85 * this.sc : lerp(.62, .9, this.sc); 
     // hands: a yaw rate beyond what the tyres can sustain is met with less lock, as a driver's hands would
     const ySus = a > 6 && vf > 0 ? S.grip * 11 * this.gripMul * this.gX / a : 9, yEx = Math.abs(wy) > ySus ? wy - Math.sign(wy) * ySus : 0; tgt -= yEx * .1 * (I.analog ? this.sc : 1); tgt = clamp(tgt + over * help, -S.lock, S.lock);
     const rate = (I.analog ? 5.6 : 3.2) / (1 + a * .010) + Math.abs(over) * 6 * help; this.steer += clamp(tgt - this.steer, -rate * dt, rate * dt);
@@ -66,12 +67,12 @@ export class Vehicle {
     let thr = this.thrS * (rev ? clamp((15 + vf) / 4, 0, 1) : 1); const brk = this.brkS, gX = this.gX = (1 + this.hs * smooth(10, 45, a)) * (1 + this.bh * brk);
     // ---- automatic gearbox
     this.sinceS += dt; if (this.shiftT > 0) this.shiftT -= dt;
-    else if (this.auto && !rev) { const g = this.gear, rd = E.red, road = this.rpmFor(g), lat = Math.abs(this.latG), up = rd * lerp(.5, .982, Math.pow(thr, 1.5)), hold = this.lastS < 0 ? .7 : .25;
+    else if (this.auto && !rev) { const g = this.gear, rd = E.red, road = this.rpmFor(g), lat = Math.abs(this.latG), up = rd * lerp(.5, .982, thr * Math.sqrt(thr)), hold = this.lastS < 0 ? .7 : .25;
       if (g < this.top && this.rpm > up && brk < .1 && this.grounded > 1 && ((road > up * .86 && this.sinceS > hold && (lat < .5 || thr > .85 || this.rpm > rd * .97)) || (this.rpm > rd * .97 && road > rd * .7))) this.shift(1);
       else if (g > 1 && this.sinceS > .12) { const lo = this.rpmFor(g - 1); if (brk > .25 ? lo < rd * .88 : lo < rd * lerp(.3, .8, thr * thr) && this.sinceS > .45 && (lat < .55 || road < rd * .45) && (Math.abs(slideR) < .2 || this.rpm < rd * .4)) this.shift(-1); } }
     // ---- engine torque
     const gr = this.ratio(rev ? -1 : this.gear), ag = Math.abs(gr), sg = Math.sign(gr); let we = this.rpm / RAD; const wIdle = E.idle / RAD; let wg = 0, cap = 0, capF = 0, capR = 0, ex = 0, exL = 0; const kp0 = S.tyre.kp, keyK = lerp(.07, .15, Math.min(1, this.sc * 2.2)), looseK = smooth(.10, .3, Math.abs(slideR));
-    for (let i = 0; i < 4; i++) { const W = wh[i]; wg += W.share * W.om; if (W.share > 0) { const lim = W.fk, res = Math.sqrt(Math.max(.08, 1 - Math.min(1, Math.abs(W.ft) / (lim + 1)) ** 2)); if (i < 2) capF += lim * res; else capR += lim * res; const ds = (W.om * W.R - W.vl) * sg; ex = Math.max(ex, ds / Math.max(1, W.kp * Math.abs(W.vl) * Math.max(.35, res))); exL = Math.max(exL, ds / lerp(Math.max(1.2, keyK * Math.abs(W.vl)), Math.max(4, .34 * Math.abs(W.vl)), looseK)); } } wg *= gr; cap = S.rwd < 1 ? Math.min(capR / S.rwd, capF / (1 - S.rwd)) : capR;
+    for (let i = 0; i < 4; i++) { const W = wh[i]; wg += W.share * W.om; if (W.share > 0) { const lim = W.fk, res = Math.sqrt(Math.max(.08, 1 - DM.sq(Math.min(1, Math.abs(W.ft) / (lim + 1))))); if (i < 2) capF += lim * res; else capR += lim * res; const ds = (W.om * W.R - W.vl) * sg; ex = Math.max(ex, ds / Math.max(1, W.kp * Math.abs(W.vl) * Math.max(.35, res))); exL = Math.max(exL, ds / lerp(Math.max(1.2, keyK * Math.abs(W.vl)), Math.max(4, .34 * Math.abs(W.vl)), looseK)); } } wg *= gr; cap = S.rwd < 1 ? Math.min(capR / S.rwd, capF / (1 - S.rwd)) : capR;
     const ti = Math.min(127.99, Math.max(0, this.rpm) * this.tqK), tj = ti | 0; let Tq = (this.TQ[tj] + (this.TQ[tj + 1] - this.TQ[tj]) * (ti - tj)) * this.powerMul;
     if (E.turbo) { const want = thr * smooth(.12, .42, this.rpm / E.red) * (this.shiftT > 0 ? .8 : 1); this.boost += (want - this.boost) * dt / (want > this.boost ? E.spool * lerp(1.5, .6, this.rpm / E.red) : .16); Tq *= 1 - E.turbo + E.turbo * Math.min(1, this.boost / Math.max(.15, thr)); } else if (E.blower) this.boost = thr * this.rpm / E.red;
     let tcN = 1e9; // traction control: torque model for what the driven tyres can take, trimmed by measured slip
@@ -95,7 +96,7 @@ export class Vehicle {
     const cosR = Math.max(.35, uy), camb = 1 - Math.abs(ly) * (S.eng.red < 6500 ? .55 : .25);
     for (let i = 0; i < 4; i++) {
       const W = wh[i], fr = i < 2, rx = lx * W.x + fx * W.z, ry = ly * W.x + fy * W.z, rz = lz * W.x + fz * W.z, wx = p[0] + rx, wh_ = p[1] + ry, wz = p[2] + rz; t.surface(wx, wz, W.hint, O); W.hint = O.hint; W.type = O.type; W.d = O.d; const ty = O.type;
-      let h = O.h; if (ty > 1) h += .012 * Math.sin(wx * 2.1) * Math.sin(wz * 1.7) - (ty === 3 ? .02 : 0); W.gh += (h - W.gh) * Math.min(1, (sp + 1) * dt / .14); W.gy = O.h; h = W.gh; // the tyre rolls over sharp edges
+      let h = O.h; if (ty > 1) h += .012 * DM.sin(wx * 2.1) * DM.sin(wz * 1.7) - (ty === 3 ? .02 : 0); W.gh += (h - W.gh) * Math.min(1, (sp + 1) * dt / .14); W.gy = O.h; h = W.gh; // the tyre rolls over sharp edges
       // ground normal
       let nx, nz; if (Math.abs(O.d) < O.lim + 1 || !t.H) { const y0 = t.corridorY(O), d0 = O.d; O.d = d0 + .05; const hd = (t.corridorY(O) - y0) * 20; O.d = d0; const hs = (t.at(t.grade, O) + d0 * (t.bank[O.q] - t.bank[O.i]) / t.step) / Math.max(.4, 1 + d0 * t.at(t.k, O)); nx = -(hs * O.tx + hd * O.tz); nz = -(hs * O.tz - hd * O.tx); } else { nx = -(t.surface(wx + .6, wz, W.hint, U).h - O.h) / .6; nz = -(t.surface(wx, wz + .6, W.hint, U).h - O.h) / .6; }
       const nl = 1 / Math.sqrt(nx * nx + 1 + nz * nz); nx *= nl; nz *= nl; const ny = nl, un = Math.max(.3, ux * nx + uy * ny + uz * nz); W.nx = nx; W.ny = ny; W.nz = nz;
@@ -110,7 +111,7 @@ export class Vehicle {
       const cx = W.cx = rx - ux * L, cy = W.cy = ry - uy * L, cz = W.cz = rz - uz * L; if (fr) W.steer = this.steer * (W.x > 0 === this.steer > 0 ? 1.05 : .95); // a little Ackermann
       if (Ft <= 0) { W.ground = false; W.Fz = W.load = 0; W.fk = W.fl = W.ft = W.ff = 0; W.uk *= .97; W.ut *= .97; W.D = W.inertia; W.b = 0; W.vl = vf; W.vt = 0; W.brk = brk * S.brakes.max * 200 * (fr ? 1 : .6) + (fr ? 0 : hand * 1200) + 1; continue; }
       nG++; if (ty > 1) off++;
-      const cs = fr ? Math.cos(W.steer) : 1, sn = fr ? Math.sin(W.steer) : 0; let dx = fx * cs + lx * sn, dy = fy * cs + ly * sn, dz_ = fz * cs + lz * sn; const dn = dx * nx + dy * ny + dz_ * nz; dx -= nx * dn; dy -= ny * dn; dz_ -= nz * dn; const dl = 1 / Math.sqrt(dx * dx + dy * dy + dz_ * dz_); dx *= dl; dy *= dl; dz_ *= dl; const sx = ny * dz_ - nz * dy, sy = nz * dx - nx * dz_, sz = nx * dy - ny * dx; // side = n x heading, points left
+      const cs = fr ? DM.cos(W.steer) : 1, sn = fr ? DM.sin(W.steer) : 0; let dx = fx * cs + lx * sn, dy = fy * cs + ly * sn, dz_ = fz * cs + lz * sn; const dn = dx * nx + dy * ny + dz_ * nz; dx -= nx * dn; dy -= ny * dn; dz_ -= nz * dn; const dl = 1 / Math.sqrt(dx * dx + dy * dy + dz_ * dz_); dx *= dl; dy *= dl; dz_ *= dl; const sx = ny * dz_ - nz * dy, sy = nz * dx - nx * dz_, sz = nx * dy - ny * dx; // side = n x heading, points left
       W.dx = dx; W.dy = dy; W.dz = dz_; W.sx = sx; W.sy = sy; W.sz = sz; const vx = v[0] + w[1] * cz - w[2] * cy, vy = v[1] + w[2] * cx - w[0] * cz, vz = v[2] + w[0] * cy - w[1] * cx, vl = W.vl = vx * dx + vy * dy + vz * dz_, vt = W.vt = vx * sx + vy * sy + vz * sz;
       // friction: load, surface, temperature, wear, camber lost to body roll; peaks shift with load and surface
       const lr = Ft / W.Fz0 - 1, tt = clamp((W.T - S.tyre.opt) / 75, -1, 1); const mu = Math.max(.35, W.mu0 * (1 - S.tyre.ls * Math.min(lr, 2.6)) * SMU[ty] * this.gripMul * gX * (1 - .07 * tt * tt - .03 * W.wear) * camb); const lim = W.fk = mu * Ft; const pk = SPK[ty] * (1 + .12 * clamp(lr, -.8, 1.5)); W.kp = kp0 * pk; W.tp = W.ap * pk;
@@ -148,7 +149,7 @@ export class Vehicle {
     this.off = off; this.grounded = nG; this.slipMax = slipMax;
     // ---- aero: drag at the centre of mass, downforce at each axle; less of both in another car's wake
     this.wake += (this.wkT - this.wake) * Math.min(1, dt * 5); this.wkT = 0; const A = S.aero; let cd = A.cda, cl = A.cla; if (A.active) { const on = brk > .1 || Math.abs(this.latG) > .45 || a < 40 ? 1 : 0; this.aeroA += (on - this.aeroA) * dt * 4; cd *= lerp(.94, 1.1, this.aeroA) + (brk > .3 ? .25 * this.aeroA : 0); cl *= lerp(.6, 1.1, this.aeroA); }
-    const Q = .5 * RHO * sp, dr = Q * cd * (1 + .9 * (vs / (sp + 1)) ** 2) * (1 - .3 * this.wake); Fx -= dr * v[0]; Fy -= dr * v[1]; Fz -= dr * v[2]; if (this.nos > .01 && nG > 1 && vf > 0) { const T = this.nos * m * 6.2 * Math.min(1, .55 + vf * .03); Fx += fx * T; Fy += fy * T; Fz += fz * T; } // nitro: a push at the centre of mass, so it cannot spin the car
+    const Q = .5 * RHO * sp, dr = Q * cd * (1 + .9 * DM.sq((vs / (sp + 1)))) * (1 - .3 * this.wake); Fx -= dr * v[0]; Fy -= dr * v[1]; Fz -= dr * v[2]; if (this.nos > .01 && nG > 1 && vf > 0) { const T = this.nos * m * 6.2 * Math.min(1, .55 + vf * .03); Fx += fx * T; Fy += fy * T; Fz += fz * T; } // nitro: a push at the centre of mass, so it cannot spin the car
    
     { const ride = clamp((wh[0].comp + wh[1].comp - 2 * wh[0].comp0) * 1.6, -.12, .12), df = .5 * RHO * cl * vf * vf * (1 - .22 * this.wake) * (nG ? 1 + ride : .5), F1 = -df * (A.front + ride * .15), F2 = -df - F1, qa = F1 + F2, mm = F1 * this.dim.front - F2 * this.dim.rear; Fx += ux * qa; Fy += uy * qa; Fz += uz * qa; Mx += (fy * uz - fz * uy) * mm; My += (fz * ux - fx * uz) * mm; Mz += (fx * uy - fy * ux) * mm; }
     // slide help: damps the yaw that carries a big slide into a spin (and, less, the whip back). Always there on keys, scaled by stability control on a pad
