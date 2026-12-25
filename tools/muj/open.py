@@ -6,6 +6,7 @@ P=sys.argv[1];Nn,NT,W,Wd,REL=read();ring=lambda i:shapely.Polygon([Nn[n] for n i
 box=lambda c,a0,a1,b0,b1:shapely.Polygon([np.array(c)+U*a+V*b for a,b in((a0,b0),(a1,b0),(a1,b1),(a0,b1))])
 mess=ring('1162173991');ab=[ring('1165313085'),ring('1165312335')];courts=shapely.union_all([shapely.Polygon(i) for g in ab for i in getattr(g,'interiors',[])]+[ring('1165313084'),ring('1165312334')])
 BARE=shapely.union_all([box(C,-36,36,-20,13.5),mess.buffer(8.5)]) # no tree at all
+BARE=shapely.union_all([BARE,shapely.Polygon([(225,196),(255,185),(259.5,192),(253,210),(240,238),(232,231),(229,218)])]) # the VIP gate, its forecourt and the mast are open to the street
 THIN=shapely.union_all([g.buffer(20) for g in ab]+[mess.buffer(24)]).difference(shapely.union_all([BARE,courts])) # one here and there
 def pick(X,Z):
     k=~shapely.contains_xy(BARE,X,Z);t=shapely.contains_xy(THIN,X,Z)&k;K=[]

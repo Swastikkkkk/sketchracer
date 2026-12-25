@@ -24,7 +24,7 @@ def plots(N,W,Wd):
     for id in HOSTELS: box([N[n] for n in Wd[id][2]],SLAB,.3,2.5) # stone paving in and round the hostel courts
     for id in PARKS: box([N[n] for n in Wd[id][2]],LAWN,6)
     for a,c in((80.5,120.3),(123.2,153.1),(156,196)): box([B7O+U*i+V*j for i,j in((a,250.2),(c,250.2),(c,271.6),(a,271.6))],PARK,2.5) # Joggers Park: three lawns with a way between them
-    box(q((-78,398),29,14),LAWN,13);box(q((-52.7,345),8,10),SLAB,.3);box(q((210.7,150.3),13,29),TERRA,.4);box(q((76.5,169),19,33),SLAB,.4);box(q((-10,34),13.5,43),SLAB,.4);box(q((220.5,184),11.5,19),PLAZA,11);box([(-55-17.5,-115.5-8.3),(-55+17.5,-115.5-9.8),(-55+17.5,-115.5+8.3),(-55-17.5,-115.5+9.8)],BOXES,.3)
+    box(q((-78,398),29,14),LAWN,13);box(q((-52.7,345),8,10),SLAB,.3);box(q((210.7,150.3),13,29),TERRA,.4);box(q((76.5,169),19,33),SLAB,.4);box(q((-10,34),13.5,43),SLAB,.4);box(q((235.3,182.3),14.5,19),PLAZA,14);box([(-55-17.5,-115.5-8.3),(-55+17.5,-115.5-9.8),(-55+17.5,-115.5+8.3),(-55-17.5,-115.5+9.8)],BOXES,.3)
     box(q((143,97.5),37,5.2),LAWN,3);box(q((221,63.5),27,5.6),LAWN,3);box(q((102.6,107.6),9.8,8.6),LAWN+.25,6.5);box(q((95.5,65.8),38,4.6),LAWN,2) # before the dome on both sides, and along Academic Block 1
     box(q((177.3,60.4),20,4.6),PLAZA+.25,.5);T={'basketball':BASKET,'tennis':TENNIS,'badminton':BADM,'volleyball':VOLLEY,'soccer':SOCCER,'american_football':TURF}
     for id,t,nn in W:
@@ -46,6 +46,7 @@ def hedges(N,Wd): # clipped borders: round the islands of the boulevard, and bet
     return [np.array(l.coords) for l in L]
 def palms(N,Wd):
     O=[tuple(np.array((106,107.4))+np.array((.80,.60))*b+np.array((.6,-.8))*a)+(h,) for a,b,h in((-5.6,4.4,2.0),(-3.2,5.2,2.6),(-.9,4.5,2.2),(1.5,5.3,2.8),(3.9,4.6,2.1),(6.4,5.4,2.7),(-6.9,8.2,3.2),(4.6,8.3,3.4))]
+    O+=[(225.4,179.2,3.9),(226.8,183.4,3.5),(228.8,188.5,4.1),(242.1,172.5,3.8),(243.4,176.8,3.5),(246.1,183.2,4.)] # three on each side of the oval inside the ceremonial gate
     for id,n,g in(('1164289247',5,8.6),('1164289248',5,8.6),('1164289498',2,8.)):
         c=shapely.Polygon([N[n_] for n_ in Wd[id][2]]).minimum_rotated_rectangle.centroid
         for i in range(n): p=np.array((c.x,c.y))+U*(i-(n-1)/2)*g;O.append((p[0],p[1],3.6+(i*37%5)*.45))

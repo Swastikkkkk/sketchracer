@@ -887,7 +887,7 @@ def ground_things():
         S=Site('Plazas',195,95,dem(195,95),600,170);at=lambda x,z:dem(x,z)-S.y
         for l in(0,1):
             b=B(l)
-            for x,z,rr in((194,56,2.5),(185,60,2.5),(176,63,2.5),(220,176.5,2.6),(221.5,190.5,2.6)): # round planters with marigolds
+            for x,z,rr in((194,56,2.5),(185,60,2.5),(176,63,2.5),(232.6,175.4,2.6)): # round planters with marigolds
                 with b.at(x-S.x,at(x,z),z-S.z):
                     b.lathe([(rr,0),(rr,.42),(rr-.22,.42),(rr-.22,.30),(.01,.34)],24 if not l else 12,CONC,(.50,.44,.37),0,0)
                     if not l:
@@ -959,7 +959,7 @@ def ground_things():
     def verge_lines(): # what lines the campus lanes on both sides wherever there is room: drain, hedge, shrubs
         from grounds import CR,CANOPY,HOSTELS,PARKS;C=shapely.union_all([shapely.Polygon(ring(i)).buffer(0) for i in CAMPUSAREA]).buffer(4)
         HA=shapely.union_all([shapely.Polygon(P).buffer(0) for _,_,P in HB]);PL=shapely.union_all([shapely.Polygon([(x+i*(w+.6)*c-j*(h+.6)*sn,z+i*(w+.6)*sn+j*(h+.6)*c) for i,j in((-1,-1),(1,-1),(1,1),(-1,1))]) for x,z,c,sn,w,h,rr,ty in plots(Nn,W,Wd) if ty!=9 or w>25]);PK=shapely.union_all([shapely.Point(p).buffer(19) for p in CANOPY[:7]]+[shapely.Point(p).buffer(13) for p in CANOPY[7:]])
-        G8=[(shapely.LineString(e[8]),e[6]/2) for e in E if e[2] in(6,7,8) and not e[9] and C.buffer(-3).intersects(shapely.LineString(e[8])) and shapely.LineString(e[8]).length>9];RA=shapely.union_all([l.buffer(w+.45) for l,w in G8]+[shapely.LineString(e[8]).buffer(e[6]/2+1.2) for e in E if e[2]<=10]);MOUTH=shapely.union_all([shapely.Point(q).buffer(5.5) for l,w in G8 for q in(l.coords[0],l.coords[-1])]);LMS=shapely.union_all([shapely.Point(x,z).buffer(q) for x,z,q in((6.2,120.9,13),(244.2,207.8,15),(106,107.4,8.5),(130,20,16),(223,140,17))])
+        G8=[(shapely.LineString(e[8]),e[6]/2) for e in E if e[2] in(6,7,8) and not e[9] and C.buffer(-3).intersects(shapely.LineString(e[8])) and shapely.LineString(e[8]).length>9];RA=shapely.union_all([l.buffer(w+.45) for l,w in G8]+[shapely.LineString(e[8]).buffer(e[6]/2+1.2) for e in E if e[2]<=10]);MOUTH=shapely.union_all([shapely.Point(q).buffer(5.5) for l,w in G8 for q in(l.coords[0],l.coords[-1])]);LMS=shapely.union_all([shapely.Point(x,z).buffer(q) for x,z,q in((6.2,120.9,13),(242,212,25),(106,107.4,8.5),(130,20,16),(223,140,17))])
         def side(off,keep,clip=C): # both sides at a distance from the edge of the lane
             out=[]
             for l,w in G8:
@@ -1052,7 +1052,7 @@ def main():
     ALL={'ab1':ab('Academic Block 1','1165313085',['1165313084'],16.2,4,(inward(R1,(43,81),4.2),9.5,(90,180)),20.7),'ab2':ab('Academic Block 2','1165312335',['1165312334'],17.4,4,(inward(R2,(214,9),4.2),9.5,(90,180)),20.7),'ab3':ab('Academic Block 3','1244851612',[],16.2,4,(inward(R3,(31,-225),4.2),9.5,(0,270)),20.7),
     'lhc':lhc,'admin':admin,'knowledge':knowledge,'mess':mess}
     # the main gate stands where the campus road leaves Manipal University Road, the ceremonial one on Vinayak Marg in front of the portico
-    ALL['gate']=gate('Main Gate',GX,GZ,GR,(9.6,),reception=(-24,-6,20,8));ALL['gate_vip']=gate('VIP Gate',VX,VZ,VR,(8.0,),flag=(-7,-9));ALL['gate_ghs']=gate('Hostel Gate',-26.5,134.2,float(np.degrees(np.arctan2(.948,-.316))),(10.6,),ghs=True)
+    ALL['gate']=gate('Main Gate',GX,GZ,GR,(9.6,),reception=(-24,-6,20,8));ALL.update(vip_all());ALL['gate_ghs']=gate('Hostel Gate',-26.5,134.2,float(np.degrees(np.arctan2(.948,-.316))),(10.6,),ghs=True)
     ALL.update(ground_things());ALL.update(wild_all());ALL.update(spots_all());ALL.update(market_all());ALL.update({f'hot{i}':spot(n,x,z,face(E,x,z),PLACED[k]) if k in PLACED else hotspot(n,k,x,z,r) for i,(n,k,x,z,r) in enumerate(hot(E))});from grounds import WG_PATHS,WG_PLAZA;WALK=[[*a,*b,w] for P,w in WG_PATHS for a,b in zip(P[:-1],P[1:])]+[[-58,-54,-57,-64.5,3.1]]
     J=[];want=sys.argv[2:]
     def run(id,f):
@@ -1066,7 +1066,7 @@ def main():
     for id,f in walls_().items(): run(id,f)
     run('edge',blocks)
     cleared(zones(E,1)+ROWZ+[shapely.Polygon([(np.array(WG_O)+np.array([.979,-.203])*a+np.array([.203,.979])*b) for a,b in((-21,-28),(34,-28),(34,-9),(4,-6),(-21,-8))])])
-    json.dump({'lm':dict(J),'stations':[],'station':[]},open(OUT+'index.json','w'),separators=(',',':'));from grounds import plots;json.dump({'plots':plots(Nn,W,Wd),'boards':BOARDS,'fence':FENCE,'gates':GLIST,'walk':WALK},open(P_+'/extra.json','w'),separators=(',',':'),ensure_ascii=False);print('boards',len(BOARDS),'fence pieces',len(FENCE))
+    json.dump({'lm':dict(J),'stations':[],'station':[]},open(OUT+'index.json','w'),separators=(',',':'));from grounds import plots;json.dump({'plots':plots(Nn,W,Wd),'boards':BOARDS,'fence':FENCE,'gates':GLIST,'flags':FLAGS,'walk':WALK},open(P_+'/extra.json','w'),separators=(',',':'),ensure_ascii=False);print('boards',len(BOARDS),'fence pieces',len(FENCE))
 if __name__=='__main__':
     # where the campus roads cross the wall lines
     g=shapely.Polygon(ring(CAMPUSAREA[0])).buffer(0)
@@ -1076,4 +1076,4 @@ if __name__=='__main__':
             for p in shapely.get_parts(x): p.geom_type=='Point' and np.hypot(p.x,p.y)<500 and print('crossing',e[2],e[7],round(p.x,1),round(p.y,1),e[8][0].round(),e[8][-1].round())
     GX=GZ=GR=VX=VZ=VR=0
     if os.environ.get('LOOK'): sys.exit()
-    exec(open(H_+'/gates.py').read());exec(open(H_+'/wild.py').read());exec(open(H_+'/spots.py').read());exec(open(H_+'/market.py').read());main()
+    exec(open(H_+'/gates.py').read());exec(open(H_+'/wild.py').read());exec(open(H_+'/spots.py').read());exec(open(H_+'/market.py').read());exec(open(H_+'/vip.py').read());main()
