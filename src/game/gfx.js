@@ -9,7 +9,7 @@ export const U = { // uniforms shared by every material
   uTime: { value: 0 }, uCld: { value: new THREE.Vector4(0, 1 / 420, 0, 0) }, // shadows of the clouds: depth, scale, drift
   uHazeK: { value: new THREE.Vector3(1, 1, 1) }, uCube: { value: null }, uCubeOn: { value: 0 }, uSun: { value: new THREE.Vector3(0, 1, 0) }, uHazeA: { value: new THREE.Color() }, uHazeB: { value: new THREE.Color() }, uHaze: { value: new THREE.Vector3(0.0003, 0.01, 0) },
   uHP: { value: Array.from({ length: 4 }, () => new THREE.Vector3(0, -999, 0)) }, uHD: { value: Array.from({ length: 4 }, () => new THREE.Vector3(0, 0, 1)) }, uFlood: { value: new THREE.Color(0, 0, 0) }, uHead: { value: new THREE.Color(0, 0, 0) },
-  uTW: { value: 0 }, uShC: { value: new THREE.Vector3() }, uCam: { value: new THREE.Vector3() }, uWind: { value: 1 },
+  uTW: { value: 0 }, uNS: { value: null }, uNM: { value: new THREE.Matrix4() }, uNT: { value: 1 / 1024 }, uShC: { value: new THREE.Vector3() }, uCam: { value: new THREE.Vector3() }, uWind: { value: 1 },
 };
 // The main pass stores colour as c / ( 1 + max ), undone after the multisample resolve. Averaging that instead of raw HDR keeps an edge between a highlight
 // and a dark wall smooth: one bright sample no longer turns the whole pixel white. Off (0) while rendering reflection probes. Additive effects blend with 1 - src.
@@ -40,7 +40,12 @@ ${TW}uniform vec3 uSun, uHazeA, uHazeB, uHaze, uHazeK, uCam;
 vec3 skrHaze( vec3 c, vec3 w ) {
   vec3 d = w - uCam; float l = length( d ); d /= max( l, 1e-3 );
   float h = max( 0.0, ( uCam.y + w.y ) * 0.5 - uHaze.z ); vec3 f = 1.0 - exp( - pow( l * uHaze.x, 1.18 ) * exp( - h * uHaze.y * 0.25 ) * uHazeK ); // blue scatters first: dark hills turn blue, snow turns warm
-  float s = max( dot( d, uSun ), 0.0 ); vec3 a = mix( uHazeA, uHazeB, pow( s, 6.0 ) * 0.75 + pow( s, 64.0 ) * 0.5 );
+  float s = max( dot( d, uSun ), 0.0 );
+  #ifdef CITY
+  float s2 = s * s; vec3 a = mix( uHazeA, uHazeB, s2 * 0.22 + s2 * s2 * s2 * 0.45 + pow( s, 40.0 ) * 0.33 ); // dust throws most light forward, some of it wide
+  #else
+  vec3 a = mix( uHazeA, uHazeB, pow( s, 6.0 ) * 0.75 + pow( s, 64.0 ) * 0.5 );
+  #endif
   return mix( c, a, min( f, vec3( 0.985 ) ) );
 }
 #endif
@@ -69,6 +74,20 @@ uniform vec3 uHP[ 4 ], uHD[ 4 ], uFlood, uHead;
 #ifdef FAR
 varying float vSV;
 #endif
+#if defined( CITY ) && defined( USE_SHADOWMAP ) && NUM_DIR_LIGHT_SHADOWS > 0
+// two sun maps: a small sharp one round the camera, drawn every frame, and the wide one, drawn when the camera has moved on
+uniform highp sampler2DShadow uNS; uniform mat4 uNM; uniform float uNT;
+float cityShadow( sampler2DShadow m, vec2 sz, float k, float bias, float rad, vec4 co ) {
+  vec3 n = vec3( 0.0 );
+  #ifndef FLAT_SHADED
+  n = normalize( ( vec4( vNormal, 0.0 ) * viewMatrix ).xyz ); n *= sign( dot( n, uSun ) );
+  #endif
+  vec3 p = ( uNM * vec4( vW + n * 0.035, 1.0 ) ).xyz; vec2 e2 = abs( p.xy - 0.5 ); float e = smoothstep( 0.49, 0.42, max( e2.x, e2.y ) ) * step( p.z, 1.0 ), s = 1.0;
+  if ( e < 1.0 ) s = getShadow( m, sz, k, bias, rad, co );
+  if ( e > 0.0 ) { float a = interleavedGradientNoise( gl_FragCoord.xy ) * PI2, z = p.z - 0.0003, r = uNT * 1.5; vec2 u = vec2( cos( a ), sin( a ) ) * r, v = vec2( - u.y, u.x ); s = mix( s, ( texture( uNS, vec3( p.xy, z ) ) + texture( uNS, vec3( p.xy + u, z ) ) + texture( uNS, vec3( p.xy - u, z ) ) + texture( uNS, vec3( p.xy + v, z ) ) + texture( uNS, vec3( p.xy - v, z ) ) ) * 0.2, e ); }
+  return s;
+}
+#endif
 float skrSun( float near ) { // r: terrain+trees, g: terrain only
   #ifdef FAR
   return vSV;
@@ -81,7 +100,7 @@ float skrSun( float near ) { // r: terrain+trees, g: terrain only
     #ifdef CITYWALL
     cq += vN.xz * 2.6;
     #endif
-    float top = texture2D( uBake, ( cq - uBO.xy ) / uBO.z + 0.5 ).r * 127.5, lit = smoothstep( top - 1.0, top + 1.0, vCY ); vec2 co = abs( vW.xz - uShC.xy ); return mix( near * mix( 1.0, lit, smoothstep( 5.0, 12.0, top ) ), lit, smoothstep( uShC.z * 0.8, uShC.z * 0.97, max( co.x, co.y ) ) ); }
+    float top = texture2D( uBake, ( cq - uBO.xy ) / uBO.z + 0.5 ).r * 127.5, lit = smoothstep( top - 1.0, top + 1.0, vCY ); vec2 co = abs( vW.xz - uShC.xy ); return mix( near * mix( 1.0, lit, smoothstep( 24.0, 36.0, top ) ), lit, smoothstep( uShC.z * 0.8, uShC.z * 0.97, max( co.x, co.y ) ) ); }
   #endif
   vec2 b = texture2D( uBake, vW.xz / ${'WORLD'}.0 + 0.5 ).rg; vec2 o = abs( vW.xz + 0.0 - uShC.xy ); float r = max( o.x, o.y );
   return mix( near * smoothstep( 0.0, 0.6, b.g + 0.15 ), b.r, smoothstep( uShC.z * 0.8, uShC.z * 0.97, r ) );
@@ -89,7 +108,11 @@ float skrSun( float near ) { // r: terrain+trees, g: terrain only
 #endif
 `.replace('WORLD', '2560');
 C.lights_fragment_begin = C.lights_fragment_begin.replace(/(directLight\.color \*= )(\( directLight\.visible && receiveShadow \) \? getShadow\( directionalShadowMap[^;]+: 1\.0)( ?);/, (m, a, b) => `#ifdef SKR
-  { float skrN = ${b}; directLight.color *= skrSun( skrN ) * cloud(); }
+  {
+  #ifdef CITY
+  #define getShadow cityShadow
+  #endif
+  float skrN = ${b}; directLight.color *= skrSun( skrN ) * cloud(); }
 #else
   ${a}${b};
 #endif
