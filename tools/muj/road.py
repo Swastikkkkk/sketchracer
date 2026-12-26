@@ -1,4 +1,4 @@
-# Manipal University Road, run inside models.py: the gate of the hostels and the tall blocks B8 to B11 behind their fence, after Street View of April 2026
+# Manipal University Road, run inside models.py: the gate of the hostels and the tall blocks B8 to B11 and the one beside them, behind their fence, after Street View of April 2026
 # Known: two carriageways between square ochre piers 4.3 m high, an island with a clipped hedge and the blue board before them, a striped awning and a guard room on the right. The blocks have eight floors in bays: cream, maroon with small white balconies and a raised parapet, ochre. Only the side to the road was on a picture up close; the other sides go on in the same pattern
 OY,CY,MR,YY=(.74,.325,.045),(.92,.56,.23),(.46,.085,.075),(.84,.66,.25)
 HGA,HGB=-72.,116.2;HGO=GU*HGA+GV*HGB;HGR=110.7
@@ -61,7 +61,7 @@ TWR={'b8':[(-102.6,-74.8),(-160.9,-75.2),(-160.9,-61.7),(-137.0,-61.5),(-137.0,-
 BAYS=(('C',6.5),('M',5.4),('O',15.),('M',3.8))
 def tower(id,near):
     def f(lods):
-        O=np.array([GU*a+GV*e for a,e in TWR[id]]);pg=shapely.Polygon(O);c=pg.centroid;S=Site({'b8':'B8 Hostel','b9':'B9 Hostel','b10':'B10 Hostel','b11':'B11 Hostel','b12':'B12 Hostel'}[id],c.x,c.y,base(O),2600,near);R=O-[S.x,S.z];FH,GF=3.2,3.5;H=GF+7*FH+1.05;S.solid(pg,H);far=id in('b11','b12')
+        O=np.array([GU*a+GV*e for a,e in TWR[id]]);pg=shapely.Polygon(O);c=pg.centroid;S=Site({'b8':'B8 Hostel','b9':'B9 Hostel','b10':'B10 Hostel','b11':'B11 Hostel','b12':'Hostel block'}[id],c.x,c.y,base(O),2600,near);R=O-[S.x,S.z];FH,GF=3.2,3.5;H=GF+7*FH+1.05;S.solid(pg,H);far=id in('b11','b12')
         S.hide=[[round(float(v),1) for v in q] for q in HIDES[id]]
         for l in(0,1):
             b=B(l);b.prism(R,H-.95,H-.9,CONC,(.40,.37,.32),wall=False);k0=0
