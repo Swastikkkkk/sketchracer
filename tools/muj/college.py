@@ -147,7 +147,7 @@ def oldmess(lods):
             # the big steps in three flights
             n=54 if not l else 14;run=SE-hz;mx,ww=(SA+SB)/2,SB-SA
             for i in range(n):
-                y1=T*(1-i/n);y0=T*(1-(i+1)/n);z0=hz+run*i/n;z1=hz+run*(i+1)/n;b.quad((SA,y0,z0),(SB,y0,z0),(SB,y1,z0),(SA,y1,z0),PLASTER,(.33,.245,.19));b.quad((SA,y0,z1),(SB,y0,z1),(SB,y0,z0),(SA,y0,z0),CONC,(.50,.40,.325))
+                y1=T*(1-i/n);y0=T*(1-(i+1)/n);z0=hz+run*i/n;z1=hz+run*(i+1)/n;b.quad((SA,y0,z0),(SB,y0,z0),(SB,y1,z0),(SA,y1,z0),PLASTER,(.215,.15,.11));l or b.quad((SA,y1-.052,z0+.012),(SB,y1-.052,z0+.012),(SB,y1+.003,z0+.012),(SA,y1+.003,z0+.012),PLASTER,(.66,.55,.45));b.quad((SA,y0,z1),(SB,y0,z1),(SB,y0,z0),(SA,y0,z0),CONC,(.50,.40,.325))
             for x,sg in((SA,-1),(SB,1)): b.tri([[(x,0,hz),(x,0,SE),(x,T,hz)] if sg<0 else [(x,0,SE),(x,0,hz),(x,T,hz)]],PLASTER,CO)
             for x in(SA+.16,143.1-AC,161.4-AC,SB-.16):
                 jrail(b,(x,T,hz),(x,.12,SE-.25));m=8 if not l else 3

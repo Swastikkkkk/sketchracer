@@ -15,7 +15,7 @@ B7O=np.array((-266.4,83.1));B7P=('1141643439','1158551502','1158551503','1158551
 # concrete round the new hostel blocks, in campus grid metres: along from, to, across from, to. Lanes and forecourts, the ground of the court, the lane outside the hedge, the yard of the services
 GHSP=[(-346,-204,211,254.5),(-343,-289,187,216),(-350.5,-288.8,249,347),(-285.2,-274,247,356),(-343,-274,345.2,375),(-289,-285,255,345)] # the last is a strip of grass with a row of trees
 # the ground before the Main Gate, the same way with its type at the end: tarred apron along the street, the way out, the paved courts for people on foot and for the car park
-COLP=[(-46,-34,99.5,145.5,PAVE),(-36.6,-24,108.6,137.6,PAVE),(-26.4,-5,132.6,137,PAVE),(-36.6,-13,100,111,SLAB),(-36.6,-9,135.2,144.2,SLAB)] # each a little over the next, or the soil shows between them
+COLP=[(-46,-34,99.5,145.5,PAVE),(-36.6,-24,108.6,137.6,PAVE),(-26.4,-5,132.6,137,PAVE),(-36.6,-13,100,111,SLAB),(-36.6,-9,135.2,144.2,SLAB),(-74.5,-51,104,140,PAVE),(-82,-72,128.5,138.5,PAVE)] # the last two before and behind the Hostel Gate; each a little over the next, or the soil shows between them
 def plots(N,W,Wd,new=True):
     O=[]
     def box(P,ty,r=.4,grow=0):

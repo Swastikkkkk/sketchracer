@@ -13,6 +13,7 @@ def bloom(pieces,E,dem,gates,out):
         while s<L-1.3:
             q=P(s);u=P(min(L,s+.6))-P(max(0,s-.6));u/=np.hypot(*u);o=np.array([-u[1],u[0]]);pt=shapely.Point(*q);m=MR.interpolate(MR.project(pt)) if MR.geom_type=='LineString' else shapely.ops.nearest_points(MR,pt)[0];o=-o if o@(np.array([m.x,m.y])-q)<0 else o;k=kind;show=kind=='stone' and q[0]>100 and 110<q[1]<240
             if MR.distance(pt)>26: s+=2;continue
+            if k=='fence' and q[0]<-20 and q[1]<230: s+=2;continue # Manipal University Road: a bare black fence on Street View of April 2026
             f=slow(*q,1,0)+r.normal(0,.12);th=np.interp(SHARE[k],[0,.5,1],[1,0,-1.02]);gate=99 if k[:3]=='far' else min(np.hypot(q[0]-x,q[1]-z)-w for x,z,w in gates)
             c=([1,0,0,1,0,3] if k[:3]=='far' else [2,0,0,1,5,3])[int(np.searchsorted([-.6,-.3,.05,.38,.62],slow(*q,.45,4)+r.normal(0,.10)))];c=4 if r.random()<.045 else c;c=6 if k[:3]!='far' and slow(*q,.6,9)+r.normal(0,.12)>.66 else c
             ry=np.degrees(np.arctan2(o[0],o[1]));w=np.array([o[1],-o[0]]) # w: the plant's own x axis

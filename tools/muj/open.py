@@ -8,6 +8,7 @@ mess=ring('1162173991');ab=[ring('1165313085'),ring('1165312335')];courts=shapel
 BARE=shapely.union_all([box(C,-36,36,-20,13.5),mess.buffer(8.5)]) # no tree at all
 BARE=shapely.union_all([BARE,shapely.Polygon([(225,196),(255,185),(259.5,192),(253,210),(240,238),(232,231),(229,218)])]) # the VIP gate, its forecourt and the mast are open to the street
 BARE=shapely.union_all([BARE,box((0,0),-42,-11,100,146)]) # the Main Gate with its courts
+BARE=shapely.union_all([BARE,box((0,0),-97,-71,-74,-44),box((0,0),-105,-73,-215,-98),box((0,0),-76,-44,100,141)]) # the fence before B8 and B9, and the Hostel Gate
 HM,HD=ring('1141643445'),ring('1356153775') # the two messes of the hostels: open in front, a few trees round them
 BARE=shapely.union_all([BARE,HM.buffer(9),HD.buffer(5),shapely.Polygon([(-229,188),(-190,174),(-184,190),(-224,205)]),shapely.Polygon([(-276,126),(-244,117),(-234,134),(-247,139),(-229,188),(-243,193),(-272,150)])])
 THIN=shapely.union_all([g.buffer(20) for g in ab]+[mess.buffer(24),HM.buffer(22),HD.buffer(16)]).difference(shapely.union_all([BARE,courts])) # one here and there
@@ -18,7 +19,7 @@ def pick(X,Z):
         else: k[i]=False
     return k
 N='dem ground text nv hh type bn bx bz dx dz rc rf rw rn rk rd ra rb gx gz gh tx tz th px pz lt ln lx lz'.split();c=0
-for t in('0_-1','0_0','-1_0'):
+for t in('0_-1','0_0','-1_0','-1_-1'):
     ix,iz=map(int,t.split('_'));f=f'{P}/{t}.bin';b=gzip.decompress(open(f,'rb').read());o=8;D={}
     for n in N: l=struct.unpack_from('<I',b,o)[0];D[n]=b[o+4:o+4+l];o+=4+l
     x,z=[np.frombuffer(D[n],'<i2') for n in('tx','tz')];q=pick(ix*1024+512+x/10,iz*1024+512+z/10)
