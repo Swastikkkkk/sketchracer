@@ -7,7 +7,7 @@ EST=json.load(open('est.json'))
 # a tile knows only its own streets: those of the tiles next door that come within 14 m of its border go in as bare lines ('o': x0 z0 x1 z1 half width in decimetres from the middle, class), so that nothing is put on them either
 RD=[(e[8],e[6]/2,e[2]) for e in pickle.load(open('roads.pkl','rb'))[0] if e[2]<=9 and e[5]==0];SG=np.array([(*a,*b,w,c) for P,w,c in RD for a,b in zip(P[:-1],P[1:])]);RS=shapely.STRtree([shapely.LineString(P).buffer(w+(1.6 if c<=5 else .9),cap_style=2) for P,w,c in RD]);gone=0
 OPEN=[(126,562,24),(124,582,14),(108,546,20),(130,540,16),(648,1412,10),(631,1389,8)]+[(x,z,r+9) for _,_,x,z,r in hot(pickle.load(open('roads.pkl','rb'))[0])]+[(x,z,22) for x,z in GATES]+[(-10,872,16),(-195,-585,22),(-200,-556,16),(250,1034,22),(215,1012,18),(-172,-396,16)]+[(690,1441,30),(735,1421,30),(780,1402,30),(812,1388,24)]+[(*HK,60),(-186,-359,24),(-172,-353,14),(-92,-95,26),(-66,-26,22)] # no plot wall in front of these
-from grounds import plots,CR,GHSP;PLOTS=plots(*(lambda q:(q[0],q[2],q[3]))(read()));print('lawns and courts',len(PLOTS))
+from grounds import plots,CR,GHSP,COLP;NEW=len(GHSP)+len(COLP);PLOTS=plots(*(lambda q:(q[0],q[2],q[3]))(read()));print('lawns and courts',len(PLOTS))
 def clear(X,Z): b=np.ones(len(X),bool);b[np.unique(RS.query(shapely.points(X,Z),'intersects')[0])]=False;return b
 for k in json.load(open('tiles/index.json')):
     ix,iz=map(int,k.split('_'));t=rd(k);e=[]
@@ -21,11 +21,11 @@ for k in json.load(open('tiles/index.json')):
     t['text']['o']=o
     t['text']['k']=[[round(float(v),1) for v in q] for q in OPEN if abs(q[0]-cx)<620 and abs(q[1]-cz)<620]
     G=np.frombuffer(np.asarray(t['ground'],np.uint8).tobytes(),np.uint8).copy().reshape(512,512);gx,gz=np.meshgrid(np.arange(512)*2+1.+ix*1024,np.arange(512)*2+1.+iz*1024);d=np.hypot(gx-CR[0],gz-CR[1]);G[d<CR[2]+6]=31
-    for i,(x,z,c,s,w,h,r,ty) in enumerate(PLOTS[:-len(GHSP)]): # 31 the cricket ground, 32 on a lawn, 128 on a court or paving: the shader draws them from their true outlines
+    for i,(x,z,c,s,w,h,r,ty) in enumerate(PLOTS[:-NEW]): # 31 the cricket ground, 32 on a lawn, 128 on a court or paving: the shader draws them from their true outlines
         u,v=(gx-x)*c+(gz-z)*s,-(gx-x)*s+(gz-z)*c;G[(np.abs(u)<w+2.6)&(np.abs(v)<h+2.6)&(d>CR[2]+4.6)]=(32 if int(ty) in(0,5,7) else 128)+i
     B0=np.full(G.shape,-9.) # the paving round the new hostel blocks is several boxes that run into each other: each cell belongs to the one it lies deepest in
-    for i,(x,z,c,s,w,h,r,ty) in list(enumerate(PLOTS))[-len(GHSP):]:
-        u,v=(gx-x)*c+(gz-z)*s,-(gx-x)*s+(gz-z)*c;q=np.minimum(w-np.abs(u),h-np.abs(v));k_=(q>-1.5)&(q>B0);G[k_]=(32 if int(ty)==0 else 128)+i;B0[k_]=q[k_]
+    for i,(x,z,c,s,w,h,r,ty) in list(enumerate(PLOTS))[-NEW:]:
+        u,v=(gx-x)*c+(gz-z)*s,-(gx-x)*s+(gz-z)*c;q=np.minimum(w-np.abs(u),h-np.abs(v));k_=(q>-1.5)&(q>B0)&~((i>=len(PLOTS)-len(COLP))&(np.abs((gx-PLOTS[3][0])*PLOTS[3][2]+(gz-PLOTS[3][1])*PLOTS[3][3])<PLOTS[3][4]+1)&(np.abs(-(gx-PLOTS[3][0])*PLOTS[3][3]+(gz-PLOTS[3][1])*PLOTS[3][2])<PLOTS[3][5]+1));G[k_]=(32 if int(ty)==0 else 128)+i;B0[k_]=q[k_]
     t['ground']=G.ravel()
     ok=clear(cx+t['tx']/10.,cz+t['tz']/10.);t['tx'],t['tz'],t['th']=(t[c][ok] for c in('tx','tz','th'));wr(k,t)
     f=f'{O}/v/{k}.bin';raw=gzip.decompress(open(f,'rb').read());n=raw[0]|raw[1]<<8|raw[2]<<16;q=np.frombuffer(raw[8196:],np.uint8);g=lambda j:q[j*n:(j+1)*n].astype(int);Z=np.cumsum(g(0)<<8|g(1));X=g(2)<<8|g(3);H=g(4);ok=clear(ix*1024+X/2+.25,iz*1024+Z/2+.25);X,Z,H=X[ok],Z[ok],H[ok];gone+=n-len(X);n=len(X);dz=np.diff(np.r_[0,Z])

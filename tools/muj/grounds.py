@@ -14,6 +14,8 @@ U=np.array([.9354,-.3535]);V=np.array([.3535,.9354]) # the campus grid
 B7O=np.array((-266.4,83.1));B7P=('1141643439','1158551502','1158551503','1158551504','1158551505');B7W=[tuple(B7O+U*a+V*b) for a,b in((3.1,12.2),(36.3,12.6),(36.0,30.6),(3.1,29.7))] # its south wing: two floors with the turf on the roof
 # concrete round the new hostel blocks, in campus grid metres: along from, to, across from, to. Lanes and forecourts, the ground of the court, the lane outside the hedge, the yard of the services
 GHSP=[(-346,-204,211,254.5),(-343,-289,187,216),(-350.5,-288.8,249,347),(-285.2,-274,247,356),(-343,-274,345.2,375),(-289,-285,255,345)] # the last is a strip of grass with a row of trees
+# the ground before the Main Gate, the same way with its type at the end: tarred apron along the street, the way out, the paved courts for people on foot and for the car park
+COLP=[(-46,-34,99.5,145.5,PAVE),(-36.6,-24,108.6,137.6,PAVE),(-26.4,-5,132.6,137,PAVE),(-36.6,-13,100,111,SLAB),(-36.6,-9,135.2,144.2,SLAB)] # each a little over the next, or the soil shows between them
 def plots(N,W,Wd,new=True):
     O=[]
     def box(P,ty,r=.4,grow=0):
@@ -36,7 +38,8 @@ def plots(N,W,Wd,new=True):
     O.append([726,1396.5,.924,-.382,64,39,3.,SLAB]) # the forecourt of Highway King
     O.append([-60.5,-60.5,.979,-.203,17.5,19.5,7.,WILD])
     for ty,x,z,w,h in NEAR: box(q((x,z),w,h),ty,.3 if x<0 and z>0 else .2)
-    if new: box_=[O.append([round(float(v),3) for v in(*(U*(a+b)/2+V*(e+f)/2),*U,(b-a)/2,(f-e)/2,.3)]+[PAVE if i<5 else LAWN]) for i,(a,b,e,f) in enumerate(GHSP)] # keep these last, finish.py counts on it
+    if new: box_=[O.append([round(float(v),3) for v in(*(U*(a+b)/2+V*(e+f)/2),*U,(b-a)/2,(f-e)/2,.3)]+[PAVE if i<5 else LAWN]) for i,(a,b,e,f) in enumerate(GHSP)] # keep these last, finish.py and court.py count on it
+    if new: [O.append([round(float(v),3) for v in(*(U*(a+b)/2+V*(e+f)/2),*U,(b-a)/2,(f-e)/2,.3)]+[t]) for a,b,e,f,t in COLP]
     return O
 HOSTELS=('1141643440','1151360712','1151360713','1151360714','1158512990','1158514978','1158514979','1158515143','1158516082')
 PARKS=('1164410984','1164410985','1164410986','1164502065','1164502066') # the oval beds down the hostel boulevard
@@ -50,7 +53,7 @@ def hedges(N,Wd): # clipped borders: round the islands of the boulevard, and bet
 def palms(N,Wd):
     O=[tuple(np.array((106,107.4))+np.array((.80,.60))*b+np.array((.6,-.8))*a)+(h,) for a,b,h in((-5.6,4.4,2.0),(-3.2,5.2,2.6),(-.9,4.5,2.2),(1.5,5.3,2.8),(3.9,4.6,2.1),(6.4,5.4,2.7),(-6.9,8.2,3.2),(4.6,8.3,3.4))]
     O+=[(225.4,179.2,3.9),(226.8,183.4,3.5),(228.8,188.5,4.1),(242.1,172.5,3.8),(243.4,176.8,3.5),(246.1,183.2,4.)] # three on each side of the oval inside the ceremonial gate
-    for id,n,g in(('1164289247',5,8.6),('1164289248',5,8.6),('1164289498',2,8.)):
+    for id,n,g in(('1164289247',5,8.6),('1164289248',5,8.6)): # the island before the Main Gate has cycads, college.py
         c=shapely.Polygon([N[n_] for n_ in Wd[id][2]]).minimum_rotated_rectangle.centroid
         for i in range(n): p=np.array((c.x,c.y))+U*(i-(n-1)/2)*g;O.append((p[0],p[1],3.6+(i*37%5)*.45))
     return O

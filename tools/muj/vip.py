@@ -1,6 +1,7 @@
 # The ceremonial gate on Vinayak Marg. Run inside models.py. Laid out from bearings taken in the panoramas of April 2026: the gate stands square to the portico, not to the street; the reception wing comes forward on the left and looks across the lawn at the drive.
 # Local frame: +x to the right seen from the street, +z towards the street, the middle of the gate at 0, 0
 VX,VZ,VR=242.8,202.5,21.36;VO=(.62,.325,.058);VT=(.70,.385,.085);VD=(.34,.145,.026);VF=(.62,.37,.24);KERB=(.27,.060,.045);RAMP=(.45,.185,.145);SLAB=(.37,.325,.25);TIP=(.62,.40,.07)
+VIPK={} # its pieces, for the other gate built the same way (college.py)
 FLAGS=[] # x, z, ground, height of the mast, heading of the cloth: the cloth itself moves (src/ncr/flag.js)
 VTREES=[(-9.2,5.0,3.9),(8.9,4.2,3.7)]
 def vip_all():
@@ -72,6 +73,7 @@ def vip_all():
             for i in range(3 if k<2 else 2): v=d+r.normal(0,.50,3)+[0,.10,0];v/=np.linalg.norm(v);grow_(e if i<2 else p+d*l*.6,v,l*r.uniform(.62,.86),max(.012,t*.62),k+1)
         for i in range(4): a=i*np.pi/2+r.uniform(-.3,.3);v=np.array([np.sin(a)*.75,.75,np.cos(a)*.75]);grow_(np.array([x,y+f-.05,z]),v/np.linalg.norm(v),h*.20,.07,0)
     from plants import bush # loose shrubs
+    VIPK.update(pier=pier,rail=rail,flat=flat,archgate=archgate,tint=tint)
     def f(lods):
         S=Site('VIP Gate',VX,VZ,dem(VX,VZ),1500,190);gy=lambda a,e:dem(*wd(a,e))-S.y;P=shapely.Polygon;box=lambda x,z,w,d,h:S.solid(P([wd(x+u*w/2,z+v*d/2) for u,v in((-1,-1),(1,-1),(1,1),(-1,1))]),h)
         RX,RZ,RL,RD_=-13.5,4.35,7.3,6.4;T0=(-14.2,8.75);T1=(13.6,.35);W0=loc(234.9,229.2);W1=loc(239.1,231.8);W2=loc(257.4,191.9)

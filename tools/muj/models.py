@@ -2,7 +2,7 @@
 # Outlines, positions and streets are OpenStreetMap's, heights are measured where the 2023 height map has the building. Shapes and colours follow published photographs and what is seen from the road; nothing is copied from a picture.
 # python3 models.py publicdir [id ...] (run in the data folder, after finish.py)
 import sys,os,json,numpy as np,shapely,shapely.affinity as af
-H_=os.path.dirname(os.path.abspath(__file__));sys.path[:0]=[H_,H_+'/../ncr'];import lmkit as K;from lmkit import *;from osm import *;from campus import *;from plants import hedge,shrub,palm,take
+H_=os.path.dirname(os.path.abspath(__file__));sys.path[:0]=[H_,H_+'/../ncr'];import lmkit as K;from lmkit import *;from osm import *;from campus import *;from plants import hedge,shrub,palm,take,put
 import pickle
 Nn,NT,W,Wd,REL=read();P_=sys.argv[1];OUT=P_+'/lm/';os.makedirs(OUT,exist_ok=True);d_=np.load('dem.npz');DH=d_['H'];X0=float(d_['x0'])
 def dem(x,z): u=(x-X0)/64;v=(z-X0)/64;i,j=int(u),int(v);a,b=u-i,v-j;return float((DH[j,i]*(1-a)+DH[j,i+1]*a)*(1-b)+(DH[j+1,i]*(1-a)+DH[j+1,i+1]*a)*b)
@@ -1100,13 +1100,13 @@ def walls_(): # the boundary in pieces of a square each, and what grows over it 
             for j in range(m): s,t=a+(e-a)*j/m,a+(e-a)*(j+1)/m;c=(s+t)/2;(far if k[:3]=='far' else cells).setdefault((int(c[0]//220),int(c[1]//220)),[]).append((shapely.LineString([s,t]),k))
     from bloom import bloom;bloom(W_+F_,E,dem,GATES,P_);return {'wiregate':wiregate,**{f'wall{100+i}':wall(l,100+i,c) for i,(c,l) in enumerate(sorted(far.items()))},**{f'wall{i}':wall(l,i) for i,(c,l) in enumerate(sorted(cells.items()))}}
 def merge(J): # with MERGE=1 the index and the collision lines follow the models rebuilt one by one, enough to look at them in the game
-    I=json.load(open(OUT+'index.json'));I['lm']={**{k:v for k,v in I['lm'].items() if not(k[:4]=='wall' and k[4:].isdigit() and int(k[4:])>=100)},**J};json.dump(I,open(OUT+'index.json','w'),separators=(',',':'));X=json.load(open(P_+'/extra.json'));s={tuple(f) for f in X['fence']};X['fence']+=[f for f in FENCE if tuple(f) not in s];json.dump(X,open(P_+'/extra.json','w'),separators=(',',':'),ensure_ascii=False)
+    I=json.load(open(OUT+'index.json'));I['lm']={**{k:v for k,v in I['lm'].items() if not(k[:4]=='wall' and k[4:].isdigit() and int(k[4:])>=100)},**J};json.dump(I,open(OUT+'index.json','w'),separators=(',',':'));X=json.load(open(P_+'/extra.json'));s={tuple(f) for f in X['fence']};near=lambda b:any(b[-1]==n[-1] and np.hypot(b[0]-n[0],b[2]-n[2])<34 for n in BOARDS);X['boards']=[b for b in X['boards'] if not near(b)]+BOARDS;X['gates']=[g for g in X['gates'] if not any(np.hypot(g[0]-n[0],g[1]-n[1])<2 for n in GLIST)]+GLIST;X['fence']+=[f for f in FENCE if tuple(f) not in s];json.dump(X,open(P_+'/extra.json','w'),separators=(',',':'),ensure_ascii=False)
 def main():
     R1,R2,R3=ring('1165313085'),ring('1165312335'),ring('1244851612')
     ALL={'ab1':ab('Academic Block 1','1165313085',['1165313084'],16.2,4,(inward(R1,(43,81),4.2),9.5,(90,180)),20.7),'ab2':ab('Academic Block 2','1165312335',['1165312334'],17.4,4,(inward(R2,(214,9),4.2),9.5,(90,180)),20.7),'ab3':ab('Academic Block 3','1244851612',[],16.2,4,(inward(R3,(31,-225),4.2),9.5,(0,270)),20.7),
     'lhc':lhc,'admin':admin,'knowledge':knowledge,'mess':mess}
     # the main gate stands where the campus road leaves Manipal University Road, the ceremonial one on Vinayak Marg in front of the portico
-    ALL['gate']=gate('Main Gate',GX,GZ,GR,(9.6,),reception=(-24,-6,20,8));ALL.update(vip_all());ALL['gate_ghs']=gate('Hostel Gate',-26.5,134.2,float(np.degrees(np.arctan2(.948,-.316))),(10.6,),ghs=True)
+    ALL['gate']=None;ALL.update(vip_all());ALL.update(college_all());ALL['gate_ghs']=gate('Hostel Gate',-26.5,134.2,float(np.degrees(np.arctan2(.948,-.316))),(10.6,),ghs=True)
     ALL.update(ground_things());ALL.update(wild_all());ALL.update(spots_all());ALL.update(market_all());ALL.update(ghs_all());ALL.update({f'hot{i}':spot(n,x,z,face(E,x,z),PLACED[k]) if k in PLACED else hotspot(n,k,x,z,r) for i,(n,k,x,z,r) in enumerate(hot(E))});from grounds import WG_PATHS,WG_PLAZA;WALK=[[*a,*b,w] for P,w in WG_PATHS for a,b in zip(P[:-1],P[1:])]+[[-58,-54,-57,-64.5,3.1]]
     J=[];want=sys.argv[2:]
     def run(id,f):
@@ -1130,4 +1130,4 @@ if __name__=='__main__':
             for p in shapely.get_parts(x): p.geom_type=='Point' and np.hypot(p.x,p.y)<500 and print('crossing',e[2],e[7],round(p.x,1),round(p.y,1),e[8][0].round(),e[8][-1].round())
     GX=GZ=GR=VX=VZ=VR=0
     if os.environ.get('LOOK'): sys.exit()
-    exec(open(H_+'/gates.py').read());exec(open(H_+'/wild.py').read());exec(open(H_+'/spots.py').read());exec(open(H_+'/market.py').read());exec(open(H_+'/vip.py').read());exec(open(H_+'/ghs.py').read());main()
+    exec(open(H_+'/gates.py').read());exec(open(H_+'/wild.py').read());exec(open(H_+'/spots.py').read());exec(open(H_+'/market.py').read());exec(open(H_+'/vip.py').read());exec(open(H_+'/college.py').read());exec(open(H_+'/ghs.py').read());main()

@@ -36,6 +36,11 @@ function material(tint) { const key = (tint ?? 'x') + (MODE.night ? 'n' : ''); i
       lE = step( 0.52, h21( vec2( s0, 5.0 ) ) ) * mix( vec3( 1.0, 0.72, 0.42 ), vec3( 0.80, 0.92, 1.0 ), step( 0.45, r3 ) ) * mix( vec3( 0.55 ), cc * 1.7, cu ) * ( 0.35 + 0.65 * r2 ) * ( 1.0 - fr );
       #endif
       vec3 s3 = vec3( dot( uSun, T3 ), uSun.y, dot( uSun, n ) ); if ( s3.z > 0.02 ) { vec2 l = b + s3.xy / s3.z * 0.11; c *= mix( 0.45, 1.0, aa( abs( l.x ) - hw.x, 0.03 ) * aa( l.y - hw.y, 0.03 ) ); } c = mix( c, fc, fr ); lR = mix( lR, 0.45, fr ); lN *= 1.0 - fr; } }
+  else if ( k > 19.5 ) { // pierced white stone screens: eight pointed stars in a lattice, every line as thick as it is deep. 20 stands before a dark room, 21 stands free and one sees through it
+    float cs = 0.46, fw = max( fwidth( q.x ), fwidth( q.y ) ) / cs; vec3 V = normalize( vW - uCam ); vec2 o = vec2( dot( V, T3 ), V.y ) / max( abs( dot( V, n ) ), 0.25 );
+    #define JALI( u ) ( jp = abs( fract( u ) - 0.5 ), min( min( abs( max( jp.x, jp.y ) - 0.285 ), abs( ( jp.x + jp.y ) * 0.7071 - 0.285 ) ), min( max( jp.x, jp.y ) > 0.39 ? min( jp.x, jp.y ) : 1.0, abs( length( jp ) - 0.11 ) ) ) )
+    vec2 jp, u = q / cs; float d = JALI( u ), solid = 1.0 - smoothstep( 0.040 - fw, 0.040 + fw, d ), d2 = JALI( u + o * 0.09 ), in_ = 1.0 - smoothstep( 0.040 - fw, 0.040 + fw, d2 ), av = smoothstep( 0.10, 0.34, fw ); solid = mix( solid, 0.60, av ); in_ = mix( in_, 0.60, av );
+    if ( k > 20.5 ) { if ( solid < 0.5 && in_ < 0.5 ) discard; c *= mix( 0.62, 1.0, step( 0.5, solid ) ); } else c = mix( mix( vec3( 0.030, 0.026, 0.022 ), c * 0.36, in_ ), c * ( 0.90 + 0.14 * macro ), solid ); lR = 0.7; }
   else if ( k == 3.0 || k > 16.5 ) { // painted plaster: trowel marks, cloudy paint, rain, dust, hairline cracks. 17 to 18 is a run of dirty water below a ledge
     vec3 w = texture( uFac, vec3( q / 6.3 + n.xz * 0.37, 9.0 ) ).rgb, pl = texture( uFac, vec3( q / 2.6, 2.0 ) ).rgb; float sd = 1.0 - abs( n.y ), g = w.g - 0.5, lum = dot( c, vec3( 0.3, 0.55, 0.15 ) ); c *= ( 0.55 + 0.90 * pl.r ) * ( 1.0 + 0.62 * g ); c = mix( c, vec3( lum ) * vec3( 1.05, 1.0, 0.90 ), 0.04 + 0.45 * max( g, 0.0 ) );
     c = mix( c, c * 0.66 + vec3( 0.30, 0.27, 0.23 ) * ( 0.25 + lum ), 0.22 * max( dot( n, vec3( 0.36, 0.12, 0.92 ) ), 0.0 ) * ( 0.6 + 0.8 * w.g ) ); // paint gone pale where the sun stands on it
