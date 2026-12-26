@@ -1,3 +1,4 @@
+import { raceById } from '../ncr/courses.js';
 // Circuit definitions. Points are corners: x, z, radius in metres; everything else is generated from them.
 export const TRACKS = [
   {
@@ -44,4 +45,4 @@ export const ROADS = TRACKS.map((t) => 'road-' + t.id), isRoad = (id) => /^road-
 function highway(id) { if (roads[id]) return roads[id]; const b = TRACKS.find((t) => 'road-' + t.id === id); if (!b) return null; const sea = !!b.sea, X = 1085, Z = sea ? 640 : 1040, cz = sea ? -430 : 0, R = sea ? 430 : 470, side = [[X - R, Z - R, 0], [-(X - R), Z - R, 1], [-(X - R), -(Z - R), 2], [X - R, -(Z - R), 3]], P = []; // four long straights joined by wide bends
   side.forEach(([cx, z, q]) => { for (let i = 0; i <= 40; i++) { const a = (q + i / 40) * Math.PI / 2; P.push([cx + Math.cos(a) * R, z + Math.sin(a) * R]); } }); const path = [], n = P.length; let s = 0; for (let i = 0; i < n; i++) { const a = P[i], c = P[(i + 1) % n], l = Math.hypot(c[0] - a[0], c[1] - a[1]), m = Math.max(1, Math.round(l / 6)); for (let k = 0; k < m; k++) path.push([a[0] + (c[0] - a[0]) * k / m, a[1] + (c[1] - a[1]) * k / m, s + l * k / m]); s += l; }
   const w = Math.PI * 2 / s, out = path.map((p, i) => { const q = path[(i + 1) % path.length], a = path[(i - 1 + path.length) % path.length], tx = q[0] - a[0], tz = q[1] - a[1], l = Math.hypot(tx, tz), o = 15 * Math.sin(p[2] * w * 5) + 9 * Math.sin(p[2] * w * 9 + 1); return [p[0] - tz / l * o, p[1] + tx / l * o + cz]; }); /* it wanders a little, as roads do */ return (roads[id] = { ...b, id, base: b.id, land: 'b_' + b.id, relief: .55, road: true, name: NAMES[b.id], place: b.place, path: out, pts: null }); }
-export const trackById = (id) => TRACKS.find((t) => t.id === id) || (isRoad(id) ? highway(id) : null) || drawn?.(id) || TRACKS[0];
+export const trackById = (id) => TRACKS.find((t) => t.id === id) || raceById(id) || (isRoad(id) ? highway(id) : null) || drawn?.(id) || TRACKS[0];

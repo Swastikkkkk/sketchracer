@@ -2,9 +2,9 @@
 import { SIM } from './replay.js';
 const URL_ = 'https://oceaylrebzflgyxfjqfb.supabase.co/functions/v1/sr-daily', KEY = 'skgt_driver';
 // this browser's own key: whoever first puts a name on the board keeps it
-const me = () => { let k = null; try { k = localStorage.getItem(KEY); if (!k) { k = [...crypto.getRandomValues(new Uint8Array(24))].map((x) => x.toString(16).padStart(2, '0')).join(''); localStorage.setItem(KEY, k); } } catch {} return k; };
+export const me = () => { let k = null; try { k = localStorage.getItem(KEY); if (!k) { k = [...crypto.getRandomValues(new Uint8Array(24))].map((x) => x.toString(16).padStart(2, '0')).join(''); localStorage.setItem(KEY, k); } } catch {} return k; };
 const call = async (body) => { const r = await fetch(URL_, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...body, key: me(), sim: SIM }) }), j = await r.json().catch(() => ({})); if (!r.ok) throw Object.assign(new Error(j.error || 'offline'), { code: j.code || 'offline' }); return j; };
-const pack = async (b) => { const z = new Uint8Array(await new Response(new Blob([b]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer()); let s = ''; for (let i = 0; i < z.length; i += 8192) s += String.fromCharCode(...z.subarray(i, i + 8192)); return btoa(s); };
+export const pack = async (b) => { const z = new Uint8Array(await new Response(new Blob([b]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer()); let s = ''; for (let i = 0; i < z.length; i += 8192) s += String.fromCharCode(...z.subarray(i, i + 8192)); return btoa(s); };
 export const board = (day, name = '') => fetch(`${URL_}?day=${day}&name=${encodeURIComponent(name)}`).then((r) => (r.ok ? r.json() : null)).catch(() => null);
 export class Referee {
   constructor(emit) { this.emit = emit; this.q = Promise.resolve(); }
