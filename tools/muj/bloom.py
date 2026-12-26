@@ -16,7 +16,7 @@ def bloom(pieces,E,dem,gates,out):
             f=slow(*q,1,0)+r.normal(0,.12);th=np.interp(SHARE[k],[0,.5,1],[1,0,-1.02]);gate=99 if k[:3]=='far' else min(np.hypot(q[0]-x,q[1]-z)-w for x,z,w in gates)
             c=([1,0,0,1,0,3] if k[:3]=='far' else [2,0,0,1,5,3])[int(np.searchsorted([-.6,-.3,.05,.38,.62],slow(*q,.45,4)+r.normal(0,.10)))];c=4 if r.random()<.045 else c;c=6 if k[:3]!='far' and slow(*q,.6,9)+r.normal(0,.12)>.66 else c
             ry=np.degrees(np.arctan2(o[0],o[1]));w=np.array([o[1],-o[0]]) # w: the plant's own x axis
-            def add(q,v,z,c): y=dem(*q);g=dem(*(q+w))-dem(*(q-w));O.extend(int(round(float(a))) for a in(q[0]*10,q[1]*10,y*100,ry,v,z*100,c,g*500));n[v]=n.get(v,0)+1
+            def add(q,v,z,c): c=0 if v==5 and c==4 else c;y=dem(*q);g=dem(*(q+w))-dem(*(q-w));O.extend(int(round(float(a))) for a in(q[0]*10,q[1]*10,y*100,ry,v,z*100,c,g*500));n[v]=n.get(v,0)+1
             if gate<11 and r.random()<.75: # clipped shrubs by the gates, before the wall
                 a=q+o*r.uniform(.85,1.15)
                 if RD.distance(shapely.Point(*a))>.4 and C.distance(shapely.Point(*a))>1.2: add(a,5,r.uniform(.72,1.12),c)
@@ -35,7 +35,7 @@ def beds(add,RD,C): # round bushes in clumps of one colour inside the hedges of 
             if g.is_empty: continue
             l=g.exterior;s=r.uniform(0,4)
             while s<l.length-1:
-                c=int(r.choice([0,1,0,3,4,6,5],p=[.27,.22,.10,.14,.10,.10,.07]));m=int(r.integers(1,4))
+                c=int(r.choice([0,1,0,3,4,6,5],p=[.37,.22,.10,.14,0,.10,.07]));m=int(r.integers(1,4))
                 for j in range(m):
                     p=l.interpolate(s+j*1.15+r.uniform(-.2,.2));q=np.array(p.coords[0])+r.uniform(-.25,.25,2)
                     if RD.distance(shapely.Point(*q))>1.2 and C.distance(shapely.Point(*q))>.9: add(q,r.uniform(0,360),5,r.uniform(.70,1.25),c)
