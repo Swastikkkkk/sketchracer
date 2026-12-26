@@ -1,7 +1,7 @@
 // The board of the campus races. Nothing sent by a player is believed: the controls of the run go to /api/campus, which drives it again, and the time it finds is the one stored.
 import { createClient } from 'npm:@supabase/supabase-js@2';
 const db = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, { auth: { persistSession: false } });
-const CHECK = 'https://www.sketchracer.com/api/campus', OK = /^https:\/\/(www\.)?sketchracer\.com$|^https:\/\/sketchracer-[a-z0-9-]+\.vercel\.app$|^http:\/\/localhost:\d+$/, RACES = ['muj-lap', 'muj-ab1'], NAMES = 5; // names one browser may hold
+const CHECK = 'https://www.sketchracer.com/api/campus', OK = /^https:\/\/(www\.)?sketchracer\.com$|^https:\/\/sketchracer-[a-z0-9-]+\.vercel\.app$|^http:\/\/localhost:\d+$/, RACES = ['muj-tour', 'muj-lap', 'muj-ab1'], NAMES = 5; // names one browser may hold
 const hash = async (s: string) => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)))].map((x) => x.toString(16).padStart(2, '0')).join('');
 const nameKey = (s: string) => s.normalize('NFKC').toLowerCase().replace(/\s+/g, ' ').trim(), clean = (s: unknown, n: number) => [...String(s ?? '').normalize('NFKC').replace(/[\p{C}\u200b-\u200f\u2028-\u202e<>"`\\]/gu, '').replace(/\p{M}{3,}/gu, '').replace(/\s+/g, ' ').trim()].slice(0, n).join('').trim();
 class No extends Error { constructor(public code: string, public status = 400) { super(code); } }
