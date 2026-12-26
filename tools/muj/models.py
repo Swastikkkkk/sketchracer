@@ -92,26 +92,9 @@ def ab(name,o,holes,H,fl,tower,sun=None):
     return f
 def inward(R,p,m): c=np.array(shapely.Polygon(R).centroid.coords[0]);d=c-p;u=np.array([np.cos(np.radians(ANG0)),np.sin(np.radians(ANG0))]);v=np.array([-u[1],u[0]]);return np.array(p)+u*np.sign(d@u)*m+v*np.sign(d@v)*m
 def lhc(lods): # after photographs from the cricket ground: two brick towers with stacked balconies, a great curved balcony between them under a yellow top floor, tiled eaves and arcades
-    P0,P1=np.array((51.4,-229.9)),np.array((91.1,-243.6));P2=np.array((119.5,-110.5));m=(P0+P1)/2;ax=P2-m;D=float(np.hypot(*ax));nn=-ax/D;W=21.0;S=Site('Lecture Hall Complex',m[0],m[1],base(clean(ring('1359652183'))),2600,260);ry=float(np.degrees(np.arctan2(*nn)));cs=np.cos(np.radians(ry)),np.sin(np.radians(ry));wd=lambda a,e:(S.x+a*cs[0]+e*cs[1],S.z-a*cs[1]+e*cs[0])
+    P0,P1=np.array((51.4,-229.9)),np.array((91.1,-243.6));P2=np.array((119.5,-110.5));m=(P0+P1)/2;ax=P2-m;D=float(np.hypot(*ax));nn=-ax/D;W=21.0;S=Site('Lecture Hall Complex',m[0],m[1],base(clean(ring('1359652183'))),2600,215);ry=float(np.degrees(np.arctan2(*nn)));cs=np.cos(np.radians(ry)),np.sin(np.radians(ry));wd=lambda a,e:(S.x+a*cs[0]+e*cs[1],S.z-a*cs[1]+e*cs[0])
     YL,YD,BR,BD,WT,TL=(.60,.285,.045),(.46,.205,.030),(.335,.070,.048),(.17,.032,.024),(.74,.71,.64),(.36,.085,.055);HB_,ZT,XT,AR=17.4,-3.2,10.2,2.9 # wall height, front of the towers, inner side of the towers, depth of the arcades
-    def lat(b,x,y,w,h,z,arch_=False,cell=.62): # white pierced screen on a dark opening
-        b.quad((x-w/2,y,z),(x+w/2,y,z),(x+w/2,y+h,z),(x-w/2,y+h,z),DARK,(.045,.030,.022))
-        if arch_: t=np.linspace(0,np.pi,9);E=np.c_[x+np.cos(t)*w/2,y+h+np.sin(t)*w/2,np.full(9,z)];b.tri([[E[k],E[k+1],(x,y+h,z)] for k in range(8)],DARK,(.045,.030,.022))
-        if b.lod: b.quad((x-w/2,y,z+.02),(x+w/2,y,z+.02),(x+w/2,y+h,z+.02),(x-w/2,y+h,z+.02),13,(.40,.37,.33));return
-        z2=z+.035;q=lambda x0,y0,x1,y1:b.quad((x0,y0,z2),(x1,y0,z2),(x1,y1,z2),(x0,y1,z2),13,WT)
-        for u in(x-w/2,x+w/2-.09): q(u,y,u+.09,y+h)
-        for v in(y,y+h-.09): q(x-w/2,v,x+w/2,v+.09)
-        k,r=max(1,round(w/cell)),max(1,round(h/cell));cw,ch=w/k,h/r
-        for i in range(1,k): q(x-w/2+i*cw-.03,y,x-w/2+i*cw+.03,y+h)
-        for i in range(1,r): q(x-w/2,y+i*ch-.03,x+w/2,y+i*ch+.03)
-        for i in range(k):
-            for v in range(r):
-                x0,y0=x-w/2+i*cw,y+v*ch;x1,y1=x0+cw,y0+ch;t=.05
-                b.quad((x0,y0,z2),(x0+t,y0,z2),(x1,y1,z2),(x1-t,y1,z2),13,WT);b.quad((x1-t,y0,z2),(x1,y0,z2),(x0+t,y1,z2),(x0,y1,z2),13,WT)
-        if arch_:
-            t=np.linspace(0,np.pi,9)
-            for a in t: c,d=np.cos(a),np.sin(a);px,py=-d*.03,c*.03;b.quad((x-px,y+h-py,z2),(x+px,y+h+py,z2),(x+c*w/2+px,y+h+d*w/2+py,z2),(x+c*w/2-px,y+h+d*w/2-py,z2),13,WT) if a<np.pi*.999 or 1 else 0
-            for r0 in(.5,1.): E=np.c_[x+np.cos(t)*w/2*r0,y+h+np.sin(t)*w/2*r0];F=np.c_[x+np.cos(t)*(w/2*r0-.08),y+h+np.sin(t)*(w/2*r0-.08)];[b.quad((*F[k],z2),(*E[k],z2),(*E[k+1],z2),(*F[k+1],z2),13,WT) for k in range(8)]
+    lat=lambda b,x,y,w,h,z,arch_=False,cell=0:n3screen(b,x,y,w,h+(w/2 if arch_ else 0),z+.02,arch_) # white pierced screen
     def balcony(b,x0,x1,y,z,bul,h=1.05,drop=1.0,n=14,post=2): # curved yellow balcony with pierced panels
         n=n if not b.lod else 6;t=np.linspace(0,1,n+1);X=x0+(x1-x0)*t;Z=z+bul*np.sin(np.pi*t)**.75;P=np.c_[X,Z];cx_=(x0+x1)/2
         for i in range(n):
@@ -131,39 +114,15 @@ def lhc(lods): # after photographs from the cricket ground: two brick towers wit
     def eave(b,x0,x1,y,z0,out,rise,fas=.42): # tiled pent roof along x, falling outwards from the wall at z0, white fascia
         b.quad((x0,y,z0+out),(x1,y,z0+out),(x1,y+rise,z0),(x0,y+rise,z0),PLASTER,TL);b.quad((x0,y-fas,z0+out),(x1,y-fas,z0+out),(x1,y,z0+out),(x0,y,z0+out),13,WT);b.quad((x0,y-fas,z0),(x1,y-fas,z0),(x1,y-fas,z0+out),(x0,y-fas,z0+out),13,(.55,.50,.42))
         if not b.lod: [b.bar((x0+(x1-x0)*q/int((x1-x0)/.62),y+.03,z0+out),(x0+(x1-x0)*q/int((x1-x0)/.62),y+rise+.03,z0),.07,PLASTER,tuple(np.array(TL)*1.12),3) for q in range(int((x1-x0)/.62)+1)];b.box(x1-x0,.10,.12,(x0+x1)/2,y-.05,z0+out+.03,13,WT,bottom=True)
-    def side(b,L): # the long yellow walls: x along the wall from 0 to L, arcade in front of it
-        k=int(round(L/4.4));w=L/k;kk=int(round(L/2.35));ww=L/kk
-        b.quad((0,4.3,0),(L,4.3,0),(L,HB_-.6,0),(0,HB_-.6,0),PLASTER,YL);b.quad((0,0,-.02),(L,0,-.02),(L,4.4,-.02),(0,4.4,-.02),PLASTER,YD)
-        for i in range(kk):
-            x=(i+.5)*ww
-            if b.lod: b.quad((x-ww*.5,0,AR-.4),(x-ww*.36,0,AR-.4),(x-ww*.36,3.4,AR-.4),(x-ww*.5,3.4,AR-.4),PLASTER,YL);i or b.quad((0,3.4,AR-.4),(L,3.4,AR-.4),(L,4.2,AR-.4),(0,4.2,AR-.4),PLASTER,YL)
-            else: panel(b,ww,4.2,ww*.70,2.55,ww*.35,.45,PLASTER,YL,x,0,AR-.4,back=None,kind='round',n=8,inner=PLASTER,icol=YD);b.box(ww*.32,.14,.55,x-ww/2,2.5,AR-.62,13,WT,bottom=True)
-        eave(b,0,L,4.45,0,AR+.35,1.25)
-        for i in range(k):
-            x=(i+.5)*w
-            for d in(-1.0,0,1.0):
-                lat(b,x+d,6.25,.52,1.75,.05,True,.52)
-                if not b.lod:
-                    for y in(10.5,13.4): window(b,x+d,y,.62,1.85,False,YD,wcol=YL)
-                else:
-                    for y in(10.5,13.4): b.quad((x+d-.31,y,.08),(x+d+.31,y,.08),(x+d+.31,y+1.85,.08),(x+d-.31,y+1.85,.08),GLASS,WIN)
-        eave(b,0,L,9.15,0,1.35,.75,.34)
-        for i in range(k+1): b.box(.9,HB_-.9-9.9,.42,min(max(i*w,.45),L-.45),9.9,.16,PLASTER,YL)
-        b.box(L,.30,.75,L/2,HB_-1.0,.25,13,WT,bottom=True);b.box(L,.75,.3,L/2,HB_-.7,.02,PLASTER,YL);b.box(L,.14,.44,L/2,HB_+.05,.02,13,WT,bottom=True)
-        if not b.lod: [b.quad((x-.12,HB_-.55,.18),(x+.12,HB_-.55,.18),(x+.12,HB_-.08,.18),(x-.12,HB_-.08,.18),DARK,(.16,.07,.02)) for x in np.arange(.5,L,.95)]
-        c=L/2 # the stair bay in the middle, with three tall arches and the name over them
-        b.box(9.4,HB_+1.8,1.5,c,0,.2,PLASTER,YL);b.box(9.8,.32,1.9,c,HB_+1.5,.2,13,WT,bottom=True);[lat(b,c+d,9.9,1.25,4.9,.97,True,.62) for d in(-2.5,0,2.5)];b.quad((c-2.0,0,.98),(c+2.0,0,.98),(c+2.0,3.3,.98),(c-2.0,3.3,.98),DARK)
     zb=-15.0;LB=D-15.0-AR;xi=W-AR
     for l in(0,1):
         b=B(l)
         with b.at(0,0,0,ry): # x across the front, +z towards the ground
-            # long body
-            with b.at(-xi,0,-D+AR,-90): side(b,LB)
-            with b.at(xi,0,zb,90): side(b,LB)
-            with b.at(xi,0,-D+AR,180):
-                b.quad((0,0,0),(2*xi,0,0),(2*xi,HB_,0),(0,HB_,0),PLASTER,YL)
-                for i in range(9): [window(b,(i+.5)*2*xi/9,y,1.3,1.9,False,YD) for y in(1.2,5.6,9.6,13.2)]
-            b.quad((-xi,HB_-.2,zb),(xi,HB_-.2,zb),(xi,HB_-.2,-D+AR),(-xi,HB_-.2,-D+AR),CONC,(.42,.38,.31))
+            # the long sides, see blocks3.py
+            with b.at(-xi,0,-D,-90): n3east(b,D+zb,AR)
+            with b.at(xi,0,zb,90): n3west(b,D+zb,AR)
+            with b.at(xi,0,-D,180): n3facade(b,2*xi,HB_)
+            b.quad((-xi,HB_-.2,zb),(xi,HB_-.2,zb),(xi,HB_-.2,-D),(-xi,HB_-.2,-D),CONC,(.52,.48,.42));n3roof(b,xi,D,AR)
             # brick towers
             for sg in(-1,1):
                 xa,xb=(XT,W-.9) if sg>0 else (-W+.9,-XT);xm=(xa+xb)/2;w=xb-xa;b.box(w,HB_,ZT-zb,xm,0,(ZT+zb)/2,15,BR,top=False)
@@ -215,10 +174,10 @@ def lhc(lods): # after photographs from the cricket ground: two brick towers wit
                 for x in[v*sg for sg in(-1,1) for v in(XT+.5,XT+1.0,W-1.6,W-2.1)]: # paired brackets
                     for k in range(4): a0,a1=k/4*np.pi/2,(k+1)/4*np.pi/2;b.bar((x,HB_-2.0+np.sin(a0)*1.5,ZT+.1+(1-np.cos(a0))*1.5),(x,HB_-2.0+np.sin(a1)*1.5,ZT+.1+(1-np.cos(a1))*1.5),.14,13,WT)
         lods.append(b)
-    S.solid(shapely.Polygon([wd(a,e) for a,e in((-xi,zb+.2),(xi,zb+.2),(xi,-D+AR),(-xi,-D+AR))]),HB_)
+    S.solid(shapely.Polygon([wd(a,e) for a,e in((-xi,zb+.2),(xi,zb+.2),(xi,-D),(-xi,-D))]),HB_);S.solid(shapely.Polygon([wd(a,e) for a,e in((-xi,-60.5),(-xi-AR-1.4,-60.5),(-xi-AR-1.4,-43.5),(-xi,-43.5))]),8)
     for sg in(-1,1): S.solid(shapely.Polygon([wd(sg*a,e) for a,e in((XT,zb),(W-.9,zb),(W-.9,ZT),(XT,ZT))]),HB_)
     S.solid(shapely.Polygon([wd(a,e) for a,e in((-XT,zb),(XT,zb),(XT,-9.4),(-XT,-9.4))]),HB_)
-    for sg in(1,-1): q=wd(sg*(xi+1.05),zb-LB/2);board(q[0],S.y+16.2,q[1],cs[0]*sg,-cs[1]*sg,8.6,.95,'Lecture Hall Complex')
+    M,N_=N3B[-1];board(S.x+M[0],S.y+M[1],S.z+M[2],N_[0],N_[2],10.4,1.25,'LECTURE HALL COMPLEX')
     return S
 def admin(lods):
     R=ring('1158522861');n=np.array([.364,.931]);t=np.array([.931,-.364]);po=np.array([223.5,140.5]);C=po-n*34;S=Site('Administrative Block',C[0],C[1],base(R));H=17.5;g=shapely.Polygon(R).simplify(.6)
@@ -991,7 +950,7 @@ def ground_things():
     BIG=[shapely.Polygon(P).buffer(0) for i,_,P in HB if i in MODELS[:7] or i in('1158522861','1162173991','1249398706')]
     prt=lambda g:[p for p in shapely.get_parts(g) if p.geom_type=='LineString' and p.length>3];BK2=shapely.union_all([BLK]) ;RDW=shapely.union_all([shapely.LineString(e[8]).buffer(e[6]/2+1.2) for e in E if e[2]<=10])
     for g in BIG: # round the big blocks: a drain at the foot of the wall, two lines of hedge with the trees between them
-        g=shapely.Polygon(g.exterior).simplify(1.);o_=HA.difference(g).buffer(1.2);stop=shapely.union_all([RDW,o_,shapely.Point(106,107).buffer(10),shapely.Point(223,140).buffer(24)])
+        g=shapely.Polygon(g.exterior).simplify(1.);o_=HA.difference(g).buffer(1.2);stop=shapely.union_all([RDW,o_,*[shapely.Polygon([np.array((.9354,-.3535))*a+np.array((.3535,.9354))*e for a,e in((a0,-44),(a1,-44),(a1,112),(a0,112))]) for a0,a1 in((117.6,124.8),(179.2,186.4))],shapely.Point(106,107).buffer(10),shapely.Point(223,140).buffer(24)])
         drains+=prt(shapely.line_merge(g.buffer(2.1,join_style=2).exterior.difference(stop)) if g.buffer(2.1,join_style=2).exterior.difference(stop).geom_type=='MultiLineString' else g.buffer(2.1,join_style=2).exterior.difference(stop))
         for o,q_ in((3.4,1.),(9.2,1.)):
             d_=g.buffer(o,join_style=1).exterior.difference(stop.buffer(.4));hd+=prt(shapely.line_merge(d_) if d_.geom_type=='MultiLineString' else d_)
@@ -1106,7 +1065,7 @@ def main():
     ALL={'ab1':ab('Academic Block 1','1165313085',['1165313084'],16.2,4,(inward(R1,(43,81),4.2),9.5,(90,180)),20.7),'ab2':ab('Academic Block 2','1165312335',['1165312334'],17.4,4,(inward(R2,(214,9),4.2),9.5,(90,180)),20.7),'ab3':ab('Academic Block 3','1244851612',[],16.2,4,(inward(R3,(31,-225),4.2),9.5,(0,270)),20.7),
     'lhc':lhc,'admin':admin,'knowledge':knowledge,'mess':mess}
     # the main gate stands where the campus road leaves Manipal University Road, the ceremonial one on Vinayak Marg in front of the portico
-    ALL['gate']=None;ALL.update(vip_all());ALL.update(college_all());ALL.update(road_all())
+    ALL['gate']=None;ALL.update(vip_all());ALL.update(college_all());ALL['ab3']=ab3;ALL.update(road_all())
     ALL.update(ground_things());ALL.update(wild_all());ALL.update(spots_all());ALL.update(market_all());ALL.update(ghs_all());ALL.update({f'hot{i}':spot(n,x,z,face(E,x,z),PLACED[k]) if k in PLACED else hotspot(n,k,x,z,r) for i,(n,k,x,z,r) in enumerate(hot(E))});from grounds import WG_PATHS,WG_PLAZA;WALK=[[*a,*b,w] for P,w in WG_PATHS for a,b in zip(P[:-1],P[1:])]+[[-58,-54,-57,-64.5,3.1]]
     J=[];want=sys.argv[2:]
     def run(id,f):
@@ -1130,4 +1089,4 @@ if __name__=='__main__':
             for p in shapely.get_parts(x): p.geom_type=='Point' and np.hypot(p.x,p.y)<500 and print('crossing',e[2],e[7],round(p.x,1),round(p.y,1),e[8][0].round(),e[8][-1].round())
     GX=GZ=GR=VX=VZ=VR=0
     if os.environ.get('LOOK'): sys.exit()
-    exec(open(H_+'/gates.py').read());exec(open(H_+'/wild.py').read());exec(open(H_+'/spots.py').read());exec(open(H_+'/market.py').read());exec(open(H_+'/vip.py').read());exec(open(H_+'/college.py').read());exec(open(H_+'/road.py').read());exec(open(H_+'/ghs.py').read());main()
+    exec(open(H_+'/gates.py').read());exec(open(H_+'/wild.py').read());exec(open(H_+'/spots.py').read());exec(open(H_+'/market.py').read());exec(open(H_+'/vip.py').read());exec(open(H_+'/college.py').read());exec(open(H_+'/blocks3.py').read());exec(open(H_+'/road.py').read());exec(open(H_+'/ghs.py').read());main()

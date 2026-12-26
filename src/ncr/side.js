@@ -6,8 +6,8 @@ const near0 = (x, z, r) => Math.hypot(x - 60, z - 10) < r;
 // 3: open and level, paved by a model: the forecourt of the ceremonial gate
 export const APRON = [246.5, 211, 16];
 export function kerb(name, cls, x, z, west) {
-  if (name === 'Vinayak Marg' ? west && z > 199 && z < 234 : cls === 8 && Math.hypot(x - APRON[0], z - APRON[1]) < APRON[2] - 5) return 3;
-  if (name === 'Manipal University Road') return west ? (z > -335 && z < 285 ? 2 : 0) : (z > -2 && z < 425 ? 2 : 0);
+  if (name === 'Vinayak Marg' ? west && z > 199 && z < 234 : cls === 8 && (Math.hypot(x - APRON[0], z - APRON[1]) < APRON[2] - 5 || Math.hypot(x - 12, z - 118) < 21)) return 3; // the ceremonial gate and the Main Gate
+  if (name === 'Manipal University Road') return west ? (z > -335 && z < 285 ? 2 : 0) : (z > 98 && z < 154 ? 3 : z > -2 && z < 425 ? 2 : 0); // 3: the tar runs up to the court of the Main Gate
   if (name === 'Vinayak Marg') return z > (west ? -100 : -12) && z < 430 ? 2 : 0;
   return cls === 8 && near0(x, z, 430) ? 1 : 0;
 }

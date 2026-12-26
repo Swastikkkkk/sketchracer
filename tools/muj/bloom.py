@@ -32,6 +32,7 @@ def beds(add,RD,C): # round bushes in clumps of one colour inside the hedges of 
     from osm import read;from grounds import PARKS;N,_,_,Wd,_=read();r=np.random.default_rng(12)
     for id,gap in[(i,8.5) for i in PARKS]+[(i,10.) for i in('1164289247','1164289248','1164289498')]:
         g=shapely.Polygon([N[k] for k in Wd[id][2]]).buffer(-2.2)
+        if id=='1164289498': g=g.intersection(shapely.Polygon([np.array((.9354,-.3535))*a+np.array((.3535,.9354))*b for a,b in((-26,120.5),(-16,120.5),(-16,127.5),(-26,127.5))]))
         for g in shapely.get_parts(g):
             if g.is_empty: continue
             l=g.exterior;s=r.uniform(0,4)

@@ -1,7 +1,7 @@
 # The Main Gate on Manipal University Road, the Old Mess and Academic Blocks 1 and 2. Run inside models.py after vip.py. Laid out from the satellite picture and panoramas of 2026 and photographs by visitors (2016 to 2026)
 # Campus grid: a along U, b along V. JALI is the pierced white screen drawn by the shader, JALF the same standing free
 from plants import bush
-JALI,JALF=20,21;GU=np.array([.9354,-.3535]);GV=np.array([.3535,.9354]);JW=(.72,.71,.69);CO=(.60,.29,.050);COD=(.40,.17,.030);CREAM_=(.74,.62,.44);TILE_=(.30,.060,.048);TAN=(.50,.41,.33);TAND=(.20,.175,.155)
+JALI,JALF=20,21;GU=np.array([.9354,-.3535]);GV=np.array([.3535,.9354]);JW=(.72,.71,.69);CO=(.385,.215,.054);COD=(.26,.125,.034);CREAM_=(.74,.62,.44);TILE_=(.30,.060,.048);TAN=(.50,.41,.33);TAND=(.20,.175,.155)
 def jpanel(b,x,y,w,h,z=.03,arched=False,bars_=2): # white frame, screen, cross bars
     if arched:
         t=np.linspace(0,np.pi,(12 if not b.lod else 6)+1);r=w/2;y1=y+h-r;E_=np.c_[x+np.cos(t)*r,y1+np.sin(t)*r,np.full(len(t),z)];c=np.array((x,y1,z));b.tri(np.stack([np.repeat(c[None],len(t)-1,0),E_[:-1],E_[1:]],1),JALI,JW)
@@ -13,62 +13,74 @@ def jpanel(b,x,y,w,h,z=.03,arched=False,bars_=2): # white frame, screen, cross b
 def slots(b,x,H,z=.012): # four slits through the parapet
     if not b.lod: [b.quad((x+q-.07,H-.95,z),(x+q+.07,H-.95,z),(x+q+.07,H-.35,z),(x+q-.07,H-.35,z),PLASTER,(.62,.60,.55) if 0 else (.10,.05,.02)) for q in(-.75,-.25,.25,.75)]
 def glasswin(b,x,y,w,h): b.lod or b.quad((x-w/2-.10,y-.10,.02),(x+w/2+.10,y-.10,.02),(x+w/2+.10,y+h+.10,.02),(x-w/2-.10,y+h+.10,.02),PLASTER,COD);window(b,x,y,w,h,False,OCD,wcol=CO)
-def facade2(b,l,H,rng): # Academic Block 2: tall arched screens, two floors of narrow ones above, in panels between flat piers under a cream moulding
-    k=max(1,int(round(l/8.4)));w=l/k;f1,f2,f3=H*.485,H*.625,H*.70;b.quad((0,0,0),(l,0,0),(l,H,0),(0,H,0),PLASTER,CO)
+def facade2(b,l,H,rng): # Academic Block 2: tall arched screens, two floors of narrow ones above, in panels between flat piers under a cream moulding. All set back into the wall
+    k=max(1,int(round(l/8.4)));w=l/k;f1,f2,f3=H*.485,H*.625,H*.70;DP=.32
+    cell=lambda u,v,y0,y1,q,ww,y,h,fill,m=22:n3rects(b,u,v,y0,y1,[q],ww,y,h,0,DP,fill,CO)
     for i in range(k):
-        x=(i+.5)*w;big=i%3==1;n=3 if w>6 else 2 if w>4 else 1;sp=w*.27
-        for j in range(n):
-            q=x+(j-(n-1)/2)*sp;aw=1.75 if big and j==1 and n==3 else 1.25;jpanel(b,q,.35,aw,H*.36 if aw<1.5 else H*.385,arched=True,bars_=3)
-            if (i*7+j*3)%11==5: glasswin(b,q,f1+.35,1.15,H*.125)
-            else: jpanel(b,q,f1+.35,1.15,H*.135)
-            jpanel(b,q,f3,1.15 if not(big and j==1) else 1.6,H*.155,arched=big and j==1 and n==3)
+        x=(i+.5)*w;big=i%3==1;n=3 if w>6 else 2 if w>4 else 1;sp=w*.27;Q=[x+(j-(n-1)/2)*sp for j in range(n)];E_=[i*w]+[(p+q)/2 for p,q in zip(Q[:-1],Q[1:])]+[(i+1)*w]
+        for j,q in enumerate(Q):
+            u,v=E_[j],E_[j+1];B_=big and j==1 and n==3;aw=1.75 if B_ else 1.25;ah=H*.385 if B_ else H*.36
+            if b.lod:
+                b.quad((u,0,0),(v,0,0),(v,H,0),(u,H,0),FP,CO);jpanel(b,q,.35,aw,ah,arched=True);jpanel(b,q,f1+.35,1.15,H*.135);jpanel(b,q,f3,1.6 if B_ else 1.15,H*.155,arched=B_);continue
+            e=min(q-u,v-q);[t1-t0>.01 and b.quad((t0,.35,0),(t1,.35,0),(t1,f1,0),(t0,f1,0),FP,CO) for t0,t1 in((u,q-e),(q+e,v))];b.quad((u,0,0),(v,0,0),(v,.35,0),(u,.35,0),FP,CO)
+            panel(b,2*e,f1-.35,aw,ah-aw/2,aw/2,DP,FP,CO,q,.35,0,back=None,kind='round',n=8,inner=FP,icol=CO);b.quad((q-aw/2,.35,0),(q+aw/2,.35,0),(q+aw/2,.35,-DP),(q-aw/2,.35,-DP),FP,CO);jpanel(b,q,.35,aw,ah,-DP,True,3)
+            y=f1+.35;g=(i*7+j*3)%11==5;h=H*.125 if g else H*.135;cell(u,v,f1,f3-.35,q,1.15,y,h,(lambda x_:window(b,x_,y,1.15,h,False,OCD)) if 0 else (lambda x_:_back(b,x_,y,1.15,h,DP)) if g else (lambda x_:jpanel(b,x_,y,1.15,h,-DP)))
+            if B_: aw=1.6;h=H*.155;b.quad((u,f3-.35,0),(v,f3-.35,0),(v,f3,0),(u,f3,0),FP,CO);panel(b,v-u,H-f3,aw,h-aw/2,aw/2,DP,FP,CO,(u+v)/2,f3,0,back=None,kind='round',n=8,inner=FP,icol=CO);jpanel(b,q,f3,aw,h,-DP,True)
+            else: cell(u,v,f3-.35,H,q,1.15,f3,H*.155,lambda x_:jpanel(b,x_,f3,1.15,H*.155,-DP))
         slots(b,x,H)
-        if w>5: b.box(1.35,H-.4,.30,i*w if i else .62,0,.05,PLASTER,CO,bottom=False);b.box(w-1.3,.20,.34,x+(.0),H*.90,.12,PLASTER,CREAM_,bottom=True)
-        b.lod or stain(b,i*w+.7,(i+1)*w-.7,H*.90,.9,.0,CO)
-    b.box(l+.1,.14,.36,l/2,f1-.10,.10,PLASTER,CREAM_,bottom=True);b.box(l+.3,.10,.36,l/2,H-.04,-.08,PLASTER,CREAM_,bottom=True)
-def facade1(b,l,H,rng): # Academic Block 1: screens two storeys tall under a tiled pent roof, one row of wide windows above
-    k=max(1,int(round(l/3.3)));w=l/k;ah=H*.47;b.quad((0,0,0),(l,0,0),(l,H,0),(0,H,0),PLASTER,CO)
-    for i in range(k):
-        x=(i+.5)*w
-        if w>2.4: jpanel(b,x,.35,min(1.95,w*.6),ah,arched=True,bars_=3);glasswin(b,x,H*.685,min(2.3,w*.7),1.2)
-        i%2 or slots(b,x+w*.5 if k>1 else x,H)
+        if w>5: b.box(1.35,H-.4,.30,i*w if i else .62,0,.05,FP,CO,bottom=False);b.box(w-1.3,.22,.42,x+(.0),H*.90,.16,FP,CREAM_,bottom=True)
+        b.lod or stain(b,i*w+.7,(i+1)*w-.7,H*.90,.7,.0,CO)
+    b.box(l+.1,.18,.44,l/2,f1-.12,.14,FP,CREAM_,bottom=True);b.box(l+.3,.10,.36,l/2,H-.04,-.08,FP,CREAM_,bottom=True)
+def _back(b,x,y,w,h,d): # glass set back in its opening
+    with b.at(0,0,-d): window(b,x,y,w,h,False,OCD,wcol=None)
+def facade1(b,l,H,rng): # Academic Block 1: screens two storeys tall under a tiled pent roof, one row of wide windows above. All set back into the wall
+    k=max(1,int(round(l/3.3)));w=l/k;ah=H*.47;ye=H*.555;DP=.36
+    if b.lod or w<=2.4:
+        b.quad((0,0,0),(l,0,0),(l,H,0),(0,H,0),FP,CO)
+        if w>2.4: [(jpanel(b,(i+.5)*w,.35,min(1.95,w*.6),ah,arched=True),window(b,(i+.5)*w,H*.685,min(2.3,w*.7),1.2,False,OCD)) for i in range(k)]
+    else:
+        X=[(i+.5)*w for i in range(k)];aw=min(1.95,w*.6);n3arches(b,0,l,0,ye+.4,X,aw,.35,ah,0,DP,CO,False);[jpanel(b,x,.35,aw,ah,-DP,True,3) for x in X];n3rects(b,0,l,ye+.4,H,X,min(2.3,w*.7),H*.685,1.25,0,.30,lambda x:_back(b,x,H*.685,min(2.3,w*.7),1.25,.30),CO)
+        [b.box(min(2.3,w*.7)+.3,.07,.12,x,H*.685-.07,.04,FP,COD) for x in X]
+    [i%2 or slots(b,(i+.5)*w+w*.5 if k>1 else l/2,H) for i in range(k)]
     if l>3:
-        y=H*.555;o=1.55;b.quad((-.0,y,o),(l,y,o),(l,y+.95,0),(0,y+.95,0),PLASTER,TILE_);b.quad((0,y-.24,o),(l,y-.24,o),(l,y,o),(0,y,o),13,JW);b.quad((0,y-.24,0),(l,y-.24,0),(l,y-.24,o),(0,y-.24,o),PLASTER,CREAM_)
-        if not b.lod: [b.bar((x,y+.03,o),(x,y+.98,0),.075,PLASTER,tuple(np.array(TILE_)*1.18),3) for x in np.linspace(.15,l-.15,max(2,int(l/.62)))]
-    b.box(l+.3,.10,.36,l/2,H-.04,-.08,PLASTER,CO,bottom=True);b.lod or stain(b,0,l,H-1.05,.9,.0,CO)
+        y=H*.555;o=1.55;b.quad((-.0,y,o),(l,y,o),(l,y+.95,0),(0,y+.95,0),PLASTER,TILE_);b.quad((0,y-.24,o),(l,y-.24,o),(l,y,o),(0,y,o),13,JW);b.quad((0,y-.24,0),(l,y-.24,0),(l,y-.24,o),(0,y-.24,o),FP,CREAM_)
+        if not b.lod: [b.bar((x,y+.03,o),(x,y+.98,0),.085,PLASTER,tuple(np.array(TILE_)*1.18),3) for x in np.linspace(.15,l-.15,max(2,int(l/1.1)))]
+    b.box(l+.3,.10,.36,l/2,H-.04,-.08,FP,CO,bottom=True);b.lod or stain(b,0,l,H-1.05,.7,.0,CO)
 def gallery(b,l,H): # the courts: open passages, arches below and in the middle, straight openings under the roof
     k=max(1,int(round(l/4.2)));w=l/k;fh=(H-1.2)/3
     for i in range(k):
         x=(i+.5)*w
         for f in range(3):
             y=f*fh
-            if b.lod or w<2.6: b.quad((x-w/2,y,0),(x+w/2,y,0),(x+w/2,y+fh,0),(x-w/2,y+fh,0),PLASTER,CO);b.quad((x-w*.37,y+(1.0 if f else .05),.08),(x+w*.37,y+(1.0 if f else .05),.08),(x+w*.37,y+fh-.7,.08),(x-w*.37,y+fh-.7,.08),DARK,(.05,.03,.02));continue
-            if f<2: panel(b,w,fh,w*.76,fh*.52,fh*.30,1.4,PLASTER,CO,x,y,0,back=DARK,kind='round',n=8,inner=PLASTER,icol=COD)
-            else: panel(b,w,fh,w*.80,fh*.70,.02,1.4,PLASTER,CO,x,y,0,back=DARK,kind='round',n=4,inner=PLASTER,icol=COD)
-            if f: b.box(w*.80,.95,.16,x,y,-.12,PLASTER,CO);b.box(w*.80,.10,.26,x,y+.95,-.12,PLASTER,CREAM_,bottom=True)
+            if b.lod or w<2.6: b.quad((x-w/2,y,0),(x+w/2,y,0),(x+w/2,y+fh,0),(x-w/2,y+fh,0),FP,CO);b.quad((x-w*.37,y+(1.0 if f else .05),.08),(x+w*.37,y+(1.0 if f else .05),.08),(x+w*.37,y+fh-.7,.08),(x-w*.37,y+fh-.7,.08),DARK,(.05,.03,.02));continue
+            if f<2: panel(b,w,fh,w*.76,fh*.52,fh*.30,1.4,FP,CO,x,y,0,back=DARK,kind='round',n=6,inner=FP,icol=COD)
+            else: panel(b,w,fh,w*.80,fh*.70,.02,1.4,FP,CO,x,y,0,back=DARK,kind='round',n=4,inner=FP,icol=COD)
+            if f: b.box(w*.80,.95,.16,x,y,-.12,FP,CO);b.box(w*.80,.10,.26,x,y+.95,-.12,PLASTER,CREAM_,bottom=True)
         slots(b,x,H)
-    b.quad((0,3*fh,0),(l,3*fh,0),(l,H,0),(0,H,0),PLASTER,CO)
+    b.quad((0,3*fh,0),(l,3*fh,0),(l,H,0),(0,H,0),FP,CO)
 def block(name,o,holes,H,fac,towers): # towers: a, b, size along a and b, height above the roof, name on sides (degrees from U), windows
     def f(lods):
-        R=clean(ring(o));I=[clean(ring(i),.6) for i in holes];c=shapely.Polygon(R).centroid;S=Site(name,c.x,c.y,base(R));g=shapely.Polygon(R,I);S.solid(g,H);rng=np.random.default_rng(3)
+        R=clean(ring(o));I=[clean(ring(i),.6) for i in holes];c=shapely.Polygon(R).centroid;S=Site(name,c.x,c.y,base(R),2600,185);g=shapely.Polygon(R,I);S.solid(g,H);rng=np.random.default_rng(3)
         for l in(0,1):
             b=B(l);r=S.loc(R);h=[S.loc(i) for i in I];b.prism(r,H-1.05,H-1.0,CONC,(.56,.53,.48),holes=h,wall=False)
             for sg,Q in [(1,r)]+[(-1,q) for q in h]:
-                for L in walls(b,Q,sg): b.quad((L,H,-.3),(0,H,-.3),(0,H-1.05,-.3),(L,H-1.05,-.3),PLASTER,CO) if not l else None;b.quad((0,H,0),(L,H,0),(L,H,-.3),(0,H,-.3),PLASTER,CREAM_);(fac(b,L,H,rng) if sg>0 else gallery(b,L,H))
+                for L in walls(b,Q,sg): b.quad((L,H,-.3),(0,H,-.3),(0,H-1.05,-.3),(L,H-1.05,-.3),FP,CO) if not l else None;b.quad((0,H,0),(L,H,0),(L,H,-.3),(0,H,-.3),PLASTER,CREAM_);(fac(b,L,H,rng) if sg>0 else gallery(b,L,H))
             solar(b,af.translate(g,-S.x,-S.z),H-1.0,20.7)
             for a,e,sa,se,ht,nm,rows in towers:
                 p=S.loc(GU*a+GV*e)
                 with b.at(p[0],0,p[1],20.7):
-                    T=H+ht;b.box(sa,T,se,0,0,0,PLASTER,CO,top=False);b.quad((-sa/2,T-.9,se/2),(sa/2,T-.9,se/2),(sa/2,T-.9,-se/2),(-sa/2,T-.9,-se/2),CONC,(.5,.47,.42))
+                    T=H+ht;sa<15 and b.box(sa,T,se,0,0,0,FP,CO,top=False);b.quad((-sa/2,T-.9,se/2),(sa/2,T-.9,se/2),(sa/2,T-.9,-se/2),(-sa/2,T-.9,-se/2),CONC,(.5,.47,.42))
                     for q in range(4):
                         s_,d_=(sa,se) if q%2==0 else (se,sa)
                         with b.at(0,0,0,90*q):
+                            if s_>15:
+                                with b.at(-s_/2,0,d_/2): fac(b,s_,H,rng);b.quad((0,H,0),(s_,H,0),(s_,T,0),(0,T,0),FP,CO)
                             zf=d_/2;b.box(s_+.16,.10,.36,0,T-.04,zf-.12,PLASTER,CREAM_,bottom=True)
-                            if not b.lod: b.quad((s_/2,T,zf-.3),(-s_/2,T,zf-.3),(-s_/2,T-.9,zf-.3),(s_/2,T-.9,zf-.3),PLASTER,CO)
+                            if not b.lod: b.quad((s_/2,T,zf-.3),(-s_/2,T,zf-.3),(-s_/2,T-.9,zf-.3),(s_/2,T-.9,zf-.3),FP,CO)
                             with b.at(0,0,zf):
                                 for x in ((-s_*.25,s_*.25) if s_>5 else (0,)): slots(b,x,T)
                                 for y in rows:
-                                    b.lod or b.box(min(5.0,s_*.62)+.3,1.25,.06,0,y*H-.1,-.015,PLASTER,COD);[window(b,x,y*H,1.05 if s_>5 else .9,1.0,False,OCD,wcol=None) for x in (np.linspace(-1,1,4)*min(2.0,s_*.24) if s_>5 else (0,))]
+                                    b.lod or b.box(min(5.0,s_*.62)+.3,1.25,.06,0,y*H-.1,-.015,FP,COD);[window(b,x,y*H,1.05 if s_>5 else .9,1.0,False,OCD,wcol=None) for x in (np.linspace(-1,1,4)*min(2.0,s_*.24) if s_>5 else (0,))]
             lods.append(b)
         for a,e,sa,se,ht,nm,rows in towers:
             q=GU*a+GV*e;S.solid(shapely.Polygon([q+GU*u*sa/2+GV*v*se/2 for u,v in((-1,-1),(1,-1),(1,1),(-1,1))]),H+ht)
@@ -87,9 +99,10 @@ def jrail(b,p,q,h=1.0,mat=JALF): # pierced balustrade from p to q (x, y, z), sto
         if i<n:
             e=p+(q-p)*(i+1)/n;two(b,c+up*.14,e+up*.14,e+up*(h-.10),c+up*(h-.10),mat if not b.lod else 13,JW);d=(e-c)/np.linalg.norm(e-c)
             for y in(.08,h-.02): b.bar(c+up*y,e+up*y,.16,PLASTER,JW,4)
+BEDS_=(141.2,151.,160.8)
 def oldmess(lods):
     A0,A1,B0,B1=130.8,179.2,-41.,62.;AC,BC=(A0+A1)/2,(B0+B1)/2;o=GU*AC+GV*BC;R=clean(ring('1162173991'));S=Site('Old Mess',o[0],o[1],base(R));T=8.2;F0=.32;hx,hz=(A1-A0)/2,(B1-B0)/2;SA,SB,SE=129.6-AC,174.-AC,81.5-BC
-    W_=lambda a,e,w,d:shapely.Polygon([o+GU*(a+u*w/2)+GV*(e+v*d/2) for u,v in((-1,-1),(1,-1),(1,1),(-1,1))]);S.solid(W_(0,0,2*hx,2*hz),T+1);S.solid(W_((SA+SB)/2,(hz+SE)/2,SB-SA,SE-hz),2);LG=(.36,.33,.29)
+    W_=lambda a,e,w,d:shapely.Polygon([o+GU*(a+u*w/2)+GV*(e+v*d/2) for u,v in((-1,-1),(1,-1),(1,1),(-1,1))]);S.solid(W_(0,0,2*hx,2*hz),T+1);S.solid(W_((SA+SB)/2,(hz+SE)/2,SB-SA,SE-hz),2);[S.solid(shapely.Point(*(GU*a+GV*120.7)).buffer(3.05,3),.5) for a in BEDS_];LG=(.36,.33,.29)
     for l in(0,1):
         b=B(l)
         with b.at(0,0,0,20.7): # +x is a, +z is b: the steps run down towards +z
@@ -155,6 +168,12 @@ def oldmess(lods):
                 if x in(SA+.16,SB-.16): b.bar((x,T+.02,hz),(x,.02,SE),.40,PLASTER,CO)
             x0,x1=143.1-AC,161.4-AC;xc=(x0+x1)/2;b.box(13.4,.62,2.4,xc,0,SE+.5,PLASTER,(.42,.36,.30));b.box(13.0,.05,2.0,xc,.60,SE+.5,PLASTER,(.05,.035,.02))
             if not l: r_=np.random.default_rng(6);[bush(b,xc+u,.62,SE+.5+v,.52,r_) for u in np.arange(-6,6.1,1.0) for v in(-.45,.45)]
+            # in front of the lawn: palms along a tiled strip and the three round beds of the oval court (satellite picture of 2026)
+            gy=lambda a,e:dem(*(GU*a+GV*e))-S.y;r_=np.random.default_rng(11)
+            for i,a in enumerate((128.,132.6,137.,141.4,159.,163.6,168.1,172.6,177.)): put(b,a-AC,gy(a,108.),108.-BC,r_.uniform(0,360),4,1,1,3.4+.5*(i*3%4),3)
+            for a in BEDS_:
+                x,z=a-AC,120.7-BC;y=gy(a,120.7);b.lathe([(3.05,y-.1),(3.05,y+.46),(2.98,y+.50),(2.72,y+.50),(2.68,y+.44),(2.68,y+.30)],36,PLASTER,(.55,.42,.31) if a!=BEDS_[1] else (.42,.39,.35),x,z,smooth=False);b.disc(2.7,x,y+.33,z,CONC,(.150,.085,.045),24);put(b,x,y+.3,z,r_.uniform(0,360),3,1,1,2.7,3)
+                if not l: [bush(b,x+q*np.cos(t),y+.32,z+q*np.sin(t),r_.uniform(.30,.44),r_) for q,n_ in((2.1,10),(1.2,5)) for t in np.arange(n_)*2*np.pi/n_+r_.uniform(0,1)]
         lods.append(b)
     return S
 # ---- the Main Gate: two rows of piers, the front one by the footpath and the other seven metres behind it across both carriageways. Local x runs along the wall to the right seen from the street, z towards the street, the arch with the name at 0, 0
@@ -211,9 +230,21 @@ def maingate(lods):
                 with b.at(m[0],y,m[1],float(np.degrees(np.arctan2(-d[1],d[0])))): b.box(L,3.0,.36,0,-.6,0,PLASTER,VO);b.box(L,.12,.50,0,2.36,0,PLASTER,VT,bottom=True);[b.box(.62,3.3,.62,x,-.6,0,PLASTER,VO) or b.box(.74,.12,.74,x,2.7,0,PLASTER,VT,bottom=True) for x in np.arange(-L/2+.3,L/2+.1,max(3.8,(L-.6)/3))]
             # beds with cycads beside the drives, black posts with a yellow cap along the street
             for q in(P([(-12.1,7.9),(-9.6,7.9),(-9.2,17.5),(-11.6,18.8),(-12.4,17.6)]),P([(9.3,7.6),(12.0,7.9),(12.3,17.6),(9.9,18.6),(9.0,16)]),P([(17.6,8.6),(20.9,8.6),(20.9,17.5),(18.6,17.2)])): flat(b,q.buffer(-.4).buffer(.4),.14,gy,PLASTER,(.215,.150,.085),(.52,.50,.46),.05)
-            for x,z,h in((-11,9.6,1.0),(-10.6,13.0,1.15),(-10.9,16.2,.95),(10.8,10,1.1),(10.9,14.2,1.0),(19.4,11,1.05),(19.7,15,.9),(-1.4,8.5,1.1),(1.5,11.5,1.0),(-1.0,14.8,1.15),(1.2,18.2,1.0)): put(b,x,gy(x,z)+.12,z,r.uniform(0,360) if not l else 0,5,1.15,1.15,h*.62,4)
-            for x,z in((-3.4,20.4),(-1.1,20.8),(1.2,20.8),(3.4,20.3),(-11.7,19.2),(-9.4,18.4),(9.6,19.2),(12.3,18.4)): y=gy(x,z);b.cyl(.075,1.05,x,y,z,PLASTER,BLK,8);b.cyl(.085,.10,x,y+.92,z,PLASTER,(.70,.50,.05),8)
-            x,z=-25.6,19.2;y=gy(x,z);b.cyl(.10,11.4,x,y,z,STEEL,(.52,.53,.53),8,r1=.06,cap=False);b.bar((x-.7,y+11.3,z),(x+.7,y+11.3,z),.07,STEEL,(.5,.5,.5));[b.box(.5,.42,.30,x+u,y+11.35,z+.1,STEEL,(.30,.31,.32),bottom=True) for u in(-.6,.6)]
+            for x,z,h in((-11,9.6,1.0),(-10.6,13.0,1.15),(-10.9,16.2,.95),(10.8,10,1.1),(10.9,14.2,1.0),(19.4,11,1.05),(19.7,15,.9),(-1.8,5.6,1.1),(2.4,7.2,1.0),(-1.6,10.6,1.15),(2.6,12.0,1.0)): put(b,x,gy(x,z)+.12,z,r.uniform(0,360) if not l else 0,5,1.15,1.15,h*.62,4)
+            for x,z in((-15.8,16.7),(-12.6,16.7),(-3.4,16.6),(-1.1,16.6),(2.3,16.6),(4.6,16.6),(12.9,16.7),(16.4,16.7)): y=gy(x,z);b.cyl(.075,1.05,x,y,z,PLASTER,BLK,8);b.cyl(.085,.10,x,y+.92,z,PLASTER,(.70,.50,.05),8)
+            x,z=-25.6,16.2;y=gy(x,z);b.cyl(.10,11.4,x,y,z,STEEL,(.52,.53,.53),8,r1=.06,cap=False);b.bar((x-.7,y+11.3,z),(x+.7,y+11.3,z),.07,STEEL,(.5,.5,.5));[b.box(.5,.42,.30,x+u,y+11.35,z+.1,STEEL,(.30,.31,.32),bottom=True) for u in(-.6,.6)]
+            # the kerb between the tar and the court, black and white stones, and the one round the island with its lawn, low shrubs and the white notice
+            def stones(P,close=False):
+                L=shapely.LineString(P+P[:1] if close else P);n=int(L.length/(.62 if not l else 5))
+                for i in range(n):
+                    p,q=np.array(L.interpolate(i/n,normalized=True).coords[0]),np.array(L.interpolate((i+1)/n,normalized=True).coords[0]);m=(p+q)/2;d=q-p
+                    with b.at(m[0],gy(*m)-.03,m[1],float(np.degrees(np.arctan2(-d[1],d[0])))): b.box(float(np.hypot(*d))+.01,.20,.20,0,0,0,PLASTER,((.40,.39,.36) if i%2 else (.035,.035,.037)) if not l else (.22,.215,.20))
+            stones([(-30.,17.2),(-12.6,17.2)]);stones([(12.4,17.2),(21.4,17.2)]);ISL_=shapely.box(-4.4,1.6,5.6,17.).buffer(-1.2).buffer(1.2,3);stones(list(ISL_.exterior.coords)[:-1],True)
+            x,z=.6,15.2;y=gy(x,z);b.box(2.1,1.25,.07,x,y+.75,z,13,(.60,.60,.58),bottom=True);[b.box(.08,.9,.08,x+u,y-.1,z-.02,STEEL,(.35,.35,.35)) for u in(-.8,.8)];l or [b.quad((x-u,y+h_,z+.04),(x+u,y+h_,z+.04),(x+u,y+h_+.10,z+.04),(x-u,y+h_+.10,z+.04),13,(.10,.10,.11)) for h_,u in((1.72,.62),(1.50,.78),(1.28,.70),(1.02,.34))]
+            if not l:
+                r_=np.random.default_rng(8)
+                for x in np.arange(-3.,4.4,.95): [bush(b,x+r_.uniform(-.2,.2),gy(x,z_)+.02,z_+r_.uniform(-.25,.25),r_.uniform(.34,.52),r_) for z_ in(8.4,)]
+                for z_ in np.arange(3.2,8,1.05): [bush(b,x+r_.uniform(-.2,.2),gy(x,z_)+.02,z_,r_.uniform(.26,.38),r_) for x in(-3.3,4.5)]
         lods.append(b)
     for x,z in PIERS: box(x,z,1.8,1.8,4.5)
     for sg in(-1,1): box(sg*1.46,0,.6,1.3,4);box(sg*2.6,0,1.7,.5,2.9)

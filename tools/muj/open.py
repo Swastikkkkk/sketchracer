@@ -9,9 +9,12 @@ BARE=shapely.union_all([box(C,-36,36,-20,13.5),mess.buffer(8.5)]) # no tree at a
 BARE=shapely.union_all([BARE,shapely.Polygon([(225,196),(255,185),(259.5,192),(253,210),(240,238),(232,231),(229,218)])]) # the VIP gate, its forecourt and the mast are open to the street
 BARE=shapely.union_all([BARE,box((0,0),-42,-11,100,146)]) # the Main Gate with its courts
 BARE=shapely.union_all([BARE,box((0,0),-97,-71,-74,-44),box((0,0),-105,-73,-215,-98),box((0,0),-76,-44,100,141)]) # the fence before B8 and B9, and the Hostel Gate
+A3=ring('1244851612')
+BARE=shapely.union_all([BARE,box((0,0),171,188.5,-197,-78),box((0,0),98,127,-82,-48)]) # the lawn before the Lecture Hall Complex and the corner of Academic Block 3
+BARE=shapely.union_all([BARE,box((0,0),121,182,103,131.5),box((0,0),118.3,124.1,-42,104),box((0,0),179.9,185.7,-42,104)]) # the oval court and the strip of palms before the lawn
 HM,HD=ring('1141643445'),ring('1356153775') # the two messes of the hostels: open in front, a few trees round them
 BARE=shapely.union_all([BARE,HM.buffer(9),HD.buffer(5),shapely.Polygon([(-229,188),(-190,174),(-184,190),(-224,205)]),shapely.Polygon([(-276,126),(-244,117),(-234,134),(-247,139),(-229,188),(-243,193),(-272,150)])])
-THIN=shapely.union_all([g.buffer(20) for g in ab]+[mess.buffer(24),HM.buffer(22),HD.buffer(16)]).difference(shapely.union_all([BARE,courts])) # one here and there
+THIN=shapely.union_all([g.buffer(20) for g in ab]+[A3.buffer(14).difference(box((0,0),112,126,-200,-130))]+[mess.buffer(24),HM.buffer(22),HD.buffer(16)]).difference(shapely.union_all([BARE,courts])) # one here and there
 def pick(X,Z):
     k=~shapely.contains_xy(BARE,X,Z);t=shapely.contains_xy(THIN,X,Z)&k;K=[]
     for i in np.flatnonzero(t):

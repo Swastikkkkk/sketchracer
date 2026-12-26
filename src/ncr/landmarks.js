@@ -36,6 +36,15 @@ function material(tint) { const key = (tint ?? 'x') + (MODE.night ? 'n' : ''); i
       lE = step( 0.52, h21( vec2( s0, 5.0 ) ) ) * mix( vec3( 1.0, 0.72, 0.42 ), vec3( 0.80, 0.92, 1.0 ), step( 0.45, r3 ) ) * mix( vec3( 0.55 ), cc * 1.7, cu ) * ( 0.35 + 0.65 * r2 ) * ( 1.0 - fr );
       #endif
       vec3 s3 = vec3( dot( uSun, T3 ), uSun.y, dot( uSun, n ) ); if ( s3.z > 0.02 ) { vec2 l = b + s3.xy / s3.z * 0.11; c *= mix( 0.45, 1.0, aa( abs( l.x ) - hw.x, 0.03 ) * aa( l.y - hw.y, 0.03 ) ); } c = mix( c, fc, fr ); lR = mix( lR, 0.45, fr ); lN *= 1.0 - fr; } }
+  else if ( k > 23.5 ) { // white screens of six pointed stars before a dark room: three sets of lines
+    vec2 u = q / 0.31; float fw = max( fwidth( u.x ), fwidth( u.y ) ); vec3 V = normalize( vW - uCam ); vec2 o = vec2( dot( V, T3 ), V.y ) / max( - dot( V, n ), 0.25 ) * 0.22;
+    #define KAG( p ) min( min( abs( fract( ( p ).y ) - 0.5 ), abs( fract( ( p ).x * 0.866 + ( p ).y * 0.5 ) - 0.5 ) ), abs( fract( ( p ).y * 0.5 - ( p ).x * 0.866 + 1.0 ) - 0.5 ) )
+    float av = smoothstep( 0.12, 0.42, fw ), s1 = mix( 1.0 - smoothstep( 0.105 - fw * 0.5, 0.105 + fw * 0.5, KAG( u ) ), 0.52, av ), s2 = mix( 1.0 - smoothstep( 0.105 - fw * 0.5, 0.105 + fw * 0.5, KAG( u + o ) ), 0.35, av );
+    c = mix( mix( vec3( 0.034, 0.031, 0.028 ), c * 0.42, s2 ), c * ( 0.92 + 0.12 * macro ), s1 ); lR = 0.7; }
+  else if ( k > 21.5 ) { // clean paint on new walls: a fine grain, slow clouds, dust at the foot. 23 has grooves across it
+    vec3 w = texture( uFac, vec3( q / 9.7 + n.xz * 0.37, 9.0 ) ).rgb, pl = texture( uFac, vec3( q / 1.9, 2.0 ) ).rgb; float sd = 1.0 - abs( n.y ); c *= ( 0.86 + 0.24 * pl.r ) * ( 0.90 + 0.20 * w.g ); c = mix( c, vec3( 0.30, 0.235, 0.15 ), 0.30 * sd * ( 1.0 - smoothstep( 0.0, 0.5 + w.g, vH ) ) + 0.10 * max( n.y, 0.0 ) );
+    if ( k > 22.5 ) { float g = abs( fract( q.y / 1.02 + 0.5 ) - 0.5 ) * 1.02, f = fwidth( q.y ); c *= 1.0 - 0.55 * sd * ( 1.0 - smoothstep( 0.018, 0.022 + f, g ) ) * clamp( 0.045 / ( f + 0.02 ), 0.0, 1.0 ); }
+    vec2 nm = ( pl.gb * 2.0 - 1.0 ) * 0.30 * nr; lN = T3 * nm.x + vec3( 0.0, nm.y, 0.0 ); lR = 0.84; }
   else if ( k > 19.5 ) { // pierced white stone screens: eight pointed stars in a lattice, every line as thick as it is deep. 20 stands before a dark room, 21 stands free and one sees through it
     float cs = 0.46, fw = max( fwidth( q.x ), fwidth( q.y ) ) / cs; vec3 V = normalize( vW - uCam ); vec2 o = vec2( dot( V, T3 ), V.y ) / max( abs( dot( V, n ) ), 0.25 );
     #define JALI( u ) ( jp = abs( fract( u ) - 0.5 ), min( min( abs( max( jp.x, jp.y ) - 0.285 ), abs( ( jp.x + jp.y ) * 0.7071 - 0.285 ) ), min( max( jp.x, jp.y ) > 0.39 ? min( jp.x, jp.y ) : 1.0, abs( length( jp ) - 0.11 ) ) ) )
