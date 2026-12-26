@@ -71,9 +71,7 @@ def vip_all():
             if k>=(4 if not b.lod else 2): return
             for i in range(3 if k<2 else 2): v=d+r.normal(0,.50,3)+[0,.10,0];v/=np.linalg.norm(v);grow_(e if i<2 else p+d*l*.6,v,l*r.uniform(.62,.86),max(.012,t*.62),k+1)
         for i in range(4): a=i*np.pi/2+r.uniform(-.3,.3);v=np.array([np.sin(a)*.75,.75,np.cos(a)*.75]);grow_(np.array([x,y+f-.05,z]),v/np.linalg.norm(v),h*.20,.07,0)
-    def bush(b,x,y,z,s_,r): # loose shrub: leaves round a dome
-        n=100 if not b.lod else 9;v=r.normal(size=(n,3));v[:,1]=abs(v[:,1]);v/=np.linalg.norm(v,axis=1)[:,None];p=[x,y,z]+v*[s_,s_*.9,s_]*r.uniform(.68,1.05,(n,1));e=r.normal(size=(n,3));e/=np.linalg.norm(e,axis=1)[:,None];g=np.cross(v,e);g/=np.linalg.norm(g,axis=1)[:,None];k=(.082 if not b.lod else .42)*r.uniform(.8,1.4,(n,1))*s_/.55
-        T=np.concatenate([np.stack([p-e*k,p-g*k*.55,p+e*k],1),np.stack([p-e*k,p+e*k,p+g*k*.55],1)]);N=np.repeat(np.concatenate([v,v])[:,None],3,1);col=np.array([.120,.165,.022])*r.uniform(.55,1.6,(n,1));col=np.concatenate([col,col]);w_=np.sum(np.cross(T[:,1]-T[:,0],T[:,2]-T[:,0])*np.concatenate([v,v]),1)<0;T[w_]=T[w_][:,::-1];b.tri(T,PLASTER,col,N);b.lathe([(s_*.66,y-.1),(s_*.64,y+s_*.28),(s_*.42,y+s_*.52),(.02,y+s_*.60)],8,PLASTER,(.035,.055,.012),x,z)
+    from plants import bush # loose shrubs
     def f(lods):
         S=Site('VIP Gate',VX,VZ,dem(VX,VZ),1500,190);gy=lambda a,e:dem(*wd(a,e))-S.y;P=shapely.Polygon;box=lambda x,z,w,d,h:S.solid(P([wd(x+u*w/2,z+v*d/2) for u,v in((-1,-1),(1,-1),(1,1),(-1,1))]),h)
         RX,RZ,RL,RD_=-13.5,4.35,7.3,6.4;T0=(-14.2,8.75);T1=(13.6,.35);W0=loc(234.9,229.2);W1=loc(239.1,231.8);W2=loc(257.4,191.9)

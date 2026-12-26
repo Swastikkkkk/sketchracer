@@ -1,8 +1,8 @@
 // Bougainvillea along the walls and fences, and the clipped shrubs by the gates. Everything is made here: a picture of leaves and three-part bracts painted by code,
 // a few plants grown from blobs, stems and long shoots at three levels of detail, set out from bloom.json (tools/muj/bloom.py).
 import * as THREE from 'three'; import { U, skr, shadowOnly, L_VIEW } from '../game/gfx.js';
-const TAU = Math.PI * 2, rnd = (s) => () => { s = (s + 0x6D2B79F5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
-const norm = (v) => { const l = Math.hypot(v[0], v[1], v[2]) || 1; return [v[0] / l, v[1] / l, v[2] / l]; }, cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], add = (a, b, k = 1) => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k];
+export const TAU = Math.PI * 2, rnd = (s) => () => { s = (s + 0x6D2B79F5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+export const norm = (v) => { const l = Math.hypot(v[0], v[1], v[2]) || 1; return [v[0] / l, v[1] / l, v[2] / l]; }, cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], add = (a, b, k = 1) => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k];
 
 // ---- the picture, 4 x 2 squares of 512. r: light and shade, g: bract (else leaf), b: the pale flower tube, or a twig when low, a: cover
 import { W, H, C } from './bloompaint.js'; import { art } from './artwork.js';
@@ -14,10 +14,10 @@ const PLANT = [
   { root: [0, -.55], b: [[-1.05, 1.55, -.3, .56], [-.3, 1.85, -.25, .62], [.55, 1.65, -.28, .60], [1.15, 1.35, -.3, .46], [-.6, 1.05, -.36, .55], [.4, 1.0, -.38, .58], [-.2, 2.3, -.2, .42], [.6, 2.05, .05, .36]], up: 8, out: 8 }, // through the bars of a fence
   { root: [0, -.6], b: [[-.85, 1.6, -.35, .58], [.8, 1.55, -.3, .60], [0, 2.1, -.3, .72], [-.45, 2.75, -.25, .54], [.5, 2.7, -.2, .52], [.05, 3.15, -.2, .40], [0, 1.2, -.45, .55], [-.1, 2.25, .30, .42]], up: 9, out: 11 }, // tall behind a fence
   { root: [0, 0], b: [[0, .72, 0, .55], [-.42, .58, .12, .42], [.42, .60, -.08, .44], [.05, .5, .4, .36], [0, .5, -.38, .38]], up: 3, out: 0, trim: 1 }]; // clipped, by the gates
-class Mesh3 { constructor() { this.p = []; this.n = []; this.t = []; this.a = []; this.i = []; }
+export class Mesh3 { constructor() { this.p = []; this.n = []; this.t = []; this.a = []; this.i = []; }
   v(p, n, u, v, ao, bend, col, wood) { this.p.push(...p); this.n.push(...n, ao); this.t.push(u, v); this.a.push(bend, col, wood, 1); return this.p.length / 3 - 1; }
   geo() { const g = new THREE.BufferGeometry(), q = (A, T, k) => T.from(A, (v) => Math.round(Math.max(-1, Math.min(1, v)) * k)); g.setAttribute('position', new THREE.Float32BufferAttribute(this.p, 3)); const nb = new THREE.InterleavedBuffer(q(this.n, Int8Array, 127), 4); g.setAttribute('normal', new THREE.InterleavedBufferAttribute(nb, 3, 0, true)); g.setAttribute('aAO', new THREE.InterleavedBufferAttribute(nb, 1, 3, true)); g.setAttribute('aT', new THREE.BufferAttribute(q(this.t, Uint16Array, 65535), 2, true)); g.setAttribute('aX', new THREE.BufferAttribute(q(this.a, Uint8Array, 255), 4, true)); g.setIndex(this.i); return g; } }
-const CELL = { b0: [0, 0], b1: [1, 0], b2: [2, 0], l0: [3, 0], l1: [0, 1], core: [2, 1], bark: [3, 1] }, ICO = { v: [[-1, 1.618, 0], [1, 1.618, 0], [-1, -1.618, 0], [1, -1.618, 0], [0, -1, 1.618], [0, 1, 1.618], [0, -1, -1.618], [0, 1, -1.618], [1.618, 0, -1], [1.618, 0, 1], [-1.618, 0, -1], [-1.618, 0, 1]].map(norm), f: [0, 11, 5, 0, 5, 1, 0, 1, 7, 0, 7, 10, 0, 10, 11, 1, 5, 9, 5, 11, 4, 11, 10, 2, 10, 7, 6, 7, 1, 8, 3, 9, 4, 3, 4, 2, 3, 2, 6, 3, 6, 8, 3, 8, 9, 4, 9, 5, 2, 4, 11, 6, 2, 10, 8, 6, 7, 9, 8, 1] };
+export const CELL = { b0: [0, 0], b1: [1, 0], b2: [2, 0], l0: [3, 0], l1: [0, 1], core: [2, 1], bark: [3, 1] }, ICO = { v: [[-1, 1.618, 0], [1, 1.618, 0], [-1, -1.618, 0], [1, -1.618, 0], [0, -1, 1.618], [0, 1, 1.618], [0, -1, -1.618], [0, 1, -1.618], [1.618, 0, -1], [1.618, 0, 1], [-1.618, 0, -1], [-1.618, 0, 1]].map(norm), f: [0, 11, 5, 0, 5, 1, 0, 1, 7, 0, 7, 10, 0, 10, 11, 1, 5, 9, 5, 11, 4, 11, 10, 2, 10, 7, 6, 7, 1, 8, 3, 9, 4, 3, 4, 2, 3, 2, 6, 3, 6, 8, 3, 8, 9, 4, 9, 5, 2, 4, 11, 6, 2, 10, 8, 6, 7, 9, 8, 1] };
 export function grow(k, lod) {
   const P = PLANT[k], G = new Mesh3(), R = rnd(97 * k + 5), Q = P.b.flatMap((b, i) => [b, ...[0, 1, 2, 3].map((j) => { const a = i * 1.7 + j * 2.4 + R(), y = R() * 1.5 - .55, c = Math.sqrt(Math.max(0, 1 - y * y)), r = b[3] * (.42 + .28 * R()); return [b[0] + Math.cos(a) * c * b[3] * .95, b[1] + y * b[3] * .95, b[2] + Math.sin(a) * c * b[3] * (P.trim ? .8 : .7), P.trim ? r * .9 : r]; })]), top = Math.max(...P.b.map((b) => b[1] + b[3])), low = Math.min(...P.b.map((b) => b[1] - b[3])), root = [P.root[0], 0, P.root[1]];
   const uv = (c, u, v) => [(c[0] + .004 + u * .992) / 4, (c[1] + .996 - v * .992) / 2], dark = (p) => .62 + .38 * Math.min(1, Math.max(0, (p[1] - low) / (top - low) * 1.25)), inside = (p, me, m) => Q.some((b, i) => i !== me && Math.hypot(p[0] - b[0], p[1] - b[1], p[2] - b[2]) < b[3] * m), bend = (p) => Math.min(1, p[1] / 5) * (k === 5 ? .3 : 1);
@@ -43,7 +43,7 @@ export function grow(k, lod) {
 
 // ---- drawing
 const HUE = [[.62, .018, .20], [.70, .030, .285], [.54, .012, .235], [.80, .20, .43], [.74, .69, .60], [.66, .022, .150], [.78, .17, .028]], FAR = [24, 78, 430];
-const LEAFY = [['#include <roughnessmap_fragment>', 'float roughnessFactor = mix( 0.62, 0.86, bK.y );'], ['#include <metalnessmap_fragment>', 'float metalnessFactor = 0.0;'], ['#include <normal_fragment_begin>', 'vec3 normal = normalize( vNormal ); vec3 nonPerturbedNormal = normal; float faceDirection = 1.0;'],
+export const LEAFY = [['#include <roughnessmap_fragment>', 'float roughnessFactor = mix( 0.62, 0.86, bK.y );'], ['#include <metalnessmap_fragment>', 'float metalnessFactor = 0.0;'], ['#include <normal_fragment_begin>', 'vec3 normal = normalize( vNormal ); vec3 nonPerturbedNormal = normal; float faceDirection = 1.0;'],
   ['#include <lights_fragment_end>', `#include <lights_fragment_end>
  { reflectedLight.indirectSpecular *= 0.12 * vA; reflectedLight.directSpecular *= mix( 0.30, 0.10, bK.y ); reflectedLight.indirectDiffuse *= 0.35 + 0.65 * vA;
  #ifndef NIGHT

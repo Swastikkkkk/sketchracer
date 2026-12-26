@@ -32,7 +32,10 @@ export function paint() {
   { const ox = 2 * C, oy = C; for (let j = 0; j < C; j++) for (let i = 0; i < C; i++) { const o = ((oy + j) * W + ox + i) * 4; D[o] = 38; D[o + 3] = 255; } for (let i = 0; i < 620; i++) { const l = .30 + .55 * i / 620; if (i % 13) leaf(ox, oy, [R() * C, R() * C], R() * TAU, 40 + 30 * R(), l * (.7 + .5 * R())); else triad(ox, oy, [R() * C, R() * C], [R() - .5, R() - .5, .8], 34 + 10 * R(), l); } }
   // bark: grey, furrowed lengthwise
   { const ox = 3 * C, oy = C, g = []; for (let i = 0; i < 64; i++) g.push(R()); for (let j = 0; j < C; j++) for (let i = 0; i < C; i++) { const o = ((oy + j) * W + ox + i) * 4, u = i / 8 + 1.4 * Math.sin(j * .02) + .6 * Math.sin(j * .07 + i * .05), a = Math.floor(u), f = u - a, v = g[(a + 64) & 63] * (1 - f) + g[(a + 65) & 63] * f; D[o] = 255 * (.34 + .36 * v + .08 * R()); D[o + 1] = 0; D[o + 2] = 255 * .25; D[o + 3] = 255; } }
-  // smaller copies: colours weighed by cover, holes filled from the next smaller copy, cover kept from thinning out
+  return shrink(D, W, H);
+}
+// smaller copies: colours weighed by cover, holes filled from the next smaller copy, cover kept from thinning out
+export function shrink(D, W, H) {
   const M = [{ data: new Uint8Array(D.buffer), width: W, height: H }]; for (let w = W, h = H; w > 4 && h > 2;) { const P = M[M.length - 1].data, w2 = w >> 1, h2 = h >> 1, Q = new Uint8Array(w2 * h2 * 4); for (let y = 0; y < h2; y++) for (let x = 0; x < w2; x++) { let r = 0, g = 0, b = 0, a = 0; for (let k = 0; k < 4; k++) { const o = ((y * 2 + (k >> 1)) * w + x * 2 + (k & 1)) * 4, c = P[o + 3]; r += P[o] * c; g += P[o + 1] * c; b += P[o + 2] * c; a += c; } const o = (y * w2 + x) * 4; if (a) { Q[o] = r / a; Q[o + 1] = g / a; Q[o + 2] = b / a; } Q[o + 3] = Math.min(255, a / 4 * 1.06); } M.push({ data: Q, width: w2, height: h2 }); w = w2; h = h2; }
   for (let l = M.length - 2; l >= 0; l--) { const m = M[l], p = M[l + 1]; for (let y = 0; y < m.height; y++) for (let x = 0; x < m.width; x++) { const o = (y * m.width + x) * 4; if (m.data[o + 3] < 6) { const q = ((y >> 1) * p.width + (x >> 1)) * 4; m.data[o] = p.data[q]; m.data[o + 1] = p.data[q + 1]; m.data[o + 2] = p.data[q + 2]; } } }
   return M;

@@ -14,3 +14,4 @@ sed "s#/home/claude/ncr/#$PWD/#g;s/+38912/+8192/;s/+32768/+8192/;s#open(os.path.
 python3 "$HERE/finish.py" "$P"; du -sh "$P"
 python3 "$HERE/pits.py" "$P" # the street trees of Vinayak Marg into the pits of its footpaths; after models.py, before clutter.py
 python3 "$HERE/open.py" "$P" # last of all, after models.py: no trees before the Old Mess
+# One model by itself, everything else left alone: MERGE=1 python3 models.py publicdir id ... (its hedges, bushes and palms go to plants.json, see plants.py)

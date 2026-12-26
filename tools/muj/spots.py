@@ -1,7 +1,19 @@
 # The places people start from, one by one. Run inside models.py after wild.py. Layout, sizes and colours were noted down while looking round each of them in street panoramas of April 2026 (Highway King: February 2025); every shape is
 # modelled here from scratch, boards carry plain lettering only. x runs to the right as seen from the street, z towards it, 0 is the front line (campus.py says where that is)
 import re as _re,textwrap as _tw
-_s0=open(H_+'/models.py').read();exec(_tw.dedent(_s0[_s0.index('    def palm(b,x,y,z,h,l,r)'):_s0.index('    def green(lods)')]))
+def palm(b,x,y,z,h,l,r): # ringed trunk, a crown of arching feathered fronds
+    lean=r.uniform(-.25,.25,2);m=7 if not l else 3
+    for i in range(m): a,c=i/m,(i+1)/m;b.bar((x+lean[0]*a*a,y+h*a-.2,z+lean[1]*a*a),(x+lean[0]*c*c,y+h*c-.2+.05,z+lean[1]*c*c),.17-.05*a,CONC,(.27,.21,.15),8 if not l else 5)
+    tx,ty,tz=x+lean[0],y+h-.15,z+lean[1];F=17 if not l else 9
+    for f in range(F):
+        an=f*2.39996+r.uniform(-.2,.2);up=1.15-1.35*(f/F)+r.uniform(-.1,.1);L=r.uniform(2.1,2.7)*(.8+.05*h);n=8 if not l else 4;P=[];e=up;p=np.array([tx,ty,tz]);u=np.array([np.cos(an),0,np.sin(an)]);s_=np.array([-np.sin(an),0,np.cos(an)])
+        for i in range(n+1): P.append(p.copy());p=p+(u*np.cos(e)+np.array([0,1,0])*np.sin(e))*L/n;e-=.26*8/n*(.7+.6*i/n)
+        for i in range(n):
+            w0,w1=[.52*np.sin(np.pi*min(1,(.10+.9*q/n)))**.6*(L/2.6) if q<n else .03 for q in(i,i+1)];dr=np.array([0,-.32,0]);k=1 if l else 3
+            for sg in(-1,1):
+                for j in range(k): # leaflets with gaps
+                    t0,t1=j/k,(j+(1 if l else .62))/k;A=P[i]*(1-t0)+P[i+1]*t0;C=P[i]*(1-t1)+P[i+1]*t1;wa=w0*(1-t0)+w1*t0;tip=(P[i+1]-P[i])*(.9 if not l else .2);D=A+(s_*sg+dr)*wa+tip;E_=C+(s_*sg+dr)*wa*.96+tip*.9;col=(.060+.02*(f%3),.115+.02*(f%3),.022) if f<F*.8 else (.17,.135,.05)
+                    b.quad(A,C,E_,D,13,col);b.quad(D,E_,C,A,13,col)
 BEI=(.76,.64,.47);TER=(.50,.125,.065);TERD=(.36,.09,.05);SAND=(.46,.36,.25);LST=[(.60,.53,.42),(.55,.48,.38),(.63,.57,.47)];SHR=(.27,.045,.022);TIN2=(.27,.33,.38);TEAL=(.10,.30,.33);PUR=(.17,.055,.24);PK=(.50,.16,.27);TYE=(.40,.43,.42);WPL=(.66,.64,.59);LOG=(.23,.145,.075);PIPE=(.33,.34,.34);BGR=(.40,.39,.37)
 BOUG=(.62,.05,.20);BOUW=(.70,.62,.50)
 def spot(name,x,z,ry,fn,far=760,near=170):

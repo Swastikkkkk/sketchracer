@@ -2,7 +2,7 @@
 # Outlines, positions and streets are OpenStreetMap's, heights are measured where the 2023 height map has the building. Shapes and colours follow published photographs and what is seen from the road; nothing is copied from a picture.
 # python3 models.py publicdir [id ...] (run in the data folder, after finish.py)
 import sys,os,json,numpy as np,shapely,shapely.affinity as af
-H_=os.path.dirname(os.path.abspath(__file__));sys.path[:0]=[H_,H_+'/../ncr'];import lmkit as K;from lmkit import *;from osm import *;from campus import *
+H_=os.path.dirname(os.path.abspath(__file__));sys.path[:0]=[H_,H_+'/../ncr'];import lmkit as K;from lmkit import *;from osm import *;from campus import *;from plants import hedge,shrub,palm,take
 import pickle
 Nn,NT,W,Wd,REL=read();P_=sys.argv[1];OUT=P_+'/lm/';os.makedirs(OUT,exist_ok=True);d_=np.load('dem.npz');DH=d_['H'];X0=float(d_['x0'])
 def dem(x,z): u=(x-X0)/64;v=(z-X0)/64;i,j=int(u),int(v);a,b=u-i,v-j;return float((DH[j,i]*(1-a)+DH[j,i+1]*a)*(1-b)+(DH[j+1,i]*(1-a)+DH[j+1,i+1]*a)*b)
@@ -594,45 +594,6 @@ def ground_things():
         return O,x-size*.075
     def tuft(b,p,n,s_,r,col): # a sprig of two leaves sticking out of the clipped surface
         t=np.cross(n,(r.normal(),r.normal(),r.normal()));t/=np.linalg.norm(t)+1e-6;q=np.array(p)+np.array(n)*s_*r.uniform(.7,1.3)+t*s_*.4;a,c=np.array(p)-t*s_*.55,np.array(p)+t*s_*.55;c2=tuple(np.array(col)*r.uniform(.8,1.7));b.tri([[a,c,q],[c,a,q]],13,c2)
-    def shrub(b,x,y,z,s_,c,l,r): # three or four uneven lumps grown into each other, sprigs all over, some in flower
-        col=[(.070,.150,.028),(.085,.165,.040),(.055,.125,.030)][c%3];nl=4 if s_>.65 else 3
-        for k in range(nl):
-            a=k*2.2+c;o=0 if k==0 else s_*.62;R=s_*(1 if k==0 else r.uniform(.55,.78));X,Z=x+np.cos(a)*o,z+np.sin(a)*o;m,nr=(9,5) if not l else (5,3);G=np.zeros((nr+1,m+1,3))
-            for i in range(nr+1):
-                e=-.25+(np.pi/2+.25)*i/nr;ro,hh=np.cos(e)*R,(np.sin(e)*.95+.32)*R
-                for j in range(m+1): t=j%m/m*2*np.pi+c;w=1+(.13*np.sin(t*3+i*1.7+k)+.09*np.sin(t*5+i*2.9+c)) if 0<i<nr else 1;G[i,j]=(X+np.cos(t)*ro*w,y+max(-.08,hh*(2-w)),Z+np.sin(t)*ro*w)
-            Nn_=G-np.array((X,y+.15*R,Z));Nn_/=np.linalg.norm(Nn_,axis=2,keepdims=True)+1e-6;b.grid(G,14,col,N=Nn_,flip=True)
-            if l: continue
-            for q in range(int(26*R/.7)):
-                t,e=r.uniform(0,6.28),np.arcsin(r.uniform(.0,1));n=np.array((np.cos(e)*np.cos(t),np.sin(e),np.cos(e)*np.sin(t)));p=(X+n[0]*R*.96,y+(n[1]*.95+.32)*R*.98,Z+n[2]*R*.96);tuft(b,p,n,.10,r,col)
-                if c>4 and q%2: [tuft(b,p+n*.05+r.normal(0,.035,3),n,.055,r,[(.42,.03,.17),(.42,.40,.35)][c-5]) for _ in range(3)]
-    def hedge(b,P,y,w,h,l,cx=0,cz=0): # a lumpy extrusion along a line
-        g=shapely.LineString(P);n=max(2,int(g.length/(.5 if not l else 2.2)));q=np.array([g.interpolate(i/n,normalized=True).coords[0] for i in range(n+1)]);closed=np.hypot(*(P[0]-P[-1]))<.01;d=np.gradient(q,axis=0)
-        if closed: d[0]=d[-1]=q[1]-q[-2]
-        d/=np.hypot(d[:,0],d[:,1])[:,None];nx=np.c_[-d[:,1],d[:,0]];pr=[(-w,0),(-w*1.04,h*.55),(-w*.82,h*.95),(0,h*1.04),(w*.82,h*.95),(w*1.04,h*.55),(w,0)] if not l else [(-w,0),(-w*.9,h),(w*.9,h),(w,0)];r=np.random.default_rng(int(abs(P[0][0])*10)+3)
-        G=np.zeros((len(pr),n+1,3))
-        for i,(a,t) in enumerate(pr): j=r.uniform(-.05,.05,(n+1,2)) if not l else np.zeros((n+1,2));j[-1]=j[0];p=q+nx*(a+j[:,:1]);G[i]=np.c_[p[:,0],[y(*o)+t*(1+1.2*k)-(.08 if t==0 else 0) for o,k in zip(p,j[:,1])],p[:,1]]
-        b.grid(G,14,(.085,.165,.034),flip=True);
-        if not l and g.length<60:
-            for i in range(int(g.length*5)):
-                k=int(r.integers(0,n));f=r.random();u=int(r.integers(1,len(pr)-1));p=G[u,k]*(1-f)+G[u,k+1]*f;sd=pr[u][0]/w;nn_=np.array((nx[k,0]*sd*.8,.25+.75*(1-abs(sd)),nx[k,1]*sd*.8));tuft(b,p,nn_/np.linalg.norm(nn_),.075,r,(.085,.165,.034))
-        A,C=G[len(pr)//2 if not l else 1,0],G[len(pr)//2 if not l else 1,-1]
-        if not closed:
-            for k,sg in((0,1),(-1,-1)):
-                for i in range(1,len(pr)-1): t=[G[0,k],G[i,k],G[i+1,k]];b.tri([t if sg>0 else t[::-1]],14,(.08,.16,.034));b.tri([t[::-1] if sg>0 else t],14,(.08,.16,.034))
-    def palm(b,x,y,z,h,l,r): # ringed trunk, a crown of arching feathered fronds
-        lean=r.uniform(-.25,.25,2);m=7 if not l else 3
-        for i in range(m): a,c=i/m,(i+1)/m;b.bar((x+lean[0]*a*a,y+h*a-.2,z+lean[1]*a*a),(x+lean[0]*c*c,y+h*c-.2+.05,z+lean[1]*c*c),.17-.05*a,CONC,(.27,.21,.15),8 if not l else 5)
-        tx,ty,tz=x+lean[0],y+h-.15,z+lean[1];F=17 if not l else 9
-        for f in range(F):
-            an=f*2.39996+r.uniform(-.2,.2);up=1.15-1.35*(f/F)+r.uniform(-.1,.1);L=r.uniform(2.1,2.7)*(.8+.05*h);n=8 if not l else 4;P=[];e=up;p=np.array([tx,ty,tz]);u=np.array([np.cos(an),0,np.sin(an)]);s_=np.array([-np.sin(an),0,np.cos(an)])
-            for i in range(n+1): P.append(p.copy());p=p+(u*np.cos(e)+np.array([0,1,0])*np.sin(e))*L/n;e-=.26*8/n*(.7+.6*i/n)
-            for i in range(n):
-                w0,w1=[.52*np.sin(np.pi*min(1,(.10+.9*q/n)))**.6*(L/2.6) if q<n else .03 for q in(i,i+1)];dr=np.array([0,-.32,0]);k=1 if l else 3
-                for sg in(-1,1):
-                    for j in range(k): # leaflets with gaps
-                        t0,t1=j/k,(j+(1 if l else .62))/k;A=P[i]*(1-t0)+P[i+1]*t0;C=P[i]*(1-t1)+P[i+1]*t1;wa=w0*(1-t0)+w1*t0;tip=(P[i+1]-P[i])*(.9 if not l else .2);D=A+(s_*sg+dr)*wa+tip;E_=C+(s_*sg+dr)*wa*.96+tip*.9;col=(.060+.02*(f%3),.115+.02*(f%3),.022) if f<F*.8 else (.17,.135,.05)
-                        b.quad(A,C,E_,D,13,col);b.quad(D,E_,C,A,13,col)
     def green(lods): # hedges and palms, in one piece
         from grounds import hedges,palms;S=Site('Gardens',90,88,dem(90,88),420,110)
         for l in(0,1):
@@ -1149,10 +1110,10 @@ def main():
     ALL.update(ground_things());ALL.update(wild_all());ALL.update(spots_all());ALL.update(market_all());ALL.update(ghs_all());ALL.update({f'hot{i}':spot(n,x,z,face(E,x,z),PLACED[k]) if k in PLACED else hotspot(n,k,x,z,r) for i,(n,k,x,z,r) in enumerate(hot(E))});from grounds import WG_PATHS,WG_PLAZA;WALK=[[*a,*b,w] for P,w in WG_PATHS for a,b in zip(P[:-1],P[1:])]+[[-58,-54,-57,-64.5,3.1]]
     J=[];want=sys.argv[2:]
     def run(id,f):
-        L=[];S=f(L);o=[finish(b,40 if i==0 else 20,16) for i,b in enumerate(L)]
+        L=[];S=f(L);pl=take(id,S,P_+'/plants.json',bool(want));[b.V or b.tri([[(0,-.4,0),(.02,-.4,0),(0,-.4,.02)]],GRASS) for b in L];o=[finish(b,40 if i==0 else 20,16) for i,b in enumerate(L)]
         if S.y==0: 
             for P,*_ in o: P[P[:,1]==-2.5,1]=0 
-        tri,kb=pack(OUT+id+'.bin',o,None);P=o[0][0];r=float(np.hypot(P[:,0],P[:,2]).max());J.append((id,dict(name=S.name,x=S.x,z=S.z,y=S.y,ry=0,r=round(r,1),h=round(float(P[:,1].max()),1),far=S.far,solids=S.solids,tops=S.tops,hide=getattr(S,'hide',[]),**({'near':S.near} if S.near else {}))));print(id,'tris',tri,kb//1024,'KB h',round(float(P[:,1].max()),1),'solids',len(S.solids),flush=True)
+        tri,kb=pack(OUT+id+'.bin',o,None);P=o[0][0];r=float(np.hypot(P[:,0],P[:,2]).max());J.append((id,dict(name=S.name,x=S.x,z=S.z,y=S.y,ry=0,r=round(r,1),h=round(float(P[:,1].max()),1),far=S.far,solids=S.solids,tops=S.tops,hide=getattr(S,'hide',[]),**({'near':S.near} if S.near else {}))));print(id,'tris',tri,kb//1024,'KB h',round(float(P[:,1].max()),1),'solids',len(S.solids),*(('plants',pl) if pl else ()),flush=True)
     if any(i[:4] in('wall','wire') or i=='bloom' for i in want): [ALL[k]([]) for k in('gate','gate_vip','gate_ghs','love')];ALL.update(walls_());want=[i for i in want if i!='bloom']
     if want or 'bloom' in sys.argv: [run(i,ALL[i]) for i in(sorted(ALL) if want==['walls'] else want) if want!=['walls'] or i[:4] in('wall','wire')];os.environ.get('MERGE') and merge(dict(J));return
     for id,f in ALL.items(): run(id,f)
