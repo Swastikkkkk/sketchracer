@@ -72,7 +72,7 @@ def block(name,o,holes,H,fac,towers): # towers: a, b, size along a and b, height
             lods.append(b)
         for a,e,sa,se,ht,nm,rows in towers:
             q=GU*a+GV*e;S.solid(shapely.Polygon([q+GU*u*sa/2+GV*v*se/2 for u,v in((-1,-1),(1,-1),(1,1),(-1,1))]),H+ht)
-            for k in nm: d=GU*np.cos(np.radians(k))+GV*np.sin(np.radians(k));s_=(sa if k%180 else se);w=q+d*((se if k%180 else sa)/2+.08);board(w[0],S.y+H+ht-2.6,w[1],d[0],d[1],min(s_*.8,5.4),1.1,name)
+            for k in nm: d=GU*np.cos(np.radians(k))+GV*np.sin(np.radians(k));s_=(sa if k%180 else se);w=q+d*((se if k%180 else sa)/2+.08);board(w[0],S.y+H+ht-2.6,w[1],d[0],d[1],min(s_*.86,7.),1.4,name)
         return S
     return f
 def pavil(b,x,z,y,s,h=2.55,r=None): # square kiosk on the terrace: four ochre posts, a deep white eave, a ribbed white dome

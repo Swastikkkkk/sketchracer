@@ -818,12 +818,12 @@ def ground_things():
                             f0,f1=u/3,(u+1.73)/3;g0,g1=max(f0,0),min(f1,1)
                             if g1-g0<.02: continue
                             h0,h1=.12+(g0-f0)*3,.12+(g1-f0)*3;h0,h1=(h0,h1) if sg==0 else(1.97-h0,1.97-h1);b.bar(o+(e-o)*g0+[0,h0,0],o+(e-o)*g1+[0,h1,0],.007,STEEL,(.10,.10,.10),3)
-            BE=[(a,274.45,180) for a in(88,100,113,127,136,147,161,174,188)]+[(a,247.4,0) for a in(128,146,162,178)]
+            BE=[(a,275.3,180) for a in(88,100,113,127,136,147,161,174,188)]+[(a,247.4,0) for a in(128,146,162,178)]
             for a,v,ry in BE:
                 if not free(a,v): continue
                 with b.at(*pt(a,v,0),20.7+ry): rbench(b)
                 if not l: S.solid(shapely.Polygon([np.array(loc(a+i,v+j))+O for i,j in((-.95,-.35),(.95,-.35),(.95,.35),(-.95,.35))]),.9)
-            for a,v in((94,274.6),(131.5,274.6),(168,274.6),(152,247.3)): # bins: green, domed lid, on a black stand
+            for a,v in((94,275.3),(131.5,275.3),(168,275.3),(152,247.3)): # bins: green, domed lid, on a black stand
                 with b.at(*pt(a,v,0),20.7+180):
                     G=(.012,.22,.155);b.box(.42,.62,.36,0,.22,0,13,G,taper=-.03,bottom=True);b.box(.52,.05,.46,0,.84,0,13,tuple(np.array(G)*.8));[b.box(.03,.90,.03,q,0,0,STEEL,(.03,.03,.03)) for q in(-.29,.29)];b.box(.62,.03,.05,0,.80,0,STEEL,(.03,.03,.03))
                     t=np.linspace(0,np.pi,9 if not l else 5);y_,z_=.89+.24*np.sin(t),.21*np.cos(t)
