@@ -13,16 +13,16 @@ import { Post } from './post.js';
 import { loadCars } from './carview.js';
 import { GpuClock } from './perf.js';
 export const QUALITY = {
-  low: { sn: 768, name: 'Low', rays: 0, dof: 0, sharp: 0, rain: 1200, msaa: 2, shadow: 1024, shR: 42, cube: 0, ao: 0, mb: 0, trees: .55, treeNear: 62, grass: .3, tex: 512, lod: .3, scale: .8, maxPx: 1.5e6, floor: .6 },
-  medium: { sn: 1024, cao: 1, name: 'Medium', rays: 1, dof: 1, sharp: 1, rain: 2600, msaa: 2, shadow: 2048, shR: 52, cube: 128, ao: 0, mb: 1, trees: .8, treeNear: 72, grass: .55, tex: 1024, lod: .4, scale: 1, maxPx: 1.45e6, floor: .7 },
-  high: { sn: 1536, cao: 1, name: 'High', rays: 1, dof: 1, sharp: 1, rain: 4500, msaa: 4, shadow: 3072, shR: 62, cube: 192, ao: 1, mb: 1, trees: 1, treeNear: 105, grass: 1, tex: 1024, lod: 1, scale: 1, maxPx: 2.4e6, floor: .7 },
-  ultra: { sn: 2048, cao: 1, name: 'Ultra', rays: 1, dof: 1, sharp: 1, rain: 6500, msaa: 4, shadow: 4096, shR: 78, cube: 256, ao: 1, mb: 1, trees: 1.15, treeNear: 125, grass: 1.7, tex: 1024, lod: 1.6, scale: 1, maxPx: 5e6, floor: .7 },
+  low: { sn: 768, aniso: 2, name: 'Low', rays: 0, dof: 0, sharp: 0, rain: 1200, msaa: 2, shadow: 1024, shR: 42, cube: 0, ao: 0, mb: 0, trees: .55, treeNear: 62, grass: .3, tex: 512, lod: .3, scale: .8, maxPx: 1.5e6, floor: .6 },
+  medium: { sn: 1024, aniso: 2, cao: 1, name: 'Medium', rays: 1, dof: 1, sharp: 1, rain: 2600, msaa: 2, shadow: 2048, shR: 52, cube: 128, ao: 0, mb: 1, trees: .8, treeNear: 72, grass: .55, tex: 1024, lod: .4, scale: 1, maxPx: 1.45e6, floor: .7 },
+  high: { sn: 1536, aniso: 4, cao: 1, name: 'High', rays: 1, dof: 1, sharp: 1, rain: 4500, msaa: 4, shadow: 3072, shR: 62, cube: 192, ao: 1, mb: 1, trees: 1, treeNear: 105, grass: 1, tex: 1024, lod: 1, scale: 1, maxPx: 2.4e6, floor: .7 },
+  ultra: { sn: 2048, aniso: 8, cao: 1, name: 'Ultra', rays: 1, dof: 1, sharp: 1, rain: 6500, msaa: 4, shadow: 4096, shR: 78, cube: 256, ao: 1, mb: 1, trees: 1.15, treeNear: 125, grass: 1.7, tex: 1024, lod: 1.6, scale: 1, maxPx: 5e6, floor: .7 },
 };
 const AZ = { valdorna: 2.45, costa: 0.34, redrock: 3.55 };
 export class World {
   constructor(canvas, qname) {
     const o = { alpha: false, antialias: false, depth: false, stencil: false, powerPreference: 'high-performance' }, gl = canvas.getContext('webgl2', o); if (!gl) throw new Error('webgl'); // opaque canvas: nothing for the page compositor to blend
-    this.R = new THREE.WebGLRenderer({ canvas, context: gl, ...o }); this.R.shadowMap.enabled = true; this.R.shadowMap.type = THREE.PCFShadowMap; this.R.toneMapping = THREE.NoToneMapping; this.R.outputColorSpace = THREE.LinearSRGBColorSpace; this.R.info.autoReset = false; this.R.debug.checkShaderErrors = /[?&]debug(?!&fast)/.test(location.search); /* asking for errors makes the page wait for every program, one after the other */ this.dyn = 1; this.relief = 0; this.canvas = canvas; this.clock = new GpuClock(gl);
+    this.R = new THREE.WebGLRenderer({ canvas, context: gl, ...o }); this.R.shadowMap.enabled = true; this.R.shadowMap.type = THREE.PCFShadowMap; this.R.toneMapping = THREE.NoToneMapping; this.R.outputColorSpace = THREE.LinearSRGBColorSpace; this.R.info.autoReset = false; { const C = this.R.capabilities, f = C.getMaxAnisotropy; C.getMaxAnisotropy = () => Math.min(f(), this.q?.aniso || 8); } /* a look at a picture along the ground costs up to eight looks: the plainer the preset, the fewer */ this.R.debug.checkShaderErrors = /[?&]debug(?!&fast)/.test(location.search); /* asking for errors makes the page wait for every program, one after the other */ this.dyn = 1; this.relief = 0; this.canvas = canvas; this.clock = new GpuClock(gl);
     const bf = gl.blitFramebuffer.bind(gl); gl.blitFramebuffer = (a, b, c, d, e, f, g, h, m, k) => { const P = this.post, on = P && c === P.W && d === P.H; bf(a, b, on ? P.w : c, on ? P.h : d, e, f, on ? P.w : g, on ? P.h : h, m, k); }; // resolve only the used corner
     this.cam = new THREE.PerspectiveCamera(55, 1, .22, 9000); this.cam.layers.enable(L_VIEW); this.setQuality(qname);
     canvas.addEventListener('webglcontextlost', () => this.onLost?.());
