@@ -265,7 +265,7 @@ export class Street {
     this.blobs();
   }
   // the capital region comes tile by tile: four numbers for each thing, see delhi.js
-  grow(tile, L) { for (let i = 0; i < L.length; i += 4) { const S = this.kinds[L[i]]; if (S) this.set1(S, L[i + 1] / 100, L[i + 2] / 100, L[i + 3] * PI / 180, 1, 0, tile); } }
+  grow(tile, L) { const few = this.k < 1; for (let i = 0; i < L.length; i += 4) { const S = this.kinds[L[i]]; if (S && !(few && S.K.far < 230 && S.name !== 'thela' && S.name !== 'stall' && i / 4 % 5 > 1)) /* a slow machine gets two in five of the weeds and stones */ this.set1(S, L[i + 1] / 100, L[i + 2] / 100, L[i + 3] * PI / 180, 1, 0, tile); } }
   drop(tile) { for (const [k, c] of this.chunks) if (c.tile === tile) this.chunks.delete(k); }
   set1(S, x, z, r, s, l, tile) { const key = Math.floor(x / CH) + '_' + Math.floor(z / CH); let q = this.chunks.get(key); if (!q) this.chunks.set(key, q = { tile, x: (Math.floor(x / CH) + .5) * CH, z: (Math.floor(z / CH) + .5) * CH, items: new Map(), ok: false }); let L = q.items.get(S); if (!L) q.items.set(S, L = []); const u = (k, m) => m[Math.floor(hash(x, z, k) * m.length)]; L.push({ x, z, r, s, l, y: 0, m: new Float32Array(16), a: [...u(1, S.a), hash(x, z, 3)], b: u(2, S.b) }); }
   blobs() {
