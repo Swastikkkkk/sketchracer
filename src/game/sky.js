@@ -19,6 +19,13 @@ export const DUSTY = {
   sunset: { a: [.66, .49, .39], b: [2.3, 1.22, .55], z: [.21, .27, .43], m: [.62, .52, .48], exp: 1.32, haze: .0009, k: [.95, 1, 1.05], amb: [1.26, 1.0, .82], cir: .8 },
   night: { a: [.052, .045, .038], b: [.075, .070, .066], z: [.0050, .0065, .0115], m: [.020, .021, .025], haze: .001, k: [.97, 1, 1.03], amb: [1.9, 1.8, 1.75], cir: .3 },
 };
+// Delhi: less dust in it than the desert, so more blue overhead, a greyer horizon and crisper shade
+export const DELHI = {
+  day: { ...DUSTY.day, a: [.80, .83, .86], b: [1.45, 1.36, 1.22], z: [.17, .32, .64], m: [.50, .66, .86], haze: .00042, amb: [1.12, 1.03, .94], cir: .5, exp: 1.02 },
+  late: { ...DUSTY.late, a: [.78, .77, .75], b: [1.85, 1.45, 1.0], z: [.20, .32, .58], m: [.58, .68, .80], haze: .00048, amb: [1.12, 1.03, .92], cir: .5 },
+  sunset: { ...DUSTY.sunset, a: [.58, .49, .46], b: [2.2, 1.18, .58], z: [.15, .23, .44], m: [.55, .50, .52], haze: .00050, amb: [1.12, 1.0, .92], cir: .8, exp: 1.48 },
+  night: { ...DUSTY.night, a: [.105, .080, .060], b: [.12, .095, .075], z: [.0085, .0100, .0165], m: [.042, .036, .036] },
+};
 LIGHTS.overcast.flat = 1; LIGHTS.overcast.mist = [.6, 5];
 const VS = `varying vec3 vD; void main(){ vD = ( modelMatrix * vec4( position, 0.0 ) ).xyz; vec4 p = projectionMatrix * vec4( mat3( viewMatrix ) * vD, 1.0 ); gl_Position = p.xyww; }`;
 const FS = TW + GLSL_NOISE + `varying vec3 vD; uniform sampler2D tSky; uniform float rot, gain, disc; uniform float stars; uniform vec2 mist; uniform vec3 tint, sunD, sunC, ground, hazeA, hazeB, amb, zen, mid; uniform float cir, uTime;
@@ -49,7 +56,7 @@ export async function buildSky(R, scene, id, sunAz, groundAlbedo) {
   const L = LIGHTS[id] || LIGHTS.day; MODE.night = !!L.night; MODE.wet = !!L.wet; U.uFlood.value.setRGB(...(L.night ? [6.2, 5.6, 4.7] : [0, 0, 0])); U.uHead.value.setRGB(...(L.night ? [640, 600, 530] : [0, 0, 0])); const meta = (await loadJSON('sky/sky.json'))[L.file], tex = await loadTex(`sky/${L.file}.webp`, { srgb: false, aniso: 1 }); tex.wrapS = THREE.RepeatWrapping; tex.generateMipmaps = false; tex.minFilter = THREE.LinearFilter;
   const el = L.el * Math.PI / 180, dir = new THREE.Vector3(Math.cos(sunAz) * Math.cos(el), Math.sin(el), Math.sin(sunAz) * Math.cos(el)); U.uSun.value.copy(dir);
   const tint = new THREE.Color(...(L.tint || [1, 1, 1])); const hor = new THREE.Color(...meta.hor).multiply(tint).multiplyScalar(L.sky), sun = new THREE.Color(...L.sun), skyE = new THREE.Color(...meta.skyE).multiply(tint).multiplyScalar(L.night || L.storm ? L.sky : 1);
-  U.uHazeA.value.copy(hor).lerp(skyE.clone().multiplyScalar(.36), .35); U.uHazeB.value.copy(sun).multiplyScalar(L.flat ? .3 : .22).add(hor); U.uHaze.value.set(L.haze, 0.006, 0); U.uHazeK.value.set(...(L.k || [1, 1, 1])); const D = MODE.city ? DUSTY[id] : null; if (D) { U.uHazeA.value.setRGB(...D.a); U.uHazeB.value.setRGB(...D.b); U.uHaze.value.x = D.haze; U.uHazeK.value.set(...D.k); }
+  U.uHazeA.value.copy(hor).lerp(skyE.clone().multiplyScalar(.36), .35); U.uHazeB.value.copy(sun).multiplyScalar(L.flat ? .3 : .22).add(hor); U.uHaze.value.set(L.haze, 0.006, 0); U.uHazeK.value.set(...(L.k || [1, 1, 1])); const D = MODE.city ? (MODE.delhi ? DELHI : DUSTY)[id] : null; if (D) { U.uHazeA.value.setRGB(...D.a); U.uHazeB.value.setRGB(...D.b); U.uHaze.value.x = D.haze; U.uHazeK.value.set(...D.k); }
   const ga = groundAlbedo[0] * .3 + groundAlbedo[1] * .6 + groundAlbedo[2] * .1, g = new THREE.Color(...groundAlbedo.map((v) => v * .35 + ga * .65)).multiply(sun.clone().multiplyScalar(dir.y).add(skyE)).multiplyScalar(1 / Math.PI);
   const un = { uTW: U.uTW, tSky: { value: tex }, rot: { value: sunAz - meta.az }, gain: { value: L.sky }, disc: { value: L.flat ? 0 : L.night ? 4 : 1 }, tint: { value: tint }, stars: { value: L.night ? 1 : 0 }, sunD: { value: dir }, sunC: { value: sun }, ground: { value: g }, hazeA: { value: U.uHazeA.value }, hazeB: { value: U.uHazeB.value }, amb: { value: new THREE.Vector3(...(D?.amb || [1, 1, 1])) }, zen: { value: new THREE.Vector3(...(D?.z || [0, 0, 0])) }, mid: { value: new THREE.Vector3(...(D?.m || [0, 0, 0])) }, cir: { value: D?.cir || 0 }, uTime: U.uTime, mist: { value: new THREE.Vector2(...(L.mist || [0, 1])) } };
   const mat = new THREE.ShaderMaterial({ vertexShader: VS, fragmentShader: FS, uniforms: un, defines: D ? { DUSTY: '' } : {}, side: THREE.BackSide, depthWrite: false, toneMapped: false }); const mesh = new THREE.Mesh(new THREE.SphereGeometry(1, 48, 32), mat); mesh.frustumCulled = false; mesh.renderOrder = 6; scene.add(mesh);
