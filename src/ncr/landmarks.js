@@ -83,8 +83,8 @@ function material(tint) { const key = (tint ?? 'x') + (MODE.night ? 'n' : ''); i
     rep: [['#include <roughnessmap_fragment>', 'float roughnessFactor = lR;'], ['#include <metalnessmap_fragment>', 'float metalnessFactor = lM;'], ['#include <normal_fragment_maps>', 'normal = normalize( normal + ( viewMatrix * vec4( lN, 0.0 ) ).xyz );'], ['#include <emissivemap_fragment>', 'totalEmissiveRadiance += lE;'], ['#include <lights_fragment_end>', '#include <lights_fragment_end>\n reflectedLight.indirectDiffuse *= mix( 0.50, 1.0, vC.a ); reflectedLight.indirectSpecular *= mix( 0.25, 1.0, vC.a );']] }); }
 const live = new Map(); let lx = 1e9, lz = 1e9, scene_, busy = 0, more = false;
 // adds, swaps and removes models around the camera. Returns the group once there is one
-export function addLandmarks(scene, cam, { shadows = true, scale = 1 } = {}) {
-  if (scene !== scene_) { clearLandmarks(); scene_ = scene; } if ((cam.x - lx) ** 2 + (cam.z - lz) ** 2 < 100 && !more) return; lx = cam.x; lz = cam.z; if (busy > 3) return; let next = null, nd = 1e9; more = false;
+export function addLandmarks(scene, cam, { shadows = true, scale = 1, burst = 3 } = {}) {
+  if (scene !== scene_) { clearLandmarks(); scene_ = scene; } if ((cam.x - lx) ** 2 + (cam.z - lz) ** 2 < 100 && !more) return; lx = cam.x; lz = cam.z; if (busy > burst) return; let next = null, nd = 1e9; more = false;
   for (const L of LANDMARKS) { const d = Math.hypot(L.x - cam.x, L.z - cam.z), far = L.far * scale, e = live.get(L.id); if (d > far * 1.12) { if (e) drop(L.id, e); continue; } if (!e) { if (d < far) { more = true; const w = d - L.r + (L.far < 400 ? 130 : 0); if (w < nd) { nd = w; next = L; } } continue; } if (!e.m) continue; const want = d < L.near * (e.lod ? 1 : 1.12) * scale ? 0 : 1; if (want !== e.lod) { e.lod = want; e.m.geometry = e.g[want]; } e.m.castShadow = shadows && d < L.r + 160; }
   if (next) start(scene, next); // nearest first, two at a time
 }

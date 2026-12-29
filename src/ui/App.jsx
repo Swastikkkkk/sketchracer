@@ -34,7 +34,10 @@ function Loading({ s }) { if (!s.loadTrack) return <motion.div exit={{ opacity: 
 function Menu({ game, s, view, setView, touch, tab, setTab, friends }) {
   const back = () => { if (view === 'friends') game.leaveRoom(); setView('home'); }; const full = () => (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.().catch(() => {}));
   const ink = useRef(null); useEffect(() => { if (view !== 'draw') ink.current = null; }, [view]); const [ev, setEv] = useState(null); const cur = ev || nextEvent(s.career || game.career) || EVENTS[0]; const go = async (m, e) => { if (touch) { try { await document.documentElement.requestFullscreen?.(); await screen.orientation?.lock?.('landscape'); } catch {} } game.play(m, e); };
-  useEffect(() => { game.show.side = view === 'home' ? 0 : 1; }, [view]); const C = carById(s.profile.car), F = INFO[C.id], today = useDaily();
+  const daily = useDaily(); useEffect(() => { game.show.side = view === 'home' ? 0 : 1; }, [view]);
+  const E_ = view === 'daily' ? daily : view === 'career' ? cur : null, SU = s.setup, want = CITY[view] ? null : view === 'endless' ? [SU.road || ROADS[0], SU.roadLight || 'late'] : view === 'race' || view === 'time' || view === 'drift' ? [SU.track, SU.light] : E_ ? [E_.track || SU.track, E_.light || SU.light] : [null, ''];
+  useEffect(() => { if (!want) return; const t = setTimeout(() => game.standby(...want), want[0] ? 700 : 0); return () => clearTimeout(t); }, [view, want?.[0], want?.[1]]); // what Start would load is made ready while the choices are looked at
+  const C = carById(s.profile.car), F = INFO[C.id], today = daily;
   if (CITY[view]) { setPlace(CITY[view]); return <Delhi key={view} {...{ game, s, tab, setTab, friends }} onBack={back} go={(p) => go('city', p)} race={(id) => go('trial', id)} />; }
   if (view === 'draw') return <Draw {...{ game, s }} start={ink.current} onBack={back} go={go} friends={() => { game.joinRoom(newCode()); setView('friends'); }} />;
   return (<div className="pointer-events-none absolute inset-0 flex flex-col [&_button]:pointer-events-auto [&_input]:pointer-events-auto" style={{ padding: 'max(22px,env(safe-area-inset-top)) max(24px,4vw) max(20px,env(safe-area-inset-bottom))' }}>
