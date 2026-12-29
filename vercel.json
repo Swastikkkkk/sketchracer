@@ -33,14 +33,6 @@
       "destination": "/modes.html"
     },
     {
-      "source": "/repo-run",
-      "destination": "/repo-run.html"
-    },
-    {
-      "source": "/repo-run/",
-      "destination": "/repo-run.html"
-    },
-    {
       "source": "/updates",
       "destination": "/updates.html"
     },
@@ -63,14 +55,6 @@
     {
       "source": "/privacy/",
       "destination": "/privacy.html"
-    },
-    {
-      "source": "/repo/:owner/:name",
-      "destination": "/index.html"
-    },
-    {
-      "source": "/repo/:owner/:name/",
-      "destination": "/index.html"
     },
     {
       "source": "/architecture",
@@ -277,6 +261,16 @@
     {
       "source": "/classic/:path*",
       "destination": "/",
+      "permanent": false
+    },
+    {
+      "source": "/repo-run",
+      "destination": "/lab",
+      "permanent": false
+    },
+    {
+      "source": "/repo/:path*",
+      "destination": "/lab",
       "permanent": false
     }
   ],
