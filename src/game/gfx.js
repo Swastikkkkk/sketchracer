@@ -140,10 +140,14 @@ if (!C.lights_fragment_begin.includes('skrSun')) console.warn('shadow hook missi
 C.envmap_physical_pars_fragment = C.envmap_physical_pars_fragment.replace('vec3 getIBLRadiance(', `
 #ifdef SKR_CUBE
 uniform samplerCube uCube; uniform float uCubeOn;
+float skN( vec2 p ) { vec2 i = floor( p ), f = fract( p ); f = f * f * ( 3.0 - 2.0 * f ); vec4 h = fract( sin( vec4( dot( i, vec2( 12.99, 78.23 ) ), dot( i + vec2( 1, 0 ), vec2( 12.99, 78.23 ) ), dot( i + vec2( 0, 1 ), vec2( 12.99, 78.23 ) ), dot( i + 1.0, vec2( 12.99, 78.23 ) ) ) ) * 43758.55 ); return mix( mix( h.x, h.y, f.x ), mix( h.z, h.w, f.x ), f.y ); }
+// where no live reflection is drawn, bodywork still mirrors what it drives past: a dark, uneven skyline that slides along the flanks, and the road below with its pale edge
+vec3 skSkyline( vec3 c, vec3 r, float ro ) { float l = max( length( r.xz ), 0.001 ); vec2 a = r.xz / l, w = cameraPosition.xz + a * 24.0; float y = r.y / l, th = 0.07 + 0.30 * skN( w * 0.085 ) * skN( w * 0.031 + 7.0 ) + 0.07 * skN( w * 0.45 ), s = 0.02 + ro * 0.5; c *= mix( 1.0, 0.20 + 0.10 * skN( w * 0.9 ), smoothstep( th + s, th - s, y ) * smoothstep( - 0.03 - s, 0.02, y ) ); if ( y < 0.0 ) { vec2 g = cameraPosition.xz + a * min( 0.6 / max( - y, 0.02 ), 30.0 ); c *= 0.42 + 0.35 * skN( g * 0.55 ); } return c; }
 #endif
 vec3 getIBLRadiance(`).replace('vec4 envMapColor = textureLod( envMap, envMapRotation * reflectVec, roughnessToMip( roughness ) );', `
 vec4 envMapColor = textureLod( envMap, envMapRotation * reflectVec, roughnessToMip( roughness ) );
 #ifdef SKR_CUBE
+if ( uCubeOn < 0.5 ) envMapColor.rgb = skSkyline( envMapColor.rgb, vec3( reflectVec ), roughness );
 envMapColor.rgb = mix( envMapColor.rgb, textureLod( uCube, vec3( - reflectVec.x, reflectVec.yz ), pow( roughness, 0.7 ) * 6.5 ).rgb, uCubeOn );
 #endif`);
 

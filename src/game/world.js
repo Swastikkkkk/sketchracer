@@ -15,10 +15,10 @@ import { Post } from './post.js';
 import { loadCars } from './carview.js';
 import { GpuClock } from './perf.js';
 export const QUALITY = {
-  low: { sn: 768, aniso: 2, name: 'Low', rays: 0, dof: 0, sharp: 0, rain: 1200, msaa: 2, shadow: 1024, shR: 42, cube: 0, ao: 0, mb: 0, trees: .55, treeNear: 62, grass: .3, tex: 512, lod: .3, scale: .8, maxPx: 1.1e6, floor: .6 },
-  medium: { sn: 1024, aniso: 2, cao: 1, name: 'Medium', rays: 1, dof: 1, sharp: 1, rain: 2600, msaa: 2, shadow: 2048, shR: 52, cube: 128, ao: 0, mb: 1, trees: .8, treeNear: 72, grass: .55, tex: 1024, lod: .4, scale: 1, maxPx: 1.45e6, floor: .7 },
-  high: { sn: 1536, aniso: 4, cao: 1, name: 'High', rays: 1, dof: 1, sharp: 1, rain: 4500, msaa: 4, shadow: 3072, shR: 62, cube: 192, ao: 1, mb: 1, trees: 1, treeNear: 105, grass: 1, tex: 1024, lod: 1, scale: 1, maxPx: 2.4e6, floor: .7 },
-  ultra: { sn: 2048, aniso: 8, cao: 1, name: 'Ultra', rays: 1, dof: 1, sharp: 1, rain: 6500, msaa: 4, shadow: 4096, shR: 78, cube: 256, ao: 1, mb: 1, trees: 1.15, treeNear: 125, grass: 1.7, tex: 1024, lod: 1.6, scale: 1, maxPx: 5e6, floor: .7 },
+  low: { sn: 768, aniso: 2, name: 'Low', rays: 0, dof: 0, sharp: 0, rain: 1200, msaa: 2, shadow: 1024, shR: 42, cube: 0, ao: 0, mb: 5, trees: .55, treeNear: 62, grass: .3, tex: 512, lod: .3, scale: .8, maxPx: 1.1e6, floor: .6 },
+  medium: { sn: 1024, aniso: 2, cao: 1, name: 'Medium', rays: 1, dof: 1, sharp: 1, rain: 2600, msaa: 2, shadow: 2048, shR: 52, cube: 128, ao: 0, mb: 7, trees: .8, treeNear: 72, grass: .55, tex: 1024, lod: .4, scale: 1, maxPx: 1.45e6, floor: .7 },
+  high: { sn: 1536, aniso: 4, cao: 1, name: 'High', rays: 1, dof: 1, sharp: 1, rain: 4500, msaa: 4, shadow: 3072, shR: 62, cube: 192, ao: 1, mb: 10, trees: 1, treeNear: 105, grass: 1, tex: 1024, lod: 1, scale: 1, maxPx: 2.4e6, floor: .7 },
+  ultra: { sn: 2048, aniso: 8, cao: 1, name: 'Ultra', rays: 1, dof: 1, sharp: 1, rain: 6500, msaa: 4, shadow: 4096, shR: 78, cube: 256, ao: 1, mb: 12, trees: 1.15, treeNear: 125, grass: 1.7, tex: 1024, lod: 1.6, scale: 1, maxPx: 5e6, floor: .7 },
 };
 const AZ = { valdorna: 2.45, costa: 0.34, redrock: 3.55 };
 export class World {
@@ -83,4 +83,4 @@ export class World {
 // world matrices of the visible part of a branch
 function pose(o, P) { if (o.matrixAutoUpdate) o.updateMatrix(); if (P) o.matrixWorld.multiplyMatrices(P.matrixWorld, o.matrix); else o.matrixWorld.copy(o.matrix); o.matrixWorldNeedsUpdate = false; const C = o.children; for (let i = 0; i < C.length; i++) if (C[i].visible) pose(C[i], o); }
 const rainOf = (scene, L, n) => (L.wet || L.snow ? new Rain(scene, L.storm ? Math.round(n * 1.7) : n, L) : null);
-const TV = new THREE.Vector3(), FA = new THREE.Vector3(), FB = new THREE.Vector3(), FC = new THREE.Vector3(), FAR = 1.35, RC = new THREE.Vector3(), NONE = {}, PO = {}, RAYS = { day: .10, late: .17, sunset: .20, night: .15 }; const tick = () => new Promise((r) => setTimeout(r, 0));
+const TV = new THREE.Vector3(), FA = new THREE.Vector3(), FB = new THREE.Vector3(), FC = new THREE.Vector3(), FAR = 1.35, RC = new THREE.Vector3(), NONE = {}, PO = {}, RAYS = { day: .10, late: .17, sunset: 0.12, night: .15 }; const tick = () => new Promise((r) => setTimeout(r, 0));
