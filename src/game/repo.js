@@ -1,7 +1,7 @@
 // Repo Run: a public repository as a circuit. One lap is its whole life, from the first commit to today. Busy stretches push the road outwards, commits stand
 // beside it and releases are gates over it. Everything comes from the open GitHub API, asked by the player's own browser: nothing of ours is in between, and no key.
 import * as THREE from 'three'; import { shape, encode, bare, keyOf, LANDS } from './draw.js'; import { canvasTex } from './gfx.js';
-const API = 'https://api.github.com/repos/', DAY = 864e5, MEM = new Map(), KEY = 'skgt_repo_';
+const API = 'https://api.github.com/repos/', DAY = 864e5, MEM = new Map(), KEY = 'skgt_rr2_';
 export const RUN = { slug: '' };
 // 'owner/name', or any address on the site
 export function slugOf(s) { const m = /^(?:(?:https?:\/\/)?(?:www\.)?github\.com\/|git@github\.com:)?([A-Za-z0-9](?:[A-Za-z0-9-]{0,38}))\/([A-Za-z0-9._-]{1,100}?)(?:\.git)?(?:[/?#].*)?$/.exec(String(s).trim()); return m && !/^\.+$/.test(m[2]) ? m[1] + '/' + m[2] : null; }
@@ -25,9 +25,9 @@ export async function readRepo(slug) {
 export function make(head, commits, total, rels, all) {
   const now = Date.now(), C = commits.filter((c) => c.t > 6e11 && c.t < now + DAY).sort((a, b) => a.n - b.n); if (C.length < 3) throw new Error('That one has too few commits for a lap yet.'); const ts = C.map((c) => c.t).sort((a, b) => a - b); C.forEach((c, i) => { c.t = ts[i]; }); // clocks on old machines were wrong: the order is what counts
   const t0 = ts[0], t1 = Math.max(ts[ts.length - 1], t0 + 6e4), cum = (t) => { let a = 0, b = C.length - 1; if (t <= t0) return 0; if (t >= t1) return total; while (b - a > 1) { const m = (a + b) >> 1; if (C[m].t <= t) a = m; else b = m; } return C[a].n + (C[b].n - C[a].n) * (t - C[a].t) / Math.max(1, C[b].t - C[a].t); };
-  const K = 16, act = Array.from({ length: K }, (_, i) => cum(t0 + (t1 - t0) * (i + 1) / K) - cum(t0 + (t1 - t0) * i / K)), top = Math.max(...act, 1), years = (t1 - t0) / DAY / 365;
+  const K = 20, act = Array.from({ length: K }, (_, i) => cum(t0 + (t1 - t0) * (i + 1) / K) - cum(t0 + (t1 - t0) * i / K)), top = Math.max(...act, 1), low = Math.min(...act), hash = (i) => parseInt(C[Math.floor(i * (C.length - 1) / (K - 1))].h.slice(0, 4), 16) / 65535 || 0, /* the bends in between come out of the commits' own hashes, so a steady project is no ring road */ years = (t1 - t0) / DAY / 365;
   const L = ({ JavaScript: 2, TypeScript: 2, Python: 0, Swift: 1, Go: 4, Rust: 3, C: 5, 'C++': 5, Java: 3, Kotlin: 3, Ruby: 1, PHP: 0, 'Jupyter Notebook': 0, HTML: 1, CSS: 1, Shell: 5 })[head.lang] ?? [...head.slug].reduce((s, c) => (s * 31 + c.charCodeAt(0)) % 6, 7), relief = years < 1 ? 0 : years < 5 ? 1 : 2, gap = .36; let o = null;
-  for (let q = 0; q < 7 && (!o || o.bad); q++) { const amp = 450 * (1 - q * .13), R = 500, r = [R, ...act.map((a) => R + amp * (Math.pow(a / top, .7) - .38)), R], raw = []; for (let i = 0; i < 260; i++) { const t = i / 259, u = t * (r.length - 1), k = Math.min(r.length - 2, Math.floor(u)), f = u - k, s = (1 - Math.cos(f * Math.PI)) / 2, v = r[k] + (r[k + 1] - r[k]) * s, a = Math.PI / 2 + gap + t * (Math.PI * 2 - gap * 2); raw.push([Math.cos(a) * v * 1.25, Math.sin(a) * v - (L === 1 ? 230 : 0)]); } o = shape(raw, L); }
+  for (let q = 0; q < 7 && (!o || o.bad); q++) { const amp = 450 * (1 - q * .13), R = 500, r = [R, ...act.map((a, i) => R + amp * (Math.pow((a - low) / Math.max(1, top - low), .7) * .72 - .34 + (hash(i) - .5) * .74)), R], raw = []; for (let i = 0; i < 260; i++) { const t = i / 259, u = t * (r.length - 1), k = Math.min(r.length - 2, Math.floor(u)), f = u - k, s = (1 - Math.cos(f * Math.PI)) / 2, v = r[k] + (r[k + 1] - r[k]) * s, a = Math.PI / 2 + gap + t * (Math.PI * 2 - gap * 2); raw.push([Math.cos(a) * v * 1.25, Math.sin(a) * v - (L === 1 ? 230 : 0)]); } o = shape(raw, L); }
   if (o.bad) throw new Error('That history does not make a drivable road. Try another.');
   const id = encode(o.pts, L, relief, head.slug.split('/')[1].replace(/[._]/g, ' '));
   // what stands where. t of the lap is time of the calendar
