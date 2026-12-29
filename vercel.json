@@ -41,6 +41,14 @@
       "destination": "/index.html"
     },
     {
+      "source": "/fold",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/fold/",
+      "destination": "/index.html"
+    },
+    {
       "source": "/delhi",
       "destination": "/index.html"
     },
