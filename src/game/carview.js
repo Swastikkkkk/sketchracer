@@ -62,7 +62,11 @@ vec3 partHub( float id ) { return id < 0.5 ? vec3( 0.0 ) : uHub[ int( mod( id - 
 const V_NOR = 'vec3 objectNormal = partRot( normal, aMat.z );\n';
 const V_POS = /* glsl */`vec3 transformed = position; vDm = 0.0; if ( uDn > 0.5 && aMat.z < 0.5 ) transformed += dented( position ); vO = position; vON = normal; vL = aMat.x > 21.5 ? position - uPiv - vec3( 0.0, 0.088, 0.19 ) : position; vAO = pow( aMat.y / 255.0, 0.8 ); if ( aMat.z > 8.5 ) { transformed = partRot( position - uPiv, aMat.z ) + uPiv; } else if ( aMat.z > 0.5 ) { vec3 h = partHub( aMat.z ); int wi = int( mod( aMat.z - 0.5, 4.0 ) ); vL = position - h; vec3 r = partRot( vL, aMat.z ); transformed = r + h; transformed.y += uW[ wi ].x; vAO *= 1.0 - 0.42 * smoothstep( - 0.05, h.y * 1.02, r.y ) * smoothstep( 0.13, - 0.02, sign( h.x ) * r.x ); }`;
 // occlusion for baked cars: dims bounce light fully, reflections by how open the surface is, direct light a little
-const AO = [['#include <aomap_fragment>', /* glsl */`{ float ao = vAO; float nv = saturate( dot( geometryNormal, geometryViewDir ) ); reflectedLight.indirectDiffuse *= ao; reflectedLight.directDiffuse *= mix( 1.0, ao, 0.35 ); float so = saturate( pow( nv + ao, 1.6 ) - 1.0 + ao ); reflectedLight.indirectSpecular *= so;
+const AO = [['#include <aomap_fragment>', /* glsl */`{ float ao = vAO; float nv = saturate( dot( geometryNormal, geometryViewDir ) ); reflectedLight.indirectDiffuse *= ao; reflectedLight.directDiffuse *= mix( 1.0, ao, 0.35 ); float so = saturate( pow( nv + ao, 1.6 ) - 1.0 + ao ); float sl = 1.0 - 0.94 * smoothstep( 0.10, 0.45, geometryRoughness ); reflectedLight.indirectSpecular *= so * sl; reflectedLight.directSpecular *= sl; /* a bevel thinner than a pixel would flash white, one dot at a time */
+#ifdef USE_CLEARCOAT
+clearcoatSpecularDirect *= sl; clearcoatSpecularIndirect *= sl;
+#endif
+
   #ifdef USE_CLEARCOAT
   clearcoatSpecularIndirect *= 1.2 * saturate( pow( nv + ao, 1.2 ) - 1.0 + ao );
   #endif

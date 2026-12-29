@@ -13,12 +13,12 @@ export class Showroom {
     const lay = (i) => { const o = P[i], t = P[(i + 2) % N], u = P[(i + N - 2) % N], l = Math.hypot(t[0] - u[0], t[1] - u[1]) || 1, sx = (t[0] - u[0]) / l, sz = (t[1] - u[1]) / l; return [...P.slice(i), ...P.slice(0, i + 1)].map((q) => { const x = (q[0] - o[0]) * k, z = (q[1] - o[1]) * k; return [x * sz - z * sx, x * sx + z * sz]; }); };
     const D = 9, S = Math.sin(.6), Q = Math.cos(.6), pt = Math.atan(1.8 / D), cp = Math.cos(pt), sp = Math.sin(pt); let best = -1e9;
     for (let i = 0; i < N; i += 3) { const L = lay(i); let f = 0, x0 = 1, x1 = -1, y0 = 1, y1 = -1; for (let j = 0; j < N; j += 4) { const x = L[j][0] - S * D, z = L[j][1] - Q * D, r = x * Q - z * S, w = -x * S - z * Q, e = w * cp + 2.1 * sp; if (e < 1) { f -= 1; continue; } const X = r / e / .443 + .32, Y = (w * sp - 2.1 * cp) / e / .249; if (X < -.12 && Y < .12) f -= 3; else if (Y < -.9 || X < -1 || X > 1) f -= .4; else { x0 = Math.min(x0, X); x1 = Math.max(x1, X); y0 = Math.min(y0, Y); y1 = Math.max(y1, Y); } } f += 14 * Math.max(0, x1 - x0) + 30 * Math.max(0, y1 - y0); if (f > best) { best = f; this.line = L; } }
-    this.ip = 0; this.it = 0; if (this.itex) { this.ig.clearRect(0, 0, 2048, 2048); this.itex.needsUpdate = true; }
+    this.ip = 0; this.it = 0; this.il = 0; if (this.itex) { this.ig.clearRect(0, 0, 2048, 2048); this.itex.needsUpdate = true; }
   }
   drawInk(dt) {
     const L = this.line; if (!L || !this.floor) return; if (!this.itex) { const C = document.createElement('canvas'); C.width = C.height = 2048; this.ig = C.getContext('2d'); this.itex = new THREE.CanvasTexture(C); this.itex.anisotropy = 8; this.itex.flipY = false; this.floor.material.uniforms.uInk.value = this.itex; }
     this.floor.material.uniforms.uInkK.value = this.ik += ((this.front ? 1 : 0) - this.ik) * (1 - Math.exp(-dt * 5)); if (!this.front || this.ip >= L.length - 1) return;
-    this.it += Math.min(dt, .25); const x = matchMedia('(prefers-reduced-motion: reduce)').matches ? 1 : clamp((this.it - .25) / 1.9, 0, 1), e = x * x * (3 - 2 * x), to = Math.floor(e * (L.length - 1)); if (to <= this.ip) return;
+    this.it += this.il ? Math.min((performance.now() - this.il) / 1000, 1.2) : 0; this.il = performance.now(); /* real time: a slow start must not leave it half drawn */ const x = matchMedia('(prefers-reduced-motion: reduce)').matches ? 1 : clamp((this.it - .25) / 1.9, 0, 1), e = x * x * (3 - 2 * x), to = Math.floor(e * (L.length - 1)); if (to <= this.ip) return;
     const g = this.ig, m = 2048 / 40; g.lineJoin = g.lineCap = 'round'; g.strokeStyle = '#fff'; g.lineWidth = .24 * m; g.beginPath(); for (let i = this.ip; i <= to; i++) g.lineTo(1024 + L[i][0] * m, 1024 + L[i][1] * m); g.stroke(); this.ip = to; this.itex.needsUpdate = true;
   }
   // after the GPU lost everything
