@@ -1,6 +1,14 @@
 {
   "rewrites": [
     {
+      "source": "/repo/:owner/:name",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/repo/:owner/:name/",
+      "destination": "/index.html"
+    },
+    {
       "source": "/architecture",
       "destination": "/architecture.html"
     },
