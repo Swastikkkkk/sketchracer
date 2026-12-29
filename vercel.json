@@ -1,6 +1,70 @@
 {
   "rewrites": [
     {
+      "source": "/guide",
+      "destination": "/guide.html"
+    },
+    {
+      "source": "/guide/",
+      "destination": "/guide.html"
+    },
+    {
+      "source": "/cars",
+      "destination": "/cars.html"
+    },
+    {
+      "source": "/cars/",
+      "destination": "/cars.html"
+    },
+    {
+      "source": "/circuits",
+      "destination": "/circuits.html"
+    },
+    {
+      "source": "/circuits/",
+      "destination": "/circuits.html"
+    },
+    {
+      "source": "/modes",
+      "destination": "/modes.html"
+    },
+    {
+      "source": "/modes/",
+      "destination": "/modes.html"
+    },
+    {
+      "source": "/repo-run",
+      "destination": "/repo-run.html"
+    },
+    {
+      "source": "/repo-run/",
+      "destination": "/repo-run.html"
+    },
+    {
+      "source": "/updates",
+      "destination": "/updates.html"
+    },
+    {
+      "source": "/updates/",
+      "destination": "/updates.html"
+    },
+    {
+      "source": "/about",
+      "destination": "/about.html"
+    },
+    {
+      "source": "/about/",
+      "destination": "/about.html"
+    },
+    {
+      "source": "/privacy",
+      "destination": "/privacy.html"
+    },
+    {
+      "source": "/privacy/",
+      "destination": "/privacy.html"
+    },
+    {
       "source": "/repo/:owner/:name",
       "destination": "/index.html"
     },
