@@ -14,7 +14,7 @@ export const U = { // uniforms shared by every material
 // The main pass stores colour as c / ( 1 + max ), undone after the multisample resolve. Averaging that instead of raw HDR keeps an edge between a highlight
 // and a dark wall smooth: one bright sample no longer turns the whole pixel white. Off (0) while rendering reflection probes. Additive effects blend with 1 - src.
 export const TW = 'uniform float uTW; vec3 tw( vec3 c ) { return c / ( 1.0 + uTW * max( c.r, max( c.g, c.b ) ) ); }\n';
-export const MODE = { night: false, wet: false, city: false };
+export const MODE = { night: false, wet: false, city: false, lab: null }; // lab: which of the Lab's highways this is
 const C = THREE.ShaderChunk;
 C.common += /* glsl */`
 #ifdef SKR
