@@ -57,6 +57,8 @@ export function shape(raw, land) {
 export function encode(pts, land, relief, name = '') { // fewer points on the straights, more in the corners
   const n = pts.length, keep = []; let last = -9; for (let i = 0; i < n; i++) { const r = Math.min(radius(pts[(i - 2 + n) % n], pts[i], pts[(i + 2) % n]), radius(pts[(i - 1 + n) % n], pts[(i + 1) % n], pts[(i + 3) % n])), g = r < 40 ? 1 : r < 90 ? 2 : r < 260 ? 4 : 7; if (i - last >= g) { keep.push(pts[i]); last = i; } } if (keep.length > 4 && D(keep[0], keep[keep.length - 1]) < STEP * .8) keep.pop();
   let o = 'x1' + A[land] + A[relief]; for (const q of keep) for (const v of q) { const k = Math.max(0, Math.min(4095, Math.round(v / Q) + 2048)); o += A[k >> 6] + A[k & 63]; } name = clean(name).trim(); return name ? o + '.' + name : o; }
+// points that are already chosen, packed as they are
+export const trackCode = (pts, land, relief, name) => { let o = 'x1' + A[land] + A[relief]; for (const q of pts) for (const v of q) { const k = Math.max(0, Math.min(4095, Math.round(v / Q) + 2048)); o += A[k >> 6] + A[k & 63]; } return o + '.' + clean(name).trim(); };
 const cache = new Map();
 export function decode(id) {
   id = String(id); if (cache.has(id)) return cache.get(id); if (!isDrawn(id)) return null; const c = bare(id), li = IX[c[2]], re = IX[c[3]], b = TRACKS[li], n = (c.length - 4) / 4; if (!b || !RELIEF[re] || n < 6 || n % 1 || n > 360) return null; const P = []; for (let i = 0; i < n; i++) { const g = (k) => ((IX[c[k]] << 6 | IX[c[k + 1]]) - 2048) * Q, x = g(4 + i * 4), z = g(6 + i * 4); if (!(Math.abs(x) <= LIM + 60 && Math.abs(z) <= LIM + 60)) return null; P.push([x, z]); }
