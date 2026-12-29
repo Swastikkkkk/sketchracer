@@ -42,7 +42,7 @@ export class World {
     for (const g of this.grass) g.full = g.geometry.instanceCount; for (const m of [...this.grass, this.skids.mesh, this.flames.mesh, this.fx.mesh, this.fx.spark, this.rain?.mesh]) if (m) viewOnly(m); this.shadows();
     // reflections
     const size = q.cube || 128; this.cubeRT = new THREE.WebGLCubeRenderTarget(size, { type: THREE.HalfFloatType, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter }); this.cube = new THREE.CubeCamera(.4, 6000, this.cubeRT); U.uCube.value = null; U.uCubeOn.value = 0;
-    if (def.lake || def.sea) { this.waterRT = new THREE.WebGLCubeRenderTarget(256, { type: THREE.HalfFloatType, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter }); this.mirror(); this.water = buildWater(t, scene, this.sky, this.waterRT.texture); this.water.renderOrder = 5; }
+    if (def.lake || def.sea) { await Promise.race([this.R.compileAsync(scene, this.cam), new Promise((r) => setTimeout(r, 15000))]); /* the reflection is the first picture drawn of this place: with its shaders not ready the whole page stood still for seconds */ if (scene !== this.scene) return t; this.waterRT = new THREE.WebGLCubeRenderTarget(256, { type: THREE.HalfFloatType, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter }); this.mirror(); this.water = buildWater(t, scene, this.sky, this.waterRT.texture); this.water.renderOrder = 5; }
     scene.updateMatrixWorld(true); scene.matrixWorldAutoUpdate = false; for (const c of scene.children) c.still = true; scene.traverse((o) => { o.matrixAutoUpdate = false; }); step('Warming up', .92); await tick(); this.frame = 0; this.lamp = 0; if (this.relief) this.setRelief(this.relief); return t;
   }
   // the real city: no circuit, streamed tiles instead

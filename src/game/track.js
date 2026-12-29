@@ -78,15 +78,17 @@ export class Track {
     return h;
   }
   buildHash() {
-    const c = this.hc = 20, m = this.hm = new Map();
+    const c = this.hc = 20, m = this.hm = new Map(); this.r0 = new Map();
     for (let i = 0; i < this.n; i += 2) { const key = Math.floor(this.x[i] / c) * 10007 + Math.floor(this.z[i] / c); let a = m.get(key); if (!a) m.set(key, (a = [])); a.push(i); }
   }
   // nearest centreline index, whole-map search out to about maxR
+  // the rings of squares are walked outwards. How far out the first one with road in it lies is the same for a whole square, so it is remembered (r0): most of the land is far from any road
+  first(cx, cz) { const k = cx * 10007 + cz; let r = this.r0.get(k); if (r !== undefined) return r; for (r = 0; r <= 8; r++) for (let a = -r; a <= r; a++) for (let b = -r; b <= r; b += a === -r || a === r || !r ? 1 : 2 * r) if (this.hm.has((cx + a) * 10007 + cz + b)) { this.r0.set(k, r); return r; } this.r0.set(k, 9); return 9; }
   find(x, z, maxR = 60) {
     const c = this.hc, cx = Math.floor(x / c), cz = Math.floor(z / c), R = Math.ceil(maxR / c); let best = -1, bd = 1e18;
-    for (let r = 0; r <= R; r++) {
+    for (let r = this.first(cx, cz); r <= R; r++) {
       if (best >= 0 && (r - 1) * c > Math.sqrt(bd)) break;
-      for (let a = -r; a <= r; a++) for (let b = -r; b <= r; b++) { if (Math.max(Math.abs(a), Math.abs(b)) !== r) continue; const l = this.hm.get((cx + a) * 10007 + cz + b); if (l) for (const i of l) { const e = DM.sq((this.x[i] - x)) + DM.sq((this.z[i] - z)); if (e < bd) { bd = e; best = i; } } }
+      for (let a = -r; a <= r; a++) for (let b = -r; b <= r; b += a === -r || a === r || !r ? 1 : 2 * r) { const l = this.hm.get((cx + a) * 10007 + cz + b); if (l) for (const i of l) { const e = DM.sq((this.x[i] - x)) + DM.sq((this.z[i] - z)); if (e < bd) { bd = e; best = i; } } }
     }
     return best;
   }
