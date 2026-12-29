@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://sketchracer.com/sitemap.xml
+Sitemap: https://www.sketchracer.com/sitemap.xml
