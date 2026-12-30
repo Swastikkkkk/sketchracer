@@ -160,13 +160,15 @@ export class Track {
     this.kL = Float32Array.from(blurLoop(L, 2, 2)); this.kR = Float32Array.from(blurLoop(R, 2, 2));
   }
   // ---- height field --------------------------------------------------------
-  buildField() {
+  buildField() { for (const _ of this.fieldRows()); }
+  // row by row, so that a page can breathe between them
+  *fieldRows() {
     const N = GRID + 1, H = this.H = new Float32Array(N * N), D = this.D = new Float32Array(N * N), o = {};
-    for (let b = 0; b < N; b++) for (let a = 0; a < N; a++) {
+    for (let b = 0; b < N; b++) { yield b; for (let a = 0; a < N; a++) {
       const x = a * CELL - WORLD / 2, z = b * CELL - WORLD / 2; let h = this.natural(x, z), dist = 999; const F = this.field, i = this.find(x, z, F ? 130 : 90);
       if (i >= 0) { this.locate(x, z, i, o); const hw = this.at(this.hw, o), lim = this.at(o.d > 0 ? this.bL : this.bR, o); const e = Math.abs(o.d); dist = e - hw; const c = this.corridorY(o); let t = smooth(lim + 1, lim + (F ? 74 : 46), e); if (F) t *= 1 - this.level(o, e - lim); h = lerp(c, h, t); if (this.def.lake || this.def.sea) h = t < .55 ? Math.max(h, this.waterY + 1 - 8 * t) : h; }
       H[b * N + a] = h; D[b * N + a] = dist;
-    }
+    } }
   }
   // even ground for the paddock and the stands beside the start, 0 to 1
   level(o, e) { if (this.def.road) return 0; const s = o.s > this.length / 2 ? o.s - this.length : o.s; return (o.d < 0 ? smooth(-60, -22, s) * smooth(240, 200, s) * smooth(86, 50, e) : smooth(-160, -128, s) * smooth(310, 282, s) * smooth(84, 62, e)); }

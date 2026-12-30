@@ -1086,21 +1086,22 @@ def walls_(): # the boundary in pieces of a square each, and what grows over it 
             for j in range(m): s,t=a+(e-a)*j/m,a+(e-a)*(j+1)/m;c=(s+t)/2;(far if k[:3]=='far' else cells).setdefault((int(c[0]//220),int(c[1]//220)),[]).append((shapely.LineString([s,t]),k))
     from bloom import bloom;bloom(W_+F_,E,dem,GATES,P_);return {'wiregate':wiregate,**{f'wall{100+i}':wall(l,100+i,c) for i,(c,l) in enumerate(sorted(far.items()))},**{f'wall{i}':wall(l,i) for i,(c,l) in enumerate(sorted(cells.items()))}}
 def merge(J): # with MERGE=1 the index and the collision lines follow the models rebuilt one by one, enough to look at them in the game
-    I=json.load(open(OUT+'index.json'));I['lm']={**{k:v for k,v in I['lm'].items() if not(k[:4]=='wall' and k[4:].isdigit() and int(k[4:])>=100)},**J};json.dump(I,open(OUT+'index.json','w'),separators=(',',':'));X=json.load(open(P_+'/extra.json'));s={tuple(f) for f in X['fence']};near=lambda b:any(b[-1]==n[-1] and np.hypot(b[0]-n[0],b[2]-n[2])<34 for n in BOARDS);X['boards']=[b for b in X['boards'] if not near(b)]+BOARDS;X['gates']=[g for g in X['gates'] if not any(np.hypot(g[0]-n[0],g[1]-n[1])<2 for n in GLIST)]+GLIST;X['fence']+=[f for f in FENCE if tuple(f) not in s];json.dump(X,open(P_+'/extra.json','w'),separators=(',',':'),ensure_ascii=False)
+    I=json.load(open(OUT+'index.json'));I['lm']={**{k:v for k,v in I['lm'].items() if k in J or not(k[:4]=='wall' and k[4:].isdigit() and any(j[:4]=='wall' for j in J))},**J};json.dump(I,open(OUT+'index.json','w'),separators=(',',':'));X=json.load(open(P_+'/extra.json'));s={tuple(f) for f in X['fence']};near=lambda b:any(b[-1]==n[-1] and np.hypot(b[0]-n[0],b[2]-n[2])<34 for n in BOARDS);X['boards']=[b for b in X['boards'] if not near(b)]+BOARDS;X['gates']=[g for g in X['gates'] if not any(np.hypot(g[0]-n[0],g[1]-n[1])<2 for n in GLIST)]+GLIST;X['fence']=FENCE+[f for f in X['fence'] if np.hypot(f[0]-60,f[1])>900] if any(j[:4]=='wall' for j in J) else X['fence']+[f for f in FENCE if tuple(f) not in s];json.dump(X,open(P_+'/extra.json','w'),separators=(',',':'),ensure_ascii=False)
 def main():
     R1,R2,R3=ring('1165313085'),ring('1165312335'),ring('1244851612')
     ALL={'ab1':ab('Academic Block 1','1165313085',['1165313084'],16.2,4,(inward(R1,(43,81),4.2),9.5,(90,180)),20.7),'ab2':ab('Academic Block 2','1165312335',['1165312334'],17.4,4,(inward(R2,(214,9),4.2),9.5,(90,180)),20.7),'ab3':ab('Academic Block 3','1244851612',[],16.2,4,(inward(R3,(31,-225),4.2),9.5,(0,270)),20.7),
     'lhc':lhc,'admin':admin,'knowledge':knowledge,'mess':mess}
     # the main gate stands where the campus road leaves Manipal University Road, the ceremonial one on Vinayak Marg in front of the portico
     ALL['gate']=None;ALL.update(vip_all());ALL.update(college_all());ALL['ab3']=ab3;ALL.update(road_all())
-    ALL.update(ground_things());ALL.update(wild_all());ALL.update(spots_all());ALL.update(market_all());ALL.update(ghs_all());ALL.update({f'hot{i}':spot(n,x,z,face(E,x,z),PLACED[k]) if k in PLACED else hotspot(n,k,x,z,r) for i,(n,k,x,z,r) in enumerate(hot(E))});from grounds import WG_PATHS,WG_PLAZA;WALK=[[*a,*b,w] for P,w in WG_PATHS for a,b in zip(P[:-1],P[1:])]+[[-58,-54,-57,-64.5,3.1]]
+    ALL.update(ground_things());ALL.update(wild_all());ALL.update(spots_all());ALL.update(market_all());ALL.update(ghs_all());ALL.update(street_all());ALL.update({f'hot{i}':spot(n,x,z,face(E,x,z),PLACED[k]) if k in PLACED else hotspot(n,k,x,z,r) for i,(n,k,x,z,r) in enumerate(hot(E))});from grounds import WG_PATHS,WG_PLAZA;WALK=[[*a,*b,w] for P,w in WG_PATHS for a,b in zip(P[:-1],P[1:])]+[[-58,-54,-57,-64.5,3.1]]
     J=[];want=sys.argv[2:]
     def run(id,f):
         L=[];S=f(L);pl=take(id,S,P_+'/plants.json',bool(want));[b.V or b.tri([[(0,-.4,0),(.02,-.4,0),(0,-.4,.02)]],GRASS) for b in L];o=[finish(b,40 if i==0 else 20,16) for i,b in enumerate(L)]
         if S.y==0: 
             for P,*_ in o: P[P[:,1]==-2.5,1]=0 
         tri,kb=pack(OUT+id+'.bin',o,None);P=o[0][0];r=float(np.hypot(P[:,0],P[:,2]).max());J.append((id,dict(name=S.name,x=S.x,z=S.z,y=S.y,ry=0,r=round(r,1),h=round(float(P[:,1].max()),1),far=S.far,solids=S.solids,tops=S.tops,hide=getattr(S,'hide',[]),**({'near':S.near} if S.near else {}))));print(id,'tris',tri,kb//1024,'KB h',round(float(P[:,1].max()),1),'solids',len(S.solids),*(('plants',pl) if pl else ()),flush=True)
-    if any(i[:4] in('wall','wire') or i=='bloom' for i in want): [ALL[k]([]) for k in('gate','gate_vip','gate_ghs','love')];ALL.update(walls_());want=[i for i in want if i!='bloom']
+    if any(i[:4] in('wall','wire') or i=='bloom' for i in want): [ALL[k]([]) for k in('gate','gate_vip','gate_ghs','love','jgate')];ALL.update(walls_());want=[i for i in want if i!='bloom']
+    if want==['walls']: want=[i for i in sorted(ALL) if i[:4] in('wall','wire')]+['wild'] # its cane fence is a wall to the car too
     if want or 'bloom' in sys.argv: [run(i,ALL[i]) for i in(sorted(ALL) if want==['walls'] else want) if want!=['walls'] or i[:4] in('wall','wire')];os.environ.get('MERGE') and merge(dict(J));return
     for id,f in ALL.items(): run(id,f)
     for id,f in walls_().items(): run(id,f)
@@ -1116,4 +1117,4 @@ if __name__=='__main__':
             for p in shapely.get_parts(x): p.geom_type=='Point' and np.hypot(p.x,p.y)<500 and print('crossing',e[2],e[7],round(p.x,1),round(p.y,1),e[8][0].round(),e[8][-1].round())
     GX=GZ=GR=VX=VZ=VR=0
     if os.environ.get('LOOK'): sys.exit()
-    exec(open(H_+'/gates.py').read());exec(open(H_+'/wild.py').read());exec(open(H_+'/spots.py').read());exec(open(H_+'/market.py').read());exec(open(H_+'/vip.py').read());exec(open(H_+'/college.py').read());exec(open(H_+'/blocks3.py').read());exec(open(H_+'/road.py').read());exec(open(H_+'/ghs.py').read());main()
+    exec(open(H_+'/gates.py').read());exec(open(H_+'/wild.py').read());exec(open(H_+'/spots.py').read());exec(open(H_+'/market.py').read());exec(open(H_+'/vip.py').read());exec(open(H_+'/college.py').read());exec(open(H_+'/blocks3.py').read());exec(open(H_+'/road.py').read());exec(open(H_+'/ghs.py').read());exec(open(H_+'/street.py').read());main()

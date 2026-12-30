@@ -17,3 +17,8 @@ export function vnoise(x, y, s = 0) {
 }
 export function fbm(x, y, oct = 5, s = 0) { let a = 0.5, f = 0, n = 0; for (let i = 0; i < oct; i++) { f += a * vnoise(x, y, s + i * 17); n += a; a *= 0.5; const t = x * 1.62 - y * 1.18; y = x * 1.18 + y * 1.62; x = t; } return f / n; }
 export function ridged(x, y, oct = 5, s = 0) { let a = 0.5, f = 0, n = 0, w = 1; for (let i = 0; i < oct; i++) { let v = 1 - Math.abs(vnoise(x, y, s + i * 13)); v *= v; f += a * v * w; n += a; w = clamp(v * 1.6, 0, 1); a *= 0.5; const t = x * 1.62 - y * 1.18; y = x * 1.18 + y * 1.62; x = t; } return f / n; }
+
+// Loading in small bites: long work asks due() now and then and awaits rest() when it is time to let the page draw, play sound and answer a click
+let bite = 0; const port = typeof MessageChannel === 'undefined' || typeof document === 'undefined' ? null : new MessageChannel(), queue = []; if (port) port.port1.onmessage = () => { bite = performance.now(); queue.shift()?.(); };
+export const due = () => performance.now() - bite > 14;
+export const rest = () => new Promise((r) => { if (!port) return r(); queue.push(r); port.port2.postMessage(0); });

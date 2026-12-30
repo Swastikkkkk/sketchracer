@@ -7,12 +7,16 @@ const near0 = (x, z, r) => Math.hypot(x - 60, z - 10) < r;
 export const APRON = [246.5, 211, 16];
 export function kerb(name, cls, x, z, west) {
   if (name === 'Vinayak Marg' ? west && z > 199 && z < 234 : cls === 8 && (Math.hypot(x - APRON[0], z - APRON[1]) < APRON[2] - 5 || Math.hypot(x - 12, z - 118) < 21)) return 3; // the ceremonial gate and the Main Gate
-  if (name === 'Manipal University Road') return west ? (z > -335 && z < 285 ? 2 : 0) : (z > 98 && z < 154 ? 3 : z > -2 && z < 425 ? 2 : 0); // 3: the tar runs up to the court of the Main Gate
+  if (name === 'Manipal University Road') return west ? (Math.hypot(x - 57, z - 268) < 11 ? 3 : 0) || (z > -335 && z < 285 ? 2 : 0) : (z > 98 && z < 154 ? 3 : z > -2 && z < 425 ? 2 : 0); // 3: the tar runs up to the court of the Main Gate
   if (name === 'Vinayak Marg') return z > (west ? -100 : -12) && z < 430 ? 2 : 0;
   return cls === 8 && near0(x, z, 430) ? 1 : 0;
 }
 // how wide the footpath of poured concrete is, kerb to wall; 0 where the path is of blocks. Its tree pits are in tools/muj/pits.py too
 export const poured = (name, z, west) => name !== 'Vinayak Marg' ? 0 : !west ? 3.4 : z > 184 && z < 234 ? 3.0 : 4.6;
+// the kerb before B8 to B10 stands back from the tar: a bay of sand where buses and taxis wait (Street View, April 2026)
+export const bay = (name, z, west) => { if (!west || name !== 'Manipal University Road') return 0; const u = Math.min(1, Math.max(0, Math.min((z + 112) / 14, (6 - z) / 14))); return 4.2 * u * u * (3 - 2 * u); };
+// lamp posts: along the campus on its own side of the road, one here and there on the way to the highway, none in the village and on the north road
+export const lamp = (name, z, west, k) => name === 'Vinayak Marg' ? true : name === 'Manipal University Road' ? west && z > -335 : name === 'Dahmi Kalan Road' ? k % 3 === 0 && !west && (z < 990 || z > 1050) : name !== '';
 export const q4 = (g, A, B, y0a, y1a, y0b, y1b, nx, nz, a, kd, st, l) => { const i = g.v(A[0], y0a, A[1], nx, 0, nz, a, 0, l, y1a - y0a, kd, 0, st, 0), j = g.v(B[0], y0b, B[1], nx, 0, nz, a + l, 0, l, y1b - y0b, kd, 0, st, 0), k = g.v(B[0], y1b, B[1], nx, 0, nz, a + l, y1b - y0b, l, y1b - y0b, kd, 0, st, 0), m = g.v(A[0], y1a, A[1], nx, 0, nz, a, y1a - y0a, l, y1a - y0a, kd, 0, st, 0); g.q(i, j, k, m); g.q(i, m, k, j); };
 export const slab = (g, A, B, d, y0a, ya, y0b, yb, kd, st, a) => { const ex = B[0] - A[0], ez = B[1] - A[1], l = Math.hypot(ex, ez) || 1, nx = ez / l, nz = -ex / l, o = d / 2, P = (p, s) => [p[0] + nx * o * s, p[1] + nz * o * s]; const f = (s) => { const p = P(A, s), q = P(B, s), v = [[p, y0a, 0, 0], [q, y0b, l, 0], [q, yb, l, yb - y0b], [p, ya, 0, ya - y0a]].map(([c, y, u, h]) => g.v(c[0], y, c[1], nx * s, 0, nz * s, a + u, h, l, ya - y0a, kd, 0, st, 0)); s > 0 ? g.q(v[0], v[3], v[2], v[1]) : g.q(v[0], v[1], v[2], v[3]); }; f(1); f(-1);
     const T = [P(A, 1), P(B, 1), P(B, -1), P(A, -1)].map((c, i) => g.v(c[0], i === 0 || i === 3 ? ya : yb, c[1], 0, 1, 0, a + (i === 1 || i === 2 ? l : 0), 9, l, 9, kd, 0, st, 0)); g.q(T[0], T[3], T[2], T[1]); for (const [p, y0, y1, s] of [[A, y0a, ya, -1], [B, y0b, yb, 1]]) { const u = P(p, 1), w = P(p, -1), v = [[u, y0, 0], [w, y0, 0], [w, y1, y1 - y0], [u, y1, y1 - y0]].map(([c, y, h], i) => g.v(c[0], y, c[1], ex / l * s, 0, ez / l * s, i === 0 || i === 3 ? 0 : d, h, d, y1 - y0, kd, 0, st, 0)); s > 0 ? g.q(v[0], v[3], v[2], v[1]) : g.q(v[0], v[1], v[2], v[3]); } };

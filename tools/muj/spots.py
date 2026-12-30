@@ -313,12 +313,11 @@ def mystery(b,rng,H):
 # ---------------------------------------------------------------- Janak's corner: the striped cart, the purple counter, the long tin roof with the hostel's board
 def janak(b,rng,H):
     l=b.lod;sg=H['sign'];OR=(.66,.27,.035)
-    with b.at(-5.4,.32,1.6,14): # cart
+    with b.at(3.75,.32,1.25,6): # cart
         n=6 if not l else 3;[b.box(1.7/n,2.05,1.15,-.85+(i+.5)*1.7/n,.12,0,PLASTER,OR if i%2==0 else (.68,.66,.60),bottom=True) for i in range(n)];b.box(1.95,.08,1.4,0,2.17,0,PLASTER,(.62,.60,.55),bottom=True);b.box(1.78,.05,.3,0,.95,.62,PLASTER,(.6,.58,.54),bottom=True);l or poster(b,.42,.62,.35,1.35,.60,'food',rng,(.07,.06,.05));l or [b.lathe([(.0,-.02)],4)] if 0 else None
         for sx in(-.55,.55):
             for sz in(-.5,.5): a=np.arange(13)/12*2*np.pi;O=np.stack([sx+.2*np.cos(a),-.12+.2*np.sin(a),0*a+sz],1);T=np.stack([np.tile([[sx,-.12,sz]],(12,1)),O[:-1],O[1:]],1);b.tri(T,PLASTER,BLK);b.tri(T[:,::-1],PLASTER,BLK)
-    H['solid'](-5.4,1.6,1.9,1.4,2.2,14)
-    [b.box(.62,.42,.42,-7.0,k*.43,1.0,CONC,(.50,.45,.38)) for k in range(4)];l or [b.box(.09,.09,.02,-7.0+u,k*.43+.12+v,1.22,PLASTER,(.10,.08,.07),bottom=True) for k in range(4) for u in(-.18,0,.18) for v in(0,.16)] # pierced blocks stacked up
+    H['solid'](3.75,1.25,1.9,1.4,2.2,6)
     # counter: purple fascia on three sides, cream door, pink bench
     b.box(6.2,2.35,.08,-.6,0,-2.7,PLASTER,(.10,.07,.12));b.box(.08,2.3,2.8,-3.7,0,-1.3,PLASTER,PUR);b.box(.08,2.3,2.8,2.5,0,-1.3,PLASTER,PUR);b.box(6.3,.66,.09,-.6,2.02,.12,PLASTER,PUR,bottom=True);sg("Let's get",-1.4,.18,2.50,1.2,.24);sg('SOCIAL',-1.4,.18,2.24,1.35,.34);l or [b.box(rng.uniform(.12,.45),rng.uniform(.05,.2),.012,x,rng.uniform(2.08,2.5),.175,PLASTER,c,bottom=True) for x,c in((-3.2,(.62,.42,.04)),(-2.7,PK),(.4,(.66,.30,.05)),(.9,(.62,.42,.04)),(1.4,PK),(1.9,(.05,.35,.42)),(2.2,(.6,.55,.5)))]
     b.box(1.5,1.95,.07,-2.0,.05,-.1,PLASTER,(.56,.52,.46));l or b.box(.05,1.8,.09,-2.0,.1,-.1,PLASTER,(.3,.27,.24));b.box(2.0,.95,.7,.5,0,-.3,PLASTER,(.24,.18,.12));poster(b,.5,1.9,.15,.9,.08,'food',rng,(.10,.18,.06));b.box(2.2,.06,.85,.5,.95,-.28,PLASTER,PK)
@@ -328,7 +327,7 @@ def janak(b,rng,H):
     if not l:
         for i in range(26): p=(rng.uniform(-4,2.7),2.95+rng.uniform(0,.10),rng.uniform(-2.8,.7));a=rng.uniform(0,3.1);b.bar(p,(p[0]+np.cos(a)*1.5,p[1]+rng.uniform(-.02,.12),p[2]+np.sin(a)*.6),.035,PLASTER,(.24,.17,.11),3) # sticks that hold the roof down
         [bottles(b,-3.4,2.2,h+.03,-2.45,rng,.14) for h in(1.0,1.4,1.75)];[b.box(5.9,.03,.3,-.6,h,-2.45,PLASTER,WOOD,bottom=True) for h in(1.0,1.4,1.75)];[packets(b,-.2+i*.25,1.25,1.95,.05,rng) for i in range(6)];[b.cyl(.09,.24,-.2+i*.28,1.01,-.3,PLASTER,[RD,YL,(.5,.42,.32),GN][i%4],7) for i in range(6)];b.cyl(.2,.3,1.2,1.01,-.5,STEEL,(.5,.5,.5),10)
-    b.box(3.6,.62,.07,-5.1,2.4,-.6,PLASTER,(.05,.07,.30),bottom=True);[b.cyl(.04,2.9,x,0,-.68,PLASTER,WOOD,5) for x in(-6.8,-3.9)];sg('JANAK CHOTI THADI',-5.3,-.55,2.71,3.1,.5);[b.cyl(.045,h,x,0,z,PLASTER,(.24,.16,.10),5) for x,z,h in((2.9,.6,4.6),(2.2,1.0,3.4))];rags(b,2.6,3.7,-2.2,2.6,.6,2.3,(.03,.075,.20),rng,.2);cloth(b,2.7,3.6,.2,2.35,.55,(.03,.075,.20),rng,.12)
+    [b.cyl(.045,h,x,0,z,PLASTER,(.24,.16,.10),5) for x,z,h in((2.9,.6,4.6),(2.2,1.0,3.4))];rags(b,2.6,3.7,-2.2,2.6,.6,2.3,(.03,.075,.20),rng,.2);cloth(b,2.7,3.6,.2,2.35,.55,(.03,.075,.20),rng,.12)
     H['solid'](-.6,-1.2,6.4,3.2,2.8)
     # black tarpaulin bay and the long stall: poles, tin roof, board, shelves, racks, crates
     rags(b,4.6,6.8,-2.6,2.5,1.1,2.75,(.025,.025,.03),rng);cloth(b,4.6,6.9,1.35,2.5,-.4,(.035,.03,.035),rng,.14);b.box(2.3,1.3,.06,5.7,0,-.5,PLASTER,(.42,.24,.16));l or poster(b,5.7,2.1,.15,1.25,-.44,'text',rng,(.50,.30,.22));l or [crate(b,5.2,.0,.6,RD,8),crate(b,5.9,0,.4,(.05,.09,.35),-5)]

@@ -29,7 +29,7 @@ import numpy as np,shapely as _s
 HK=(692,1362)
 # name, kind, a point of its front line, how far that front stands from the middle of the street. All read off street panoramas of April 2026: bearings from two or three standpoints each. The streets of the map run up to 8 m
 # beside where the panoramas put them, so only the distance to the street and the place along it are taken over
-HOT=[('Janak Ki Thadi','janak',-172,-381,9.6,12),('Baba Ki Thadi, Dahmi Kalan','thadi',38,924,None,7.5),('Stoa','stoa',-10.6,886.6,7.4,12),('Highland','bar',-197,-571.5,10,20),('The Liquor Shop and Mystery Machine 0.2','row',198.4,1032,10.2,13),('D-Town','dtown',232.6,1025.3,17.5,18),('Mystery Machine','mm',-148,-393,14.5,13),('CrossRoads Cafe','cross',510.5,547,7,13)]
+HOT=[('Janak Ki Thadi','janak',-172.4,-384.6,9.6,12),('Baba Ki Thadi, Dahmi Kalan','thadi',38,924,None,7.5),('Stoa','stoa',-10.6,886.6,7.4,12),('Highland','bar',-197,-571.5,10,20),('The Liquor Shop and Mystery Machine 0.2','row',198.4,1032,10.2,13),('D-Town','dtown',232.6,1025.3,17.5,18),('Mystery Machine','mm',-148,-393,14.5,13),('CrossRoads Cafe','cross',510.5,547,7,13)]
 # the ground each takes up: from left to right seen from the street, and from the back to the front
 ZONE={'stoa':(-5,24,-31,3),'bar':(-20.5,29,-42,5),'row':(-12,16,-9,5.5),'dtown':(-28,34,-14,12.5),'mm':(-13,14,-24,9.5),'janak':(-7.5,22,-6,4.5),'cross':(-20,13,-21,4),'thadi':(-6,6,-4,5)}
 # Highway King on the expressway: middle of the front, width, and the edge of the paved forecourt

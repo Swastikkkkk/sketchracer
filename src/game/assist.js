@@ -1,9 +1,9 @@
 // Handling help for the player's car. It only edits the controls, so the physics underneath stays the same for everyone.
 import { clamp, lerp } from './noise.js';
 // pull: how much of the bend the car takes by itself. lock: share of the useful angle a held key reaches. rate: key speed. grip, sc: extra tyre grip and stability. brake: help with braking. hs, bh: extra grip at speed and under braking
-export const HANDLING = { easy: { label: 'Easy', pull: .85, lock: .74, rate: .62, cap: .68, grip: 1.15, sc: 1.35, brake: 1, edge: 1, hs: .45, bh: .4 }, sport: { label: 'Sport', pull: .38, lock: .9, rate: .85, cap: .85, grip: 1.05, sc: 1, brake: 0, edge: .5, hs: .25, bh: .25 }, sim: { label: 'Sim', pull: 0, lock: 1, rate: 1, cap: 1, grip: 1, sc: null, brake: 0, edge: 0, hs: 0, bh: 0 } };
+export const HANDLING = { easy: { label: 'Easy', pull: .85, lock: .74, rate: .62, cap: .68, grip: 1.15, sc: 1.35, brake: 1, idle: .6, edge: 1, hs: .45, bh: .4 }, sport: { label: 'Sport', pull: .38, lock: .9, rate: .85, cap: .85, grip: 1.05, sc: 1, brake: 0, idle: .3, edge: .5, hs: .25, bh: .25 }, sim: { label: 'Sim', pull: 0, lock: 1, rate: 1, cap: 1, grip: 1, sc: null, brake: 0, edge: 0, hs: 0, bh: 0 } };
 const N = {};
-export const MOUSE = { ...HANDLING.easy, pull: 1.05, lock: 1, turn: 1.1, pace: .93 };
+export const MOUSE = { ...HANDLING.easy, pull: 1.05, lock: 1, turn: 1.1, pace: .93, brake: 1, idle: 1 };
 export class Assist {
   constructor() { this.h = 0; this.r = 0; }
   // I: controls to edit. H: one of HANDLING. V: speed the bend ahead allows, per track sample. key: raw direction from keys or touch
@@ -21,6 +21,8 @@ export class Assist {
       if (lz > 0) r = clamp(Math.atan2(2 * c.wb * lx, lx * lx + lz * lz) * (1 + a * a / 2600) / c.maxSteer(a), -.9, .9); }
     if (t.city && !free && a > 3 && c.R[4] > .8) { // in the city: settle along the street the car is already following, and round its gentle bends
       const R = c.R, l = Math.hypot(R[2], R[8]) || 1, fx = R[2] / l, fz = R[8] / l, L = 5 + a * .55, n = t.along(c.p[0] + fx * L, c.p[2] + fz * L, fx, fz, N); if (n) { const e = Math.atan2(n.tx * fz - n.tz * fx, n.tx * fx + n.tz * fz), over = n.d - n.side; let w = e; if (over > 0) w += clamp(over * .05, 0, .16) * n.sg; r = clamp((w * .9 / (1 + a * .012) - c.w[1] * .10) * 2 * c.wb / L * (1 + a * a / 2600) / c.maxSteer(a) * 1.6, -.6, .6); } }
+    // hands off the wheel the help dies away within a second: the car is driven by the player, not by itself
+    if (Math.abs(u) > .05) this.held = 1; else this.held = Math.max(H.idle ?? 1, (this.held ?? 1) - dt * .8); r *= this.held;
     this.r = lerp(this.r, r, Math.min(1, dt * 9)); const agree = u * this.r > 0 ? 1 : .35; // steering against the bend is the driver's call
     I.steer = clamp(u * H.lock + this.r * H.pull * (Math.abs(u) < .05 ? 1 : agree) * (1 - .25 * Math.abs(u)), -1, 1);
     // a key held into a fast corner on full power only pushes the car wide, so the assist lifts, then brushes the brakes, until the front tyres bite again

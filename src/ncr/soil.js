@@ -18,7 +18,7 @@ void noise_( vec2 w ) { N0_ = nx_( w, 61.0, 6.0 ); N1_ = ny_( w, 9.7, 6.0 ); n3_
 float lum_( vec3 c ) { return dot( c, vec3( 0.3, 0.55, 0.15 ) ); }
 // things strewn about: few is 0..1. Pebbles, then leaves and straw
 // inside the walls: the hostels west of Manipal University Road, the college east of it as far as Vinayak Marg. Not the stalls along the road
-bool campus_( vec2 p ) { float r = p.y < -62.0 ? -96.0 + ( p.y + 62.0 ) * 0.236 : p.y < 92.0 ? -96.0 + ( p.y + 62.0 ) * 0.494 : -20.0 + ( p.y - 92.0 ) * 0.549; return p.x < r ? p.x < r - 13.0 && p.x > -335.0 && p.y > -250.0 && p.y < 345.0 : p.x > r + 13.0 && ( p.y > 0.0 || p.x > -25.0 || p.y < -130.0 ) && p.y > -345.0 && p.y < 340.0 && p.x < 129.0 + ( 427.0 - p.y ) * 0.486; }
+bool campus_( vec2 p ) { float r = p.y < -62.0 ? -96.0 + ( p.y + 62.0 ) * 0.236 : p.y < 92.0 ? -96.0 + ( p.y + 62.0 ) * 0.494 : -20.0 + ( p.y - 92.0 ) * 0.549; return p.x < r ? p.x < r - ( p.y < 0.0 ? 21.0 : 13.0 ) && p.x > -335.0 && p.y > -250.0 && p.y < 345.0 : p.x > r + 13.0 && ( p.y > 0.0 || p.x > -25.0 || p.y < -130.0 ) && p.y > -345.0 && p.y < 340.0 && p.x < 129.0 + ( 427.0 - p.y ) * 0.486; }
 void strew_( inout vec3 c, vec2 w, float peb, float lea ) { float nr = 1.0 - smoothstep( 0.02, 0.10, gF_ ); if ( nr <= 0.0 ) return;
   if ( peb > 0.02 ) { vec4 P = nx_( w, 2.0, 8.0 ); float th = mix( 0.95, 0.10, peb ), a = smoothstep( th, th + 0.12, P.a ) * nr; c *= 1.0 - 0.40 * nr * smoothstep( th - 0.14, th, P.a ) * ( 1.0 - a ) * step( 0.03, P.a ); c = mix( c, P.rgb * ( 0.62 + 0.75 * P.a ), a * 0.92 ); gH += a * P.a * 0.016; }
   if ( lea > 0.02 ) { vec4 P = ny_( w, 2.6, 9.0 ); float th = mix( 0.95, 0.12, lea ), a = smoothstep( th, th + 0.12, P.a ) * nr; c = mix( c, P.rgb * 1.15, a * 0.9 ); gH += a * 0.006; } }
