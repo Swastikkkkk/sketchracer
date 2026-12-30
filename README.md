@@ -32,7 +32,7 @@ GT racing in the browser. Free, nothing to install: **[sketchracer.com](https://
 - `src/game/perf.js`: frame pacing and the governor that keeps the frame rate. Add `?fps` to the address to see it.
 - `src/game/track.js`: circuits are corner points with radii. Elevation, banking, barriers, the minimum-curvature racing line and speed profile are generated from them.
 - `src/game/post.js`, `gfx.js`, `terrain.js`, `veg.js`: HDR pipeline on three.js with live car reflections, sun shadows that hand over to a baked light map, ambient occlusion, screen-space reflections on wet asphalt, sun shafts, depth of field, bloom, camera motion blur, layered ground and wind-blown grass.
-- `src/game/audio.js`: the engine is synthesised in an AudioWorklet, one firing pulse at a time.
+- `src/game/audio.js`: engines are real recordings (CC0) cut into single engine cycles, and an AudioWorklet plays the ones that match the current revs. A synthesised engine stands in until they load.
 - `worker/`: Cloudflare Worker for rooms and leaderboards.
 - `tools/`: asset baking (HDR skies, scanned trees to card trees and impostors, car LODs) and headless tests.
 
