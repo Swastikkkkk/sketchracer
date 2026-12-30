@@ -3,7 +3,7 @@ import { relief } from './replay.js';
 import * as THREE from 'three';
 import { WORLD, GRID } from './track.js';
 import { fbm, ridged, vnoise, smooth, clamp, lerp } from './noise.js';
-import { U, drop, skr, loadArray, loadTex, loadImg, loadJSON, GLSL_NOISE, Geo } from './gfx.js';
+import { U, drop, skr, loadArray, loadTex, loadImg, loadJSON, GLSL_NOISE, Geo, MODE } from './gfx.js';
 
 export const BIOMES = {
   alpine: { layers: ['grass', 'forest', 'rock', 'gravel'], albedo: [.085, .115, .045], rock: [.70, .82], apron: [.035, .10, .05], grav: [.27, .25, .21], mean: [[.085, .125, .032], [.115, .092, .045], [.20, .195, .18], [.30, .275, .23]], trees: [['fir_a', 1.15, 3], ['fir_b', 1.1, 2], ['pine_a', 1.05, 1], ['pine_c', 1, 1]], under: ['small'], grass: [.9, 1.12, .72], card: [0, 1, 2], far: [.055, .085, .04], blade: 1 },
@@ -102,11 +102,14 @@ const FRAG_MAP = /* glsl */`
   #ifdef VERGE
   if ( uWet > 0.0 ) { float pud = uWet * smoothstep( 0.62, 0.74, vn( p * 0.35 ) * 0.7 + 0.3 * n2 ) * smoothstep( 0.2, 0.6, max( soil, grav ) ); rough = mix( rough, 0.07, pud ); col *= 1.0 - 0.45 * pud; wn = normalize( mix( wn, vec3( 0.0, 1.0, 0.0 ), pud ) ); }
   #endif
+  #ifdef PAVED
+  { vec2 r = p / 1.2, f = abs( fract( r ) - 0.5 ), w = fwidth( r ); float jt = min( 1.0, smoothstep( 0.48 - w.x, 0.485, f.x ) + smoothstep( 0.48 - w.y, 0.485, f.y ) ) * smoothstep( 0.5, 0.1, max( w.x, w.y ) ); col = vec3( 0.115, 0.112, 0.112 ) * ( 0.75 + 0.35 * n1 + 0.22 * h21( floor( r ) ) * smoothstep( 0.6, 0.1, w.x ) + 0.15 * n2 ) * ( 1.0 - 0.5 * jt ); wn = gN; rough = 0.36 + 0.35 * n1 + 0.2 * jt; }
+  #endif
   diffuseColor.rgb = col * mix( 1.0, ctl.b, 0.8 ); skrN = wn; skrR = rough;
 }`;
 function groundMat(b, tex, verge, wet, rock) {
-  const T = BIOMES[b]; const m = new THREE.MeshStandardMaterial({ roughness: 1, metalness: 0 }); m.defines = { ...(verge ? { VERGE: '' } : {}), ...(rock ? { ROCKS: '' } : {}), ...(b === 'desert' ? { DRY: '' } : {}), MACRO: b === 'snow' ? '0.30' : b === 'desert' ? '0.60' : '1.0', RUT: b === 'snow' ? '0.22' : '0.42' };
-  return skr(m, { key: 'ground' + (verge ? 'V' : '') + (rock ? 'R' : '') + (b === 'desert' ? 'D' : ''), uniforms: { uGD: { value: tex[0] }, uGN: { value: tex[1] }, uStr: { value: tex[2] }, uFloor: { value: new THREE.Vector3(...(T.floor || T.mean[1])) }, uMean: { value: T.mean.map((c) => new THREE.Vector3(...c)) }, uGrav: { value: new THREE.Vector3(...T.grav) }, uApron: { value: new THREE.Vector3(...T.apron) }, uRock: { value: new THREE.Vector2(...T.rock) }, uWet: { value: wet } },
+  const T = BIOMES[b]; const m = new THREE.MeshStandardMaterial({ roughness: 1, metalness: 0 }); const paved = MODE.lab && MODE.night; m.defines = { ...(paved ? { PAVED: '' } : {}), ...(verge ? { VERGE: '' } : {}), ...(rock ? { ROCKS: '' } : {}), ...(b === 'desert' ? { DRY: '' } : {}), MACRO: b === 'snow' ? '0.30' : b === 'desert' ? '0.60' : '1.0', RUT: b === 'snow' ? '0.22' : '0.42' };
+  return skr(m, { key: 'ground' + (paved ? 'P' : '') + (verge ? 'V' : '') + (rock ? 'R' : '') + (b === 'desert' ? 'D' : ''), uniforms: { uGD: { value: tex[0] }, uGN: { value: tex[1] }, uStr: { value: tex[2] }, uFloor: { value: new THREE.Vector3(...(T.floor || T.mean[1])) }, uMean: { value: T.mean.map((c) => new THREE.Vector3(...c)) }, uGrav: { value: new THREE.Vector3(...T.grav) }, uApron: { value: new THREE.Vector3(...T.apron) }, uRock: { value: new THREE.Vector2(...T.rock) }, uWet: { value: wet } },
     vert: ['varying vec3 vNW;' + (verge ? 'attribute vec3 aE; varying vec3 vE;' : ''), '#include <begin_vertex>\n vNW = normal;' + (verge ? 'vE = aE;' : '')], frag: [FRAG_PARS, FRAG_MAP], rep: [['#include <roughnessmap_fragment>', 'float roughnessFactor = skrR;'], ['#include <normal_fragment_maps>', 'normal = normalize( ( viewMatrix * vec4( skrN, 0.0 ) ).xyz );']] });
 }
 
