@@ -684,10 +684,32 @@ def ground_things():
         for n,m,nn,c1,c2 in place: p=m+nn*.62;board(p[0],dem(*(m+nn*1.5))+3.17,p[1],nn[0],nn[1],6.6,.62,n)
         S.solids+=[];return S
     RDS=shapely.union_all([shapely.LineString(e[8]).buffer(e[6]/2) for e in E if e[2]<=9])
-    def rbench(b): # the bench of the hostels: red slats on three pale concrete frames, seat to +z
-        PC=(.60,.55,.46);RD=(.40,.045,.032)
-        for q in(-.86,0,.86): b.box(.085,.40,.46,q,0,.02,PLASTER,PC,taper=.012);b.bar((q,.36,-.20),(q,.96,-.36),.105,PLASTER,PC,6 if not b.lod else 4)
-        for k in range(3): b.box(1.86,.035,.125,0,.40,-.10+k*.155,13,RD,bottom=True);b.box(1.86,.125,.035,0,.50+k*.155,-.205-k*.042,13,RD,bottom=True)
+    def rbench(b): # the bench of the hostels, seat to +z: red planks on pale concrete frames with a rounded head, bolts in them
+        PC=(.60,.55,.46);RD=(.40,.045,.032);a=np.linspace(np.pi*.95,0,5)
+        F_=np.array([(-.30,0),(-.13,0),(-.12,.14),(.10,.14),(.13,0),(.27,0),(.24,.36),(.22,.42),(-.14,.42)]+[(-.30+.065*np.cos(t),.90+.065*np.sin(t)) for t in a[::-1]]+[(-.33,.45)]) # z, y of the frame
+        for q in(-.82,-.02 if b.lod else -.10,.10,.82) if not b.lod else(-.82,.82):
+            for x,sg in((q-.045,-1),(q+.045,1)): T=__import__('mapbox_earcut').triangulate_float64(F_,np.array([len(F_)],np.uint32)).reshape(-1,3);V=np.array([(x,y,z) for z,y in F_])[T];n=np.cross(V[:,1]-V[:,0],V[:,2]-V[:,0])[:,0]*sg;V[n<0]=V[n<0][:,::-1];b.tri(V,PLASTER,PC)
+            for (z0,y0),(z1,y1) in zip(F_,np.roll(F_,-1,0)): b.quad((q+.045,y0,z0),(q-.045,y0,z0),(q-.045,y1,z1),(q+.045,y1,z1),PLASTER,PC);b.quad((q+.045,y1,z1),(q-.045,y1,z1),(q-.045,y0,z0),(q+.045,y0,z0),PLASTER,PC)
+            b.lod or [b.box(.012,.035,.035,q+sg*.05,y,-.285-k*.012,13,(.05,.05,.05)) for sg in(-1,1) for k,y in enumerate((.56,.70,.84))]
+        for k in range(3): b.box(1.86,.035,.115,0,.42,-.08+k*.13,13,RD,bottom=True);b.box(1.86,.115,.032,0,.50+k*.135,-.235-k*.018,13,RD,bottom=True)
+    def athlete(b,x,y,k,z,s=1.,ball=None): # a painted player from the waist up, nobody in particular
+        SK=[(.36,.17,.09),(.46,.25,.14),(.24,.11,.06)][k%3];JS=[(.70,.68,.62),(.62,.05,.04),(.04,.12,.40),(.70,.44,.04),(.05,.28,.14)][k%5];HR=(.030,.022,.020);el=lambda cx,cy,rx,ry,c,dz,a0=0,a1=2*np.pi,n=16:(lambda t:b.tri(np.stack([np.repeat([[cx,cy,z+dz]],n,0),np.stack([cx+rx*np.cos(t[:-1]),cy+ry*np.sin(t[:-1]),np.full(n,z+dz)],1),np.stack([cx+rx*np.cos(t[1:]),cy+ry*np.sin(t[1:]),np.full(n,z+dz)],1)],1),13,c))(np.linspace(a0,a1,n+1))
+        q=lambda P,c,dz:b.quad(*[(x+u*s,y+v*s,z+dz) for u,v in P],13,c);sh=tuple(np.array(SK)*.62);jd=tuple(np.array(JS)*.62)
+        q([(-.42,0),(.42,0),(.36,.62),(-.36,.62)],JS,.002);q([(.10,0),(.42,0),(.36,.62),(.12,.62)],jd,.003);el(x-.30*s,y+.55*s,.16*s,.15*s,JS,.003);el(x+.30*s,y+.55*s,.16*s,.15*s,jd,.0035);q([(-.09,.60),(.09,.60),(.08,.80),(-.08,.80)],sh,.004)
+        el(x,y+.92*s,.155*s,.205*s,SK,.006);el(x+.05*s,y+.90*s,.10*s,.18*s,sh,.007,-np.pi/2,np.pi/2,8);el(x,y+.99*s,.170*s,.165*s,HR,.008,.12,np.pi-.12,10)
+        for sx in(-1,1): q([(sx*.03-.0,.93),(sx*.09,.93),(sx*.09,.955),(sx*.03,.955)][::1 if sx>0 else -1],HR,.009)
+        q([(-.05,.83),(.05,.83),(.05,.845),(-.05,.845)],(.16,.05,.04),.009)
+        if ball: up=1 if k%2 else -1;P=[(up*.30,.62),(up*.46,.52),(up*.66,1.02),(up*.54,1.08)];q(P if up<0 else P[::-1],SK,.0045);q(P[::-1] if up<0 else P,SK,.0045);el(x+up*.62*s,y+1.20*s,.17*s,.17*s,ball,.006)
+    def b7mural(b,x,y,w,h,k): # one painted bay: rounded panel in a pale line, two or three players, sweeps of colour behind them
+        G=[((.030,.13,.36),(.05,.30,.52)),((.46,.045,.035),(.62,.20,.05)),((.030,.17,.10),(.20,.42,.16)),((.34,.04,.08),(.62,.36,.05))][k%4];from shapely import box as bx_;ec_=__import__('mapbox_earcut')
+        def fill(p,z,c):
+            for g in shapely.get_parts(p):
+                if g.is_empty or g.geom_type!='Polygon': continue
+                t=np.array(g.exterior.coords)[:-1];V=np.array([(u,v,z) for u,v in t])[ec_.triangulate_float64(t,np.array([len(t)],np.uint32)).reshape(-1,3)];n=np.cross(V[:,1]-V[:,0],V[:,2]-V[:,0])[:,2];V[n<0]=V[n<0][:,::-1];b.tri(V,13,c)
+        O=bx_(x-w/2+.35,y+.35,x+w/2-.35,y+h-.35).buffer(.35,quad_segs=4);I=O.buffer(-.07,quad_segs=4);fill(O,.012,(.68,.65,.58));fill(I,.022,G[0])
+        for a in range(3): fill(shapely.Polygon([(x-w/2+a*w*.34,y),(x-w/2+a*w*.34+.45,y),(x-w/2+a*w*.34+1.5,y+h),(x-w/2+a*w*.34+.8,y+h)]).intersection(I),.026+a*.001,tuple(np.array(G[1])*(1-.18*a)))
+        if b.lod: return
+        n=2+k%2;[athlete(b,x+(i-(n-1)/2)*w/(n+.25),y+.07+(.62 if n==3 and i==1 else 0),k*2+i,.032+.012*(0 if n==3 and i==1 else 1),1.95 if n==2 else 1.55,ball=((.62,.24,.05),(.72,.70,.64),(.60,.62,.10))[(k+i)%3] if i==(k%n) else None) for i in range(n)]
     def b7yard(lods): # the yard of block B7: the low south wing with panels painted on its bays and the caged turf on its roof, two half courts with one hoop each, red benches. Off the satellite picture and a short public film of 2022
         from grounds import B7O;S=Site('B7 Courts',B7O[0],B7O[1],dem(*B7O),700,150);CO=(.66,.17,.085);RE=(.50,.075,.055);WH=(.66,.64,.59);X=20.6;W_=33.2;Z=12.4;D=17.8;c,s_=.9354,-.3535;loc=lambda a,b:(a*c-b*s_,a*s_+b*c);Y=min(dem(B7O[0]+loc(a,b)[0],B7O[1]+loc(a,b)[1]) for a in(4,20,36) for b in(13,29))-S.y
         for l in(0,1):
@@ -698,13 +720,18 @@ def ground_things():
                 for sd in(0,1): # north side to the courts, south side behind
                     with b.at(X,0,Z if sd==0 else Z+D,180 if sd==0 else 0):
                         for i in range(n+1): b.box(.62,3.55,.34,-W_/2+i*bw+(.31 if i==0 else -.31 if i==n else 0),0,.17,PLASTER,RE);l or [b.box(.05,3.45,.36,-W_/2+i*bw+(.31 if i==0 else -.31 if i==n else 0)+q,.05,.17,PLASTER,WH) for q in(-.31,.31)]
-                        b.box(W_+.2,.50,.62,0,3.55,.31,PLASTER,CO,bottom=True);b.box(W_+.24,.06,.66,0,4.05,.33,PLASTER,WH);b.box(W_+.3,.14,.80,0,6.35,.40,PLASTER,CO,bottom=True);b.box(W_+.1,.07,.16,0,7.88,.03,PLASTER,WH);b.box(W_+.1,.45,.10,0,7.44,.0,PLASTER,CO)
+                        b.box(W_+.2,.42,.40,0,3.55,.20,PLASTER,CO,bottom=True);b.box(W_+.3,.13,.85,0,3.97,.42,PLASTER,WH,bottom=True);b.box(W_+.3,.12,.95,0,6.32,.47,PLASTER,WH,bottom=True);b.box(W_+.1,.07,.16,0,7.88,.03,PLASTER,WH);b.box(W_+.1,.45,.10,0,7.44,.0,PLASTER,CO)
                         for i in range(n):
-                            x=-W_/2+(i+.5)*bw;b.box(bw-.75,1.75,.05,x,4.38,.03,GLASS,(.035,.045,.05));l or [b.box(.05,1.75,.09,x+q,4.38,.05,13,(.03,.03,.032)) for q in np.linspace(-(bw-.8)/2,(bw-.8)/2,5)];l or b.box(bw-.75,.05,.09,x,5.25,.05,13,(.03,.03,.032))
-                            if sd==0: # a painted panel in every bay: plain sport shapes of our own
-                                g=G_[i%4];h=G_[(i+1)%4];b.box(bw-1.0,2.75,.04,x,.35,.03,13,g);L=(bw-1.0)/2
-                                if not l:
-                                    b.quad((x-L,.35,.056),(x-L+1.1,.35,.056),(x+L,2.4,.056),(x+L,3.1,.056),13,tuple(np.array(h)*.9));o=np.array([x+(-.45 if i%2 else .4),2.05,.062]);a=np.arange(25)/24*2*np.pi;C=o+np.stack([.55*np.cos(a),.55*np.sin(a),0*a],1);b.tri(np.stack([np.repeat(o[None],24,0),C[:-1],C[1:]],1),13,(.62,.24,.05));b.box(1.10,.03,.004,o[0],o[1]-.015,.066,13,(.04,.03,.03));b.box(.03,1.10,.004,o[0],o[1]-.55,.066,13,(.04,.03,.03));[b.box(.10,.9+.25*k,.01,x-.9+k*.32,.45,.06,13,WH) for k in range(3)]
+                            x=-W_/2+(i+.5)*bw;glazing(b,x-(bw-.85)/2,x+(bw-.85)/2,4.20,6.22,.05,4 if i%4!=3 else 2,col=(.62,.60,.55),g=(.035,.050,.055),mid=5.05);l or b.box(.42,2.1,.30,-W_/2+i*bw+(.21 if i==0 else 0),4.15,.15,PLASTER,CO)
+                            if sd==0: b7mural(b,x,.30,bw-.80,3.05,i)
+                    if sd==0 and not l: # plinth, a gutter, lamps under the ledge
+                        with b.at(X,0,Z,180): b.box(W_+.3,.16,.9,0,0,.45,CONC,(.36,.34,.31));[b.box(.34,.10,.22,-W_/2+i*bw,6.12,.55,STEEL,(.12,.12,.13),bottom=True) for i in range(1,n,2)]
+                # the stair to the turf, up the east end: concrete steps, a steel rail, a gate at the top
+                SX=X+W_/2+.95;ST=44;R_=7.44/ST;G0=Z+.9;TR=.33
+                with b.at(SX,0,G0):
+                    for k in range(ST if not l else 11): m=1 if not l else 4;h=R_*m*(k+1);b.box(1.7,h-max(0,h-1.1)+(.25 if h<1.1 else 0),TR*m,0,max(0,h-1.1)-(.25 if h<1.1 else 0),(k+.5)*TR*m,CONC,(.40,.37,.33) if k%2 else (.37,.345,.31),bottom=True)
+                    LZ=ST*TR;b.box(1.7,.22,1.6,0,7.22,LZ+.8,CONC,(.40,.37,.33),bottom=True);[b.box(.30,7.2,.30,x_,0,LZ+1.3,PLASTER,CO) for x_ in(-.6,.6)]
+                    for x_ in(.80,): b.bar((x_,1.0,0),(x_,8.44,LZ),.06,STEEL,(.40,.41,.42),6);b.bar((x_,.55,0),(x_,7.99,LZ),.035,STEEL,(.40,.41,.42),4);b.bar((x_,8.44,LZ),(x_,8.44,LZ+1.6),.06,STEEL,(.40,.41,.42),6);b.bar((-.85,8.44,LZ+1.55),(x_,8.44,LZ+1.55),.06,STEEL,(.40,.41,.42),6);l or [b.bar((x_,R_*k*4,k*4*TR),(x_,R_*k*4+1.0,k*4*TR),.04,STEEL,(.40,.41,.42),4) for k in range(12)]
                 for u,sg in((X-W_/2,-1),(X+W_/2,1)): b.box(.10,.45,D,u,7.44,Z+D/2,PLASTER,CO);b.box(.16,.07,D,u,7.88,Z+D/2,PLASTER,WH)
                 F=4.6;x0,x1,z0,z1=X-W_/2+.25,X+W_/2-.25,Z+.25,Z+D-.25;GR=(.05,.13,.09) # the cage
                 for i in range(9):
@@ -735,7 +762,7 @@ def ground_things():
                     with b.at(q,y,-8.6): rbench(b)
             lods.append(b)
         S.solids=S.solids[:2];S.tops=S.tops[:2];lo2=lambda a,b_:np.array(loc(a,b_))+B7O
-        S.solid(shapely.Polygon([lo2(a,b_) for a,b_ in((X-W_/2,Z-.35),(X+W_/2,Z-.35),(X+W_/2,Z+D+.35),(X-W_/2,Z+D+.35))]),8);S.solid(shapely.Polygon([lo2(a,b_) for a,b_ in((21.4,-9.0),(30,-9.0),(30,-8.3),(21.4,-8.3))]),.9);return S
+        S.solid(shapely.Polygon([lo2(a,b_) for a,b_ in((X-W_/2,Z-.35),(X+W_/2,Z-.35),(X+W_/2,Z+D+.35),(X-W_/2,Z+D+.35))]),8);S.solid(shapely.Polygon([lo2(a,b_) for a,b_ in((X+W_/2,Z+.8),(X+W_/2+1.85,Z+.8),(X+W_/2+1.85,Z+17.2),(X+W_/2,Z+17.2))]),8);S.solid(shapely.Polygon([lo2(a,b_) for a,b_ in((21.4,-9.0),(30,-9.0),(30,-8.3),(21.4,-8.3))]),.9);return S
     def joggers(lods): # Joggers Park behind the girls' hostels: a narrow way round three lawns, rounded kerb blocks four teal, four white, a bank of pitched stone under a wire fence, red benches, green bins. Off the satellite picture and four public photographs
         from grounds import B7O;c,s_=.9354,-.3535;P0=(138.5,261.);loc=lambda a,b:((a-P0[0])*c-(b-P0[1])*s_,(a-P0[0])*s_+(b-P0[1])*c);O=B7O+np.array([P0[0]*c-P0[1]*s_,P0[0]*s_+P0[1]*c]);S=Site('Joggers Park',O[0],O[1],dem(*O),600,95);off=O-np.array([S.x,S.z]);gy=lambda a,b:dem(O[0]+loc(a,b)[0],O[1]+loc(a,b)[1])-S.y;pt=lambda a,b,h:(loc(a,b)[0]+off[0],gy(a,b)+h,loc(a,b)[1]+off[1]);rng=np.random.default_rng(21)
         HS=shapely.union_all([shapely.Polygon(Q).buffer(.5) for _,_,Q in HB if len(Q)>3]);free=lambda a,b:not HS.contains(shapely.Point(O[0]+loc(a,b)[0],O[1]+loc(a,b)[1]))
