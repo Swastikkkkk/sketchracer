@@ -40,7 +40,7 @@ export class Showroom {
   }
   async setCar(id) { this.want = id; await loadCar(id); if (this.want !== id || !this.on) return; this.show(carById(id)); }
   show(def) {
-    const P = this.P; if (this.view) { this.scene.remove(this.mir); this.view.dispose(); for (const g of [...(this.view.casters || []), this.view.cock?.geometry]) g?.dispose(); } const v = this.view = new CarView(this.scene, { car: def, paint: P.paint, number: P.number, hero: true, q: this.w.q }); v.cast?.layers.set(L_SHADOW); const w0 = () => ({ comp: 0, comp0: 0, pcv: 0, steer: 0, pst: 0, ang: .4, pang: .4, gy: 0 });
+    const P = this.P; if (this.view) { this.scene.remove(this.mir); this.view.dispose(); for (const g of [...(this.view.casters || []), this.view.cock?.geometry]) g?.dispose(); } const v = this.view = new CarView(this.scene, { car: def, paint: P.paint, number: 0, hero: true, q: this.w.q }); v.cast?.layers.set(L_SHADOW); const w0 = () => ({ comp: 0, comp0: 0, pcv: 0, steer: 0, pst: 0, ang: .4, pang: .4, gy: 0 });
     this.car = { def, p: [0, v.off, 0], pp: [0, v.off, 0], q: [0, 0, 0, 1], pq: [0, 0, 0, 1], wh: [w0(), w0(), w0(), w0()], brakeIn: 0, vf: 0, gear: 1, rpm: 0, restY: v.off }; for (const w of this.car.wh.slice(0, 2)) w.steer = w.pst = .32;
     this.mir = new THREE.Group(); this.mir.scale.y = -1; for (const k of ['trim', 'paint', 'glass']) { const o = v.lods[0][k]; if (o) { const m = new THREE.Mesh(o.geometry, o.material); m.renderOrder = 0; m.receiveShadow = false; m.frustumCulled = false; this.mir.add(m); } } this.scene.add(this.mir); this.cutT = 1;
   }
