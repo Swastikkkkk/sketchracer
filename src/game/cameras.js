@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { clamp, lerp } from './noise.js'; import { TS } from '../ncr/decode.js';
+import { clamp, lerp } from './noise.js'; import { FOLD, PULSE } from './fold.js'; import { TS } from '../ncr/decode.js';
 const V = () => new THREE.Vector3(), wrap = (a) => a - Math.PI * 2 * Math.round(a / (Math.PI * 2)), CELL = 32, NC = TS / CELL, FENCE = .16;
 export const VIEWS = ['Chase', 'Close', 'Bonnet', 'Dash', 'Bumper', 'Side'];
 // critically damped spring towards x1, exact for any frame time. s: [value, speed]
@@ -23,6 +23,7 @@ function trunk(T, P, dx, dz, f) {
   if (!T.city) return f; const L = Math.hypot(dx, dz) || 1; for (let n = 0, was = -1; n < 6 && was !== f; n++) { was = f; for (let q = 0; q < 3; q++) { const X = P.x + dx * f * q / 2, Z = P.z + dz * f * q / 2, t = T.tile(X, Z), Q = t?.tb, V = t?.t?.p; if (!Q) continue; const c = clamp(Math.floor((Z - t.cz + TS / 2) / CELL), 0, NC - 1) * NC + clamp(Math.floor((X - t.cx + TS / 2) / CELL), 0, NC - 1);
     for (let k = Q.n[c]; k < Q.n[c + 1]; k++) { const m = Q.i[k] * 3; if (V[m + 1] < 3) continue; const R = .42 + V[m + 1] * .012, ex = V[m] - P.x, ez = V[m + 2] - P.z, a = (ex * dx + ez * dz) / L, b = Math.abs(ex * dz - ez * dx) / L; if (b < R && a > 0) { const e = Math.sqrt(R * R - b * b); if (f * L > a - e + 1e-6 && f * L < a + e) f = Math.max(0, (a - e) / L); } } } } return f;
 }
+const MOOD = ['up', 'lift', 'roll', 'yaw', 'wide'];
 export class CameraRig {
   constructor(cam, world) { this.c = cam; this.w = world; this.mode = 0; this.p = V(); this.look = V(); this.yaw = 0; this.init = false; this.shake = 0; this.fov = 58; this.tv = null; this.tvT = 0; this.a = V(); this.sYaw = [0, 0]; this.sY = [0, 0]; this.sArm = [0, 0]; this.sLead = [0, 0]; this.sX = [0, 0]; this.sZ = [0, 0]; this.sB = [0, 0]; this.pit = 0; this.free = 1; this.side = 1; this.nos = 0; this.o = {}; }
   fit() { const w = this.w; if (w.W) this.c.aspect = w.W / w.H; } // the world sizes its canvas before the camera exists
@@ -37,6 +38,13 @@ export class CameraRig {
       const q = view.g.quaternion, fw = this.look.set(0, 0, 1).applyQuaternion(q), l = Math.hypot(fw.x, fw.z) || 1, ca = Math.abs(sx * fw.x + sz * fw.z) / l, sa = Math.sqrt(Math.max(0, 1 - ca * ca)), need = Math.min((D.halfLen + .55) / Math.max(ca, .01), (D.halfWid + .55) / Math.max(sa, .01)), u = clamp((need - hd) / .35, 0, 1); y = Math.max(y, lerp(y, P.y + D.height + .55 + (need - hd) * .5, u)); }
     c.getWorldDirection(this.look); this.look.multiplyScalar(9).add(c.position); c.position.set(x, y, z); const tx = lerp(this.look.x, P.x, w), ty = lerp(this.look.y, y0, w), tz = lerp(this.look.z, P.z, w); c.up.set(0, 1, 0); c.lookAt(tx, ty, tz); return cut;
   }
+  // the Lab: the chase camera goes by what is round the car. The road curls up ahead: low, and tilted up along it. It drops away: higher, looking over the crest. It twists: leaning with it. A run of light frames: low and wide. A bend: into it
+  mood(car, dt, first, k) {
+    const T = this.w.track, M = this.md ||= {}, [cu, tw, tube, wav] = FOLD.c, runs = this.w.mega.userData.runs, L = T.length, o = this.o, c = this.c; let run = 0; if (runs) for (const a of runs) { let d = car.s - a; if (d < -L / 2) d += L; if (d > L / 2) d -= L; run = Math.max(run, clamp((d + 70) / 60, 0, 1) * clamp((290 - d) / 40, 0, 1)); }
+    const up = Math.atan(cu * 48), q = T.pos((car.s + 14 + k * 40) % L, 0, o), a = Math.atan2(q.tx, q.tz), dir = Math.cos(a - Math.atan2(car.R[2], car.R[8])) > 0 ? 1 : 0, bend = dir ? clamp(wrap(a - Math.atan2(car.R[2], car.R[8])), -.5, .5) : 0, open = 1 - run;
+    const W = { up: clamp(up * .75, -.13, .15) + .035 * open + Math.max(0, tube) * 2.2, lift: clamp(-up * 3.2, -.42, 1.3) - .28 * run - .10 * open, roll: clamp(tw * 13, -.13, .13), yaw: bend * .28, wide: 7 * run + clamp(Math.abs(tube) * 420, 0, 6) + clamp(up * 22, 0, 5) + wav * .5 };
+    const e = first ? 1 : 1 - Math.exp(-dt * 2.2); for (const n of MOOD) M[n] = lerp(M[n] ?? W[n], W[n], e); const g = T.surface(c.position.x, c.position.z, car.hint, o).h; c.position.y = Math.max(c.position.y + M.lift, g + .75); c.rotateOnWorldAxis(this.a.set(0, 1, 0), M.yaw); c.rotateX(M.up); c.rotateZ(M.roll); return M.wide + PULSE.v * 1.6;
+  }
   pose(view, car, dt, back) { // view.g holds the interpolated pose
     const D = view.car.dim, K = view.car.cam, m = this.mode, on = m > 1; if (!!back !== !!this.bk) { this.bk = !!back; if (on) this.snap(); else this.cut = true; } this.fit(); view.dash = m === 3 && !back; const first = !this.init, set = (s, v) => { s[0] = v; s[1] = 0; };
     const G = view.g, P = G.position, q = G.quaternion, c = this.c, sp = car.speed, f = this.a.set(0, 0, 1).applyQuaternion(q), fx = f.x, fy = f.y, fz = f.z, yaw = Math.atan2(fx, fz), k = clamp(sp / 80, 0, 1), k2 = k * k, wy = clamp(car.w[1], -2, 2) * clamp(sp / 6, 0, 1), gx = clamp(car.lonG || 0, -1.5, 1.2), gy = clamp(car.latG || 0, -1.8, 1.8);
@@ -49,7 +57,7 @@ export class CameraRig {
       const tgt = yaw + dy * .45, S = this.sYaw; if (first) set(S, tgt); else S[0] = tgt - wrap(tgt - S[0]); spring(S, tgt + wy * .055, 9.5 + k * 3.5, dt); if (first) set(this.sArm, dist); const Y = S[0] + (back ? Math.PI : 0), sg = back ? -1 : 1, lead = spring(this.sLead, clamp(wy * .17, -.17, .17), 5, dt) * sg, arm = spring(this.sArm, dist, 8, dt), sy = Math.sin(Y), cy = Math.cos(Y);
       const fr = reach(this.w.track, car, P.x, P.z, P.x - sy * (arm + .3), P.z - cy * (arm + .3), this.o); this.free = Math.min(fr, first ? fr : lerp(this.free, fr, 1 - Math.exp(-dt * 2.6))); const L = Math.max(arm * this.free, .9), sq = 1 - L / arm, px = P.x - sy * L, pz = P.z - cy * L; // pulled in at once by a wall, let out slowly
       const h = D.height + (near ? .24 : .66) + sq * .55 - k2 * .12, want = P.y + h - fy * L * .75 * sg, A = this.sY; if (first || Math.abs(want - A[0]) > 3) set(A, want); else spring(A, want + clamp(car.v[1], -8, 8) * .085, 20, dt); const o = this.w.track.surface(px, pz, car.hint, this.o); this.p.set(px, Math.max(A[0], o.h + .45), pz); c.position.copy(this.p);
-      const ly = Y + lead; this.look.set(P.x + Math.sin(ly) * 4.2, P.y + .92 + fy * 3 * sg - sq * .35, P.z + Math.cos(ly) * 4.2); c.up.set(0, 1, 0); c.lookAt(this.look); c.rotateZ(-gy * .012 * sg + nx); c.rotateX(ny); fov = (near ? 60 : 56) + k2 * 21 + N * 10; if (car.hit > .5) this.shake = Math.max(this.shake, car.hit);
+      const ly = Y + lead; this.look.set(P.x + Math.sin(ly) * 4.2, P.y + .92 + fy * 3 * sg - sq * .35, P.z + Math.cos(ly) * 4.2); c.up.set(0, 1, 0); c.lookAt(this.look); c.rotateZ(-gy * .012 * sg + nx); c.rotateX(ny); fov = (near ? 60 : 56) + k2 * 21 + N * 10; if (car.hit > .5) this.shake = Math.max(this.shake, car.hit); if (this.w.mega && !back) fov += this.mood(car, dt, first, k);
     } else if (back) { c.position.copy(this.a.set(0, D.height + .10, (D.back ?? -D.halfLen) * .42).applyQuaternion(q).add(P)); c.quaternion.copy(q); c.rotateX(-.085 + ny); c.rotateZ(nx); fov = 60; } // over the tail
     else if (m === 5) { // beside the rear wheel, looking along the flank
       const at = (s) => this.a.set(s * (D.halfWid + .52), .60, -D.rear - .95).applyQuaternion(q).add(P), hit = (s) => { at(s); return reach(this.w.track, car, P.x, P.z, this.a.x, this.a.z, this.o) < 1; }; if (hit(this.side) && !hit(-this.side)) { this.side *= -1; this.cut = true; } at(this.side); const s = this.side, o = this.w.track.surface(this.a.x, this.a.z, car.hint, this.o); this.a.y = Math.max(this.a.y, o.h + .28); c.position.copy(this.a);
