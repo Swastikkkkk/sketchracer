@@ -42,6 +42,10 @@ npm run dev
 npm test        # physics figures, AI laps and races, barriers, drifting, frame pacing
 ```
 
+## Who makes this
+
+I'm Swastik, a final-year CS student in India, and I build SketchRacer on my own. [Follow me on GitHub](https://github.com/Swastikkkkk) to see what ships next, and star the repo if you got a gold medal.
+
 ## Credits
 
 Cars are fictional and based on ["Fictional supercar - V12 Goblin"](https://sketchfab.com/3d-models/0a20e49ad5774d778567cb5c3f345786) by ollitei, ["Selva Hypercar concept"](https://sketchfab.com/3d-models/e426a6e57b364b3fa6c29775c72cac05) by Max Hordin, ["Exotic Car"](https://sketchfab.com/3d-models/9249fde0ec3045d4a6e9eaf3fa42dd12) by Jonathan Geoffroy, ["ZX-R"](https://sketchfab.com/3d-models/8367a42e1e064740bcd4d17b37149e55) by Render Blue, ["Muscle car n°1"](https://sketchfab.com/3d-models/28f4c220763242cf9cd41206f703953c) by Jonathan Geoffroy, ["Car Design Model"](https://sketchfab.com/3d-models/df242b048c41425aa227857c7a2f0528) by MotionReel, all [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), modified. Skies, ground scans, grass and trees: [Poly Haven](https://polyhaven.com), CC0. Some UI motion follows [React Bits](https://reactbits.dev).
