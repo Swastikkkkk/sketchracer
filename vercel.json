@@ -183,6 +183,14 @@
     {
       "source": "/race/",
       "destination": "/index.html"
+    },
+    {
+      "source": "/c/:code",
+      "destination": "/api/c?code=:code"
+    },
+    {
+      "source": "/c/:code/",
+      "destination": "/api/c?code=:code"
     }
   ],
   "headers": [
@@ -284,6 +292,11 @@
       "maxDuration": 30,
       "memory": 1024,
       "includeFiles": "public/muj/{*.bin,v/*.bin,lm/index.json,extra.json,clutter.json,paint.json}"
+    },
+    "api/card.js": {
+      "maxDuration": 15,
+      "memory": 1024,
+      "includeFiles": "api/_font/**"
     }
   }
 }
