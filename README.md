@@ -18,7 +18,7 @@ GT racing in the browser. Draw a track with your mouse or finger, then race on i
 - **Race friends** in a private room of up to 8.
 - Seven fictional cars, from a V12 wedge to a 1970 big block and a boxy 4x4, each with its own engine, gearbox, tyres, suspension and sound.
 - Six circuits (Valdorna, Porto Salina, Red Mesa, Kurogane Pass, Nordfjell, Glen Varrich) and six lap circuits on real Delhi streets, in day, late sun, sunset, night or rain.
-- Keyboard, gamepad (with rumble) and touch. Chrome, Edge, Firefox and Safari 16.4 or newer.
+- Keyboard, gamepad (with rumble) and touch. Chrome, Edge and Safari 16.4 or newer.
 
 | Key | Action |
 | --- | --- |
