@@ -1,18 +1,24 @@
 # SketchRacer
 
-GT racing in the browser. Free, nothing to install: **[sketchracer.com](https://sketchracer.com)**
+[![Tests](https://github.com/Swastikkkkk/sketchracer/actions/workflows/test.yml/badge.svg)](https://github.com/Swastikkkkk/sketchracer/actions/workflows/test.yml)
+
+GT racing in the browser. Draw a track with your mouse or finger, then race on it. Free, nothing to install: **[sketchracer.com](https://sketchracer.com)**
 
 ![SketchRacer](public/og.jpg)
 
+- **Draw your own track**, pick the land and the weather, and race it 1 to 50 laps, alone, against rivals or with friends.
+- **Beat my lap**: any clean lap becomes a link. Your friend gets the same track, car and weather, and races your ghost.
 - **Career** of twelve events with bronze, silver and gold.
 - **Quick race** against up to nine rivals. They drive the same physics you do.
 - **Knockout**, where the last car is out every 30 seconds, and **drift**, scored on angle, speed and links.
-- **Daily**: one new track every day at midnight (India), same car and weather for everyone, with its own leaderboard.
+- **Daily**: one new track every day at midnight (India), same car and weather for everyone, with its own leaderboard. The server drives every lap again from its controls before it counts.
 - **Time attack** against your own ghost, with a leaderboard per circuit.
+- **Endless** highway traffic, and a **Lab** with Neon, Beat (the road follows the song) and Fold (the road folds up over your head).
+- **Manipal University Jaipur**, the campus and the roads around it, built from map data and checked against street-level photos.
 - **Race friends** in a private room of up to 8.
 - Seven fictional cars, from a V12 wedge to a 1970 big block and a boxy 4x4, each with its own engine, gearbox, tyres, suspension and sound.
 - Six circuits (Valdorna, Porto Salina, Red Mesa, Kurogane Pass, Nordfjell, Glen Varrich) and six lap circuits on real Delhi streets, in day, late sun, sunset, night or rain.
-- Keyboard, gamepad (with rumble) and touch.
+- Keyboard, gamepad (with rumble) and touch. Chrome, Edge, Firefox and Safari 16.4 or newer.
 
 | Key | Action |
 | --- | --- |
@@ -33,7 +39,11 @@ GT racing in the browser. Free, nothing to install: **[sketchracer.com](https://
 - `src/game/track.js`: circuits are corner points with radii. Elevation, banking, barriers, the minimum-curvature racing line and speed profile are generated from them.
 - `src/game/post.js`, `gfx.js`, `terrain.js`, `veg.js`: HDR pipeline on three.js with live car reflections, sun shadows that hand over to a baked light map, ambient occlusion, screen-space reflections on wet asphalt, sun shafts, depth of field, bloom, camera motion blur, layered ground and wind-blown grass.
 - `src/game/audio.js`: engines are real recordings (CC0) cut into single engine cycles, and an AudioWorklet plays the ones that match the current revs. A synthesised engine stands in until they load.
+- `src/game/draw.js`: a drawn line becomes a circuit with corner radii, elevation, barriers and a racing line, and the whole track fits in the link.
+- `src/game/referee.js`, `replay.js`, `api/replay.js`: the daily's referee. The physics give the same result in every browser and on the server, so a lap is sent as its controls and driven again there.
+- `src/game/challenge.js`, `api/c.js`, `api/card.js`: challenge links, with a picture of the track for the chat.
 - `worker/`: Cloudflare Worker for rooms and leaderboards.
+- `supabase/`: tables and edge functions for the daily, the campus board and challenges.
 - `tools/`: asset baking (HDR skies, scanned trees to card trees and impostors, car LODs) and headless tests.
 
 ```
