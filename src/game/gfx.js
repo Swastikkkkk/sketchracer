@@ -167,9 +167,14 @@ float vn( vec2 p ) { vec2 i = floor( p ), f = fract( p ); f = f * f * ( 3.0 - 2.
 `;
 
 const base = (import.meta.env?.BASE_URL || '/') + 'a/';
-export const loadImg = async (p) => { const r = await fetch(base + p + '?v=' + __ART__); if (!r.ok) throw new Error('asset ' + p); return createImageBitmap(await r.blob(), { premultiplyAlpha: 'none', colorSpaceConversion: 'none' }); };
+// One download per file, shared by everyone who asks. A file that hangs for four seconds is asked for a second time past the browser's cache, where a repeat would queue behind the stuck one; the first to arrive wins
+const got = new Map(), pull = (url, low) => new Promise((ok, no) => {
+  const A = []; let open = 0, done = false; const go = (o) => { const c = new AbortController(); A.push(c); open++; fetch(url, { ...o, signal: c.signal }).then((r) => (r.ok ? r.blob() : Promise.reject(new Error('asset ' + url)))).then((b) => { if (done) return; done = true; clearTimeout(t); for (const q of A) if (q !== c) q.abort(); ok(b); }, (e) => { if (--open || done) return; if (A.length < 2) return again(); done = true; no(e); }); };
+  const again = () => { clearTimeout(t); if (!done && A.length < 2) go({ cache: 'no-store' }); }, t = setTimeout(again, low ? 20000 : 4000); go(low ? { priority: 'low' } : {}); });
+export const grab = (p, low) => { let g = got.get(p); if (!g) { g = pull(base + p + '?v=' + __ART__, low); got.set(p, g); g.then(() => setTimeout(() => got.delete(p), 20000), () => got.delete(p)); } return g; };
+export const loadImg = async (p) => createImageBitmap(await grab(p), { premultiplyAlpha: 'none', colorSpaceConversion: 'none' });
 export async function loadTex(p, { srgb = true, repeat = false, aniso = 8, flip = true } = {}) {
-  const r = await fetch(base + p + '?v=' + __ART__); const im = await createImageBitmap(await r.blob(), { premultiplyAlpha: 'none', colorSpaceConversion: 'none', imageOrientation: flip ? 'flipY' : 'none' }); const t = new THREE.Texture(im); t.flipY = false; t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace; if (repeat) t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = aniso; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.needsUpdate = true; return t;
+  const im = await createImageBitmap(await grab(p), { premultiplyAlpha: 'none', colorSpaceConversion: 'none', imageOrientation: flip ? 'flipY' : 'none' }); const t = new THREE.Texture(im); t.flipY = false; t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace; if (repeat) t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = aniso; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.needsUpdate = true; return t;
 }
 const cv = (w, h) => (typeof OffscreenCanvas !== 'undefined' ? new OffscreenCanvas(w, h) : Object.assign(document.createElement('canvas'), { width: w, height: h }));
 export async function loadArray(list, size, srgb, h = size, alpha = false) {

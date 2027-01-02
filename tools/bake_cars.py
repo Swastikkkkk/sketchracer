@@ -178,7 +178,6 @@ CARS = dict(
     kaida=dict(src='zxr', ax=FY, fn=kaida, fin=fin_kaida, L=4.60, wb=.511, rim='pairs', tyres='Rueda'),
     rampart=dict(src='muscle1', ax=FY, fn=rampart, fin=fin_rampart, R=(.684, .694), L=4.74, wb=.511, rim='twin', tyres='pPipe4?5_'),
     brute=dict(src='gsketch', ax=FY, fn=brute, L=4.96, wb=.495, rim='classic', W=(.225, .255), tyres='Standard_070C05', rr=.70),
-    dhora=dict(make='car_dhora', rim='block', lug=1, W=(.255, .255), rr=.60, disc=.72, n0=70000, n2=(3400, .03)),
 )
 def prepare(id, src): # source -> classified soup in metres plus wheel data
     if 'make' in CARS[id]: # modelled by code

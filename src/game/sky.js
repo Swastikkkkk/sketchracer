@@ -7,10 +7,10 @@ export const LIGHTS = {
   late: { label: 'Late', file: 'late', el: 15, sun: [9.6, 6.6, 3.7], haze: 0.00042, k: [.84, 1, 1.28], exp: 1.12, sky: 1.05, sat: 1.15, amb: 1.75, gold: .7 },
   sunset: { label: 'Sunset', file: 'sunset', el: 7.5, sun: [12.2, 5.9, 2.0], haze: 0.00040, k: [.86, 1, 1.24], exp: 1.36, sky: 1.05, sat: 1.2, amb: 2.1, gold: 1 },
   overcast: { label: 'Rain', file: 'overcast', el: 52, sun: [0.75, 0.77, 0.8], haze: 0.0009, k: [.94, 1, 1.08], exp: 1.5, sky: 1.0, sat: .95, wet: 1 },
-  night: { label: 'Night', file: 'night', el: 38, sun: [.16, .2, .3], haze: 0.00045, exp: 1.5, sky: .05, sat: 1.08, night: 1, tint: [.55, .8, 1.5] },
+  night: { label: 'Night', file: 'night', el: 38, sun: [.16, .2, .3], haze: 0.00045, exp: 1.5, sky: .05, sat: 1.08, night: 1, tint: [.55, .8, 1.5], mist: [1, 5] },
   fog: { label: 'Fog', file: 'overcast', el: 38, sun: [1.25, 1.15, .98], haze: 0.0050, k: [.98, 1, 1.02], exp: 1.5, sky: 1.0, sat: .95, flat: 1, mist: [1, 1.5] },
   storm: { label: 'Storm', file: 'overcast', el: 52, sun: [.34, .38, .44], haze: 0.0017, k: [.92, 1, 1.1], exp: 1.75, sky: .5, sat: .88, wet: 1, flat: 1, storm: 1, tint: [.86, .95, 1.08], grip: .78, mist: [.75, 5] },
-  wetnight: { label: 'Night rain', file: 'night', el: 38, sun: [.13, .16, .24], haze: 0.0011, exp: 1.5, sky: .045, sat: 1.08, night: 1, wet: 1, tint: [.6, .8, 1.35] },
+  wetnight: { label: 'Night rain', file: 'night', el: 38, sun: [.13, .16, .24], haze: 0.0016, exp: 1.42, sky: .060, sat: 1.04, night: 1, wet: 1, tint: [.86, .88, 1.06], mist: [1, 1.9] },
   snowing: { label: 'Snowfall', file: 'overcast', el: 40, sun: [.95, .98, 1.05], haze: 0.0026, k: [.97, 1, 1.05], exp: 1.38, sky: 1.0, sat: .95, flat: 1, snow: 1, grip: .80, mist: [1, 2.6] },
 };
 // the air over Rajasthan: dust in all of it, so the horizon is a pale warm white and the blue only comes through overhead. a, b: colour of the haze away from the sun and towards it, z, m: sky overhead and halfway down, amb: colour of the light in the shade (pale ground and walls throw warm light back into it), cir: thin high cloud
@@ -54,7 +54,7 @@ void main(){ vec3 d = normalize( vD ); float az = atan( d.z, d.x ) - rot; float 
  #endif
  gl_FragColor = vec4( tw( c ), 1.0 ); }`;
 export async function buildSky(R, scene, id, sunAz, groundAlbedo) {
-  const L = LIGHTS[id] || LIGHTS.day; MODE.night = !!L.night; MODE.wet = !!L.wet; U.uFlood.value.setRGB(...(L.night ? [6.2, 5.6, 4.7] : [0, 0, 0])); U.uHead.value.setRGB(...(L.night ? [640, 600, 530] : [0, 0, 0])); const meta = (await loadJSON('sky/sky.json'))[L.file], tex = await loadTex(`sky/${L.file}.webp`, { srgb: false, aniso: 1 }); tex.wrapS = THREE.RepeatWrapping; tex.generateMipmaps = false; tex.minFilter = THREE.LinearFilter;
+  const L = LIGHTS[id] || LIGHTS.day; MODE.night = !!L.night; MODE.wet = !!L.wet; U.uFlood.value.setRGB(...(L.night ? (L.wet ? [6.4, 5.1, 3.5] : [6.2, 5.6, 4.7]) : [0, 0, 0])); U.uHead.value.setRGB(...(L.night ? [640, 600, 530] : [0, 0, 0])); const meta = (await loadJSON('sky/sky.json'))[L.file], tex = await loadTex(`sky/${L.file}.webp`, { srgb: false, aniso: 1 }); tex.wrapS = THREE.RepeatWrapping; tex.generateMipmaps = false; tex.minFilter = THREE.LinearFilter;
   const el = L.el * Math.PI / 180, dir = new THREE.Vector3(Math.cos(sunAz) * Math.cos(el), Math.sin(el), Math.sin(sunAz) * Math.cos(el)); U.uSun.value.copy(dir);
   const tint = new THREE.Color(...(L.tint || [1, 1, 1])); const hor = new THREE.Color(...meta.hor).multiply(tint).multiplyScalar(L.sky), sun = new THREE.Color(...L.sun), skyE = new THREE.Color(...meta.skyE).multiply(tint).multiplyScalar(L.night || L.storm ? L.sky : 1);
   U.uHazeA.value.copy(hor).lerp(skyE.clone().multiplyScalar(.36), .35); U.uHazeB.value.copy(sun).multiplyScalar(L.flat ? .3 : .22 + .06 * (L.gold || 0)).add(hor); U.uGold.value = MODE.city || MODE.lab ? 0 : L.gold || 0; U.uHaze.value.set(L.haze, 0.006, 0); U.uHazeK.value.set(...(L.k || [1, 1, 1])); const D = MODE.lab ? (L.night ? (MODE.lab === 'beat' ? BEAT_SKY : NEON_SKY) : null) : MODE.city ? ((MODE.delhi ? DELHI : DUSTY)[id]) : null; if (D) { U.uHazeA.value.setRGB(...D.a); U.uHazeB.value.setRGB(...D.b); U.uHaze.value.x = D.haze; U.uHazeK.value.set(...D.k); }

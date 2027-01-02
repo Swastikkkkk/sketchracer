@@ -11,13 +11,13 @@ GT racing in the browser. Draw a track with your mouse or finger, then race on i
 - **Career** of twelve events with bronze, silver and gold.
 - **Quick race** against up to nine rivals. They drive the same physics you do.
 - **Knockout**, where the last car is out every 30 seconds, and **drift**, scored on angle, speed and links.
-- **Daily**: one new track every day at midnight (India), same car and weather for everyone, with its own leaderboard. The server drives every lap again from its controls before it counts.
+- **Daily**: one new track every day at midnight (India), same car, weather and nitro for everyone, with its own leaderboard. The server drives every lap again from its controls before it counts.
 - **Time attack** against your own ghost, with a leaderboard per circuit.
 - **Endless** highway traffic, and a **Lab** with Neon, Beat (the road follows the song) and Fold (the road folds up over your head).
 - **Manipal University Jaipur**, the campus and the roads around it, built from map data and checked against street-level photos.
 - **Race friends** in a private room of up to 8.
 - Six race liveries in sixteen colours, chosen in the workshop.
-- Seven fictional cars, from a V12 wedge to a 1970 big block and a boxy 4x4, each with its own engine, gearbox, tyres, suspension and sound.
+- Six fictional cars, from a V12 wedge to a 1970 big block, each with its own engine, gearbox, tyres, suspension and sound.
 - Six circuits (Valdorna, Porto Salina, Red Mesa, Kurogane Pass, Nordfjell, Glen Varrich) and six lap circuits on real Delhi streets, in day, late sun, sunset, night or rain.
 - Keyboard, gamepad (with rumble) and touch. Chrome, Edge and Safari 16.4 or newer.
 

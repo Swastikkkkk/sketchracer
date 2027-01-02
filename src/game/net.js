@@ -1,5 +1,5 @@
 // Rooms over the existing Cloudflare relay (worker/). Each browser simulates its own car and sends poses.
-const BASE = () => (/^(localhost|127\.0\.0\.1)$/.test(location.hostname) ? new URLSearchParams(location.search).get('ws') || 'ws://localhost:8787' : 'wss://skr-rooms.sketchracer.workers.dev'); export const API = 'https://skr-rooms.sketchracer.workers.dev';
+const BASE = () => (/^(localhost|127\.0\.0\.1)$/.test(location.hostname) ? new URLSearchParams(location.search).get('ws') || 'ws://localhost:8787' : 'wss://skr-rooms.sketchracer.workers.dev'); export const RELAY = BASE; export const API = 'https://skr-rooms.sketchracer.workers.dev';
 const rid = (n) => { const a = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789', b = crypto.getRandomValues(new Uint8Array(n)); return Array.from(b, (x) => a[x % 32]).join(''); };
 export const newCode = () => rid(5); export const PROTO = 4;
 export class Room {

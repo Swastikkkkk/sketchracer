@@ -1,10 +1,10 @@
 // The cars: one baked glb per model with three levels of detail, one shader for everything that is not paint or glass.
 // Vertices carry a material id, baked occlusion and a part id; wheels, calipers and the steering wheel turn in the vertex shader, so a near car is three draws.
 import * as THREE from 'three';
-import { loadGLB, skr, canvasTex, U, MODE, GLSL_NOISE } from './gfx.js'; import { CARS } from './cars.js'; import { buildCockpit } from './cockpit.js';
+import { loadGLB, skr, canvasTex, U, MODE, GLSL_NOISE } from './gfx.js'; import { CARS, carById } from './cars.js'; import { buildCockpit } from './cockpit.js';
 // name, colour, metallic share
-export const PAINTS = [['Rosso', 0x980709, .62], ['Pearl', 0xd2d2cc, .12], ['Graphite', 0x26292e, .9], ['Azure', 0x083384, .85], ['Racing Green', 0x08301f, .7], ['Solar', 0xd88c00, .15], ['Mint', 0x559a84, .45], ['Violet', 0x301560, .9], ['Papaya', 0xd24206, .12], ['Sky', 0x5f93bf, .4],
-  ['Silver', 0x9fa4a9, .95], ['Midnight', 0x081730, .85], ['Obsidian', 0x060709, .5], ['Bronze', 0x5f3d24, .9], ['Burgundy', 0x42060f, .85], ['Chalk', 0xa3a29a, 0]];
+export const PAINTS = [['Rosso', 0xb00806, .55], ['Pearl', 0xe2e1da, .12], ['Graphite', 0x3a3f47, .9], ['Azure', 0x0546c4, .8], ['Racing Green', 0x05472a, .7], ['Solar', 0xf0a000, .15], ['Mint', 0x3fb596, .4], ['Violet', 0x4a1a9c, .85], ['Papaya', 0xf04a04, .12], ['Sky', 0x4aa3e0, .4],
+  ['Silver', 0xb4bac1, .95], ['Midnight', 0x0b2150, .85], ['Obsidian', 0x0a0b0e, .5], ['Bronze', 0x8a552c, .9], ['Burgundy', 0x660818, .8], ['Chalk', 0xb5b2a6, 0]];
 // race liveries, drawn in the paint shader: name, second and third colour. A paint number holds both: livery * 16 + colour
 export const LIVERIES = [['Plain', 0xffffff, 0x000000], ['Apex', 0xe9e8e2, 0x0b0c0e], ['Contour', 0x0c0e11, 0xe2e0d8], ['Split', 0x0a0b0d, 0xe9e8e2], ['Heritage', 0xe6dfcb, 0x10131a], ['Halftone', 0xe9e8e2, 0x0d1014]];
 export const colourOf = (p) => ((p | 0) % 16 + 16) % 16, liveryOf = (p) => Math.floor(Math.max(0, p | 0) / 16) % LIVERIES.length;
@@ -26,8 +26,8 @@ vec3 livery( vec3 base, vec3 p, vec3 n ) {
 `;
 // material ids, in the order of tools/bake_cars.py: colour, roughness, metalness
 const LOOK = [[0x808080, .3, .3], [0x050506, .09, 0], [0x101112, .52, 0], [0x030303, .9, 0], [0x19191a, .84, 0], [0xe9ebee, .05, 1], [0xa9adb2, .26, 1], [0x3a3c40, .3, 1], [0x0e0f11, .22, .25], [0x020304, .03, 0], [0x23272b, .08, 0], [0xd8dade, .12, .6], [0x5a0202, .16, 0], [0x8a3a00, .16, 0], [0x8d8f92, .34, 1], [0xa01008, .3, 0], [0x9a9da2, .2, 1], [0x1b1a1b, .66, 0], [0x3a0d0c, .6, 0], [0xdfe5ea, .03, 1], [0x4a0203, .14, 0], [0x0b0b0c, .5, .3], [0x020304, .1, 0]];
-const cache = {}; export const loadCar = (id) => (cache[id] ||= loadGLB(`mdl/${id}.glb`).then((g) => (ready[id] = prep(g, CARS.find((c) => c.id === id)))).catch((e) => { delete cache[id]; throw e; }));
-export const loadCars = (ids = CARS.map((c) => c.id)) => Promise.all([...new Set(ids)].map(loadCar)); const ready = {}; export const carReady = (id) => !!ready[id];
+const cache = {}; export const loadCar = (want, id = carById(want).id) => (cache[id] ||= /* a car that has left the garage comes as the first one */ loadGLB(`mdl/${id}.glb`).then((g) => (ready[id] = prep(g, CARS.find((c) => c.id === id)))).catch((e) => { delete cache[id]; throw e; }));
+export const loadCars = (ids = CARS.map((c) => c.id)) => Promise.all([...new Set(ids)].map((id) => loadCar(id))); const ready = {}; export const carReady = (id) => !!ready[carById(id).id];
 
 // ---- geometry: metres, wheels copied to their four corners with the part id telling the shader which is which
 function read(o) { const s = o.geometry.attributes, n = s.position.count, k = o.scale.x, p = new Float32Array(n * 3), a = s.position.array, st = s.position.data ? s.position.data.stride : 3; for (let i = 0; i < n; i++) for (let j = 0; j < 3; j++) p[i * 3 + j] = a[i * st + j] * k; const nr = new Int16Array(n * 4), b = s.normal.data ? s.normal.data.array : s.normal.array, sn = s.normal.data ? s.normal.data.stride : 3; for (let i = 0; i < n; i++) for (let j = 0; j < 3; j++) nr[i * 4 + j] = b[i * sn + j]; return { n, p, nr, m: Uint8Array.from(s._mat.data ? s._mat.data.array : s._mat.array), i: Uint32Array.from(o.geometry.index.array) }; }

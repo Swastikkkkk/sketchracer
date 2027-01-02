@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { U, TW } from './gfx.js'; import { clamp } from './noise.js';
 const MAX = 16, PUFF = 18, f = new THREE.Vector3(), l = new THREE.Vector3(), u = new THREE.Vector3();
-export const BURN = 4.2, FILL = 40;
+export { bottle, BURN, FILL } from './bottle.js';
 export class Flames {
   constructor(scene) { // each jet is a run of soft puffs that boil and burn out on the way back, so it reads as fire from behind as well as from the side
     const g = this.g = new THREE.InstancedBufferGeometry(), q = new THREE.PlaneGeometry(2, 2); g.index = q.index; g.setAttribute('position', q.attributes.position); const at = (n) => new THREE.InstancedBufferAttribute(new Float32Array(MAX * PUFF * n), n).setUsage(THREE.DynamicDrawUsage); g.setAttribute('aO', this.o = at(4)); g.setAttribute('aD', this.d = at(4)); const id = new Float32Array(MAX * PUFF); for (let i = 0; i < id.length; i++) id[i] = i % PUFF / PUFF; g.setAttribute('aI', new THREE.InstancedBufferAttribute(id, 1)); g.instanceCount = 0; this.t = { value: 0 }; this.n = 0;
@@ -18,12 +18,6 @@ export class Flames {
 }
 // a rival opens the bottle on a straight, once it is full
 export function rival(e, dt) { const c = e.car, still = c.brakeIn < .05 && Math.abs(c.steer) < .06; if ((e.nosT = (e.nosT || 0) - dt) < 0 && (e.nos?.tank ?? 1) > .95 && c.throttle > .96 && Math.abs(c.steer) < .03 && c.speed > 30 && Math.random() < dt * .12) e.nosT = 1.6; return e.nosT > 0 && still; }
-// one bottle per car. want: the button. Returns true on the frame it lights
-export function bottle(e, want, dt) {
-  const c = e.car, N = e.nos ||= { tank: 1, on: false, pop: 0, big: 0, dry: false }; if (!want) N.dry = false; const ok = want && !N.dry && c.gear > 0 && c.throttle + (c.shiftT > 0 ? 1 : 0) > .05 && c.brakeIn < .3 && N.tank > (N.on ? 0 : .06), lit = ok && !N.on; N.on = ok;
-  if (ok) { N.tank = Math.max(0, N.tank - dt / BURN); if (!N.tank) N.dry = true; } else if (c.speed > 5) N.tank = Math.min(1, N.tank + dt / FILL * ((c.slipMax || 0) > .5 && c.speed > 10 ? 2 : 1));
-  c.nos = clamp((c.nos || 0) + (ok ? dt * 9 : -dt * 6), 0, 1); return lit;
-}
 // fire, pops and sparks at the tail lamps, from the drawn pose so nothing trails behind the car
 export function fire(e, W, dt, own, audio) {
   const N = e.nos, c = e.car, k = c.nos || 0; if (!N || k < .02) return; const B = e.def.lamp.tail, g = e.view.g, p = g.position, q = g.quaternion, F = W.flames, G = W.glows; f.set(0, 0, 1).applyQuaternion(q); l.set(1, 0, 0).applyQuaternion(q); u.set(0, 1, 0).applyQuaternion(q);
