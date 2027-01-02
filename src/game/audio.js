@@ -28,7 +28,6 @@ registerProcessor('skr-engine',Eng);`;
 const VOICE = {
   corsaro: { amp: [1, .93, 1.04, .96, 1.02, .95, 1.05, .94, 1.01, .97, 1.03, .92], f: 1.32, sub: .62, top: 1.5, lvl: 1.12 },
   nocturne: { amp: [1, .9, 1.05, .93, 1.02, .9, 1, .95], f: 1.08, sub: .8, top: 1.1, turbo: 1, lvl: 1 },
-  falcata: { amp: [1, .82, 1.02, .84, 1.03, .8, .99, .85], f: 1.2, sub: .7, top: 1.35, lvl: 1.05 },
   kaida: { amp: [1, .9, 1.05, .92, 1.03, .88], f: .98, sub: .85, top: .95, turbo: 1.5, lvl: 1.05 },
   rampart: { amp: [1.1, .62, 1.0, 1.12, .58, 1.02, .7, .9], f: .86, sub: 1.25, top: .9, whine: 1.2, lvl: 1 },
   brute: { amp: [1.2, .5, .95, 1.22, .46, 1.05, .6, .82], f: .72, sub: 1.55, top: .62, lvl: 1.05 },

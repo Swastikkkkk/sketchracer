@@ -1,3 +1,4 @@
+import '../cdn.js';
 // Unpacks a baked model away from the picture: the big ones take tens of milliseconds.
 self.onmessage = async ({ data: { n: id, url } }) => { try { const r = await fetch(url); if (!r.ok) throw new Error('landmark ' + url); const g = await unpack(new Uint8Array(await r.arrayBuffer()), /\/wall\d/.test(url)); self.postMessage({ n: id, g }, g.flatMap((q) => [q.P.buffer, q.N.buffer, q.C.buffer, q.K.buffer, q.I.buffer])); } catch (e) { self.postMessage({ n: id, err: String(e.message || e) }); } };
 async function unpack(b, wall) { const raw = b[0] === 0x1f && b[1] === 0x8b ? await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer() : b.buffer; const dv = new DataView(raw), hl = dv.getUint32(4, true), H = JSON.parse(new TextDecoder().decode(new Uint8Array(raw, 8, hl))); let o = 8 + hl;

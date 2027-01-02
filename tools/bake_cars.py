@@ -146,8 +146,6 @@ def nocturne(c):
         if abs(lo[0] + hi[0]) < .01 and (w[0] < .06 and w.max() < .1 or w[0] < .34 and lo[2] < -2.05 and w[1] < .17 and len(t) == 300): c.S.m[g[k == i]] = -1
     W = np.array([(.76, .955), (.80, .60), (.80, .20), (.775, -.215), (.93, -.235), (1.08, -.25), (1.11, -.10), (1.12, .15), (1.09, .42), (1.03, .58), (.92, .78), (.83, .90)]) # side windows (y, z), missing in the source
     xs = np.interp(W[:, 0], [.76, 1.12], [.775, .53]); w = glaze(np.concatenate([np.linspace(a, b, 8) for a, b in zip(np.c_[xs, W], np.roll(np.c_[xs, W], -1, 0))])); o += [w, w.move(np.diag([-1, 1, 1]))]; c.extra = cat(*o)
-def falcata(c): # the Khronos car concept, without its emblems, number plate and lettering
-    named(c, [(None, '^Wheel|Tire|^License|Emblem|Handle[LR]\\||^Axles|^Engine|Pedal'), ('paint', 'Paint 1'), ('carbon', 'BodyPanelsColor2|BodyHoodTopgrill|BodyDoor.Color2'), ('gloss', 'Paint 2'), ('glass', 'Glass'), ('head', 'Headlight'), ('brake', 'Brakelight'), ('amber', 'Signallight'), ('mirror', 'Mirror\\|Mirror'), ('rubber', 'Gasket|Wipers'), ('gloss', 'TaillightsPanels|Handle'), ('seat2', 'Interior 3'), ('seat', 'Interior 2|SeatsFrame|Floormat'), ('chrome', 'Hardware'), ('void', 'Mechanical|HoodUnder|HoodInterior|InteriorFloor'), ('plast', '')])
 def kaida(c):
     named(c, [(None, 'Rueda|Freno|Llanta|Pinzas'), ('carbon', 'Object001|Line006_Material #31'), ('glass', '_50'), ('head', 'frontal'), ('brake', 'trasera'), ('gloss', '')]); c.S.m[part(c, '_37$')] = M['paint']; c.S.m[part(c, 'Plane00[34]_Material #31')] = M['mirror']
 def rampart(c):
@@ -169,12 +167,10 @@ def fin_kaida(c):
     f = part(c, r'^Line0(1\d|2[0-2])_'); r = part(c, '^Plane0(0[5-9]|1|2)'); F, B = c.S.T[f], c.S.T[r]
     pt = c.S.T[c.S.m == 0]; g = under(back(F, 2, -.15, (-.93, .12), (.93, .64), n=(40, 18)), pt); q = g.T.mean(1); g = g[(np.abs(q[:, 0]) > .42) | (q[:, 1] > .285)]; c.add += [g, under(back(B, 2, .14, (-.95, .28), (.95, .93)), pt), *[liner(w, .62) for w in c.w], cabin(.36, .30, -.55, .66, .55, .78)]
 def fin_nocturne(c): c.add += [box((-.035, .653, -2.054), (.035, .741, -2.015), 'gloss', .008), box((-.025, .663, -2.059), (.025, .731, -2.04), 'brake', .004)] # rain light where the emblem sat
-def fin_falcata(c): [w.update(x0=.78, x1=1.055) for w in c.w]; c.add += [liner(w, .50) for w in c.w]
 def fin_rampart(c): c.add += [liner(w, .50) for w in c.w]
 CARS = dict(
     corsaro=dict(src='goblin', ax=BY, fn=corsaro, L=4.62, wb=.56, rim='yfork', tyres='car_tire'),
     nocturne=dict(src='selva', ax=FY, fn=nocturne, fin=fin_nocturne, n2=(4300, .02), L=4.50, wb=.547, rim='turbine', x1=(.985, 1.03), tyres='tyre'),
-    falcata=dict(src='concept', ax=FY, fn=falcata, fin=fin_falcata, n0=90000, L=4.106, wb=.558, x1=(1.045, 1.055), W=(.245, .285), rim='turbine', tyres='Tire'),
     kaida=dict(src='zxr', ax=FY, fn=kaida, fin=fin_kaida, L=4.60, wb=.511, rim='pairs', tyres='Rueda'),
     rampart=dict(src='muscle1', ax=FY, fn=rampart, fin=fin_rampart, R=(.684, .694), L=4.74, wb=.511, rim='twin', tyres='pPipe4?5_'),
     brute=dict(src='gsketch', ax=FY, fn=brute, L=4.96, wb=.495, rim='classic', W=(.225, .255), tyres='Standard_070C05', rr=.70),

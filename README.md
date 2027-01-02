@@ -17,7 +17,8 @@ GT racing in the browser. Draw a track with your mouse or finger, then race on i
 - **Manipal University Jaipur**, the campus and the roads around it, built from map data and checked against street-level photos.
 - **Race friends** in a private room of up to 8.
 - Six race liveries in sixteen colours, chosen in the workshop.
-- Six fictional cars, from a V12 wedge to a 1970 big block, each with its own engine, gearbox, tyres, suspension and sound.
+- Duo Blindfolded: one player drives blind, the other sits beside with a tablet and talks them round six trails.
+- Five fictional cars, from a V12 wedge to a 1970 big block, each with its own engine, gearbox, tyres, suspension and sound.
 - Six circuits (Valdorna, Porto Salina, Red Mesa, Kurogane Pass, Nordfjell, Glen Varrich) and six lap circuits on real Delhi streets, in day, late sun, sunset, night or rain.
 - Keyboard, gamepad (with rumble) and touch. Chrome, Edge and Safari 16.4 or newer.
 

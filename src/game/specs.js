@@ -25,16 +25,6 @@ const S = {
     susp: { hz: [2.5, 2.65], bump: .5, reb: .78, arb: [30000, 20000], stop: .05, rc: [.04, .06], anti: [.3, .35] },
     aero: { cda: .98, cla: 2.3, front: .43, active: 1 }, lock: .56,
   },
-  falcata: {
-    mass: 1200, cg: .46, yawK: .86,
-    eng: { cyl: 8, litres: 4.3, idle: 1000, red: 8600, launch: 4600, inertia: .16, flat: 1, tq: [[0, 200], [1500, 290], [3000, 375], [4500, 432], [6000, 452], [7000, 440], [8000, 422], [8600, 398], [9200, 240]] },
-    gears: [3.1, 2.2, 1.67, 1.33, 1.09, .92, .80], final: 4.75, rev: 3.1, shift: .08, eff: .86,
-    rwd: 1, diffF: [0, 0], diffR: [70, .32], centre: 0,
-    tyre: { mu: [1.33, 1.445], kp: .095, ap: [.120, 0.092], C: 1.40, ls: .09, relax: .30, opt: 85 },
-    brakes: { max: 1.6, bias: .58, fade: .06 },
-    susp: { hz: [2.1, 2.25], bump: .5, reb: .75, arb: [18000, 10500], stop: .06, rc: [.04, .06], anti: [.22, .3] },
-    aero: { cda: .80, cla: .95, front: .42 }, lock: .58,
-  },
   kaida: {
     mass: 1500, cg: .49, yawK: .97,
     eng: { cyl: 6, litres: 3.0, idle: 900, red: 7200, launch: 3900, inertia: .19, turbo: .52, spool: .55, tq: [[0, 330], [1500, 450], [2600, 590], [3600, 655], [5000, 655], [6000, 625], [6800, 580], [7200, 535], [7800, 300]] },
@@ -68,8 +58,8 @@ const S = {
 };
 // one-number summaries used for AI speed profiles: grip = sustained lateral g / 1.12, power relative to
 // 268 W/kg at the wheels, brake = usable stopping g, plus the aero terms they need (see Track.speedProfile)
-const LAT = { corsaro: 1.12, nocturne: 1.19, falcata: 1.13, kaida: 1.1, rampart: 1.06, brute: .86 };
-const STOP = { corsaro: 1.2, nocturne: 1.27, falcata: 1.2, kaida: 1.17, rampart: 1.12, brute: .9 };
+const LAT = { corsaro: 1.12, nocturne: 1.19, kaida: 1.1, rampart: 1.06, brute: .86 };
+const STOP = { corsaro: 1.2, nocturne: 1.27, kaida: 1.17, rampart: 1.12, brute: .9 };
 for (const k in S) {
   const s = S[k]; let p = 0; for (let r = 1000; r <= s.eng.red; r += 100) { let i = 1; while (s.eng.tq[i][0] < r) i++; const a = s.eng.tq[i - 1], b = s.eng.tq[i]; p = Math.max(p, (a[1] + (b[1] - a[1]) * (r - a[0]) / (b[0] - a[0])) * r / 9549.3); }
   s.kw = p; s.ps = Math.round(p * 1000 / PS); s.power = p * 1000 * s.eff / s.mass / 268; s.grip = LAT[k] / 1.12; s.brake = STOP[k];

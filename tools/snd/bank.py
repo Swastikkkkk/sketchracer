@@ -12,7 +12,7 @@ S={'v12':('457560',[(.03,43),(.70,43),(.90,78),(1.5,115),(2.1,170),(2.7,215),(3.
  'pors':('90404',[(2.75,48),(3.8,47),(4.4,72),(5,103),(5.95,130)],1.5,1.15),
  'maser':('585215',[(5.6,48),(7.9,49),(8.2,80),(8.6,135),(9.1,165),(9.55,208)],4,1.45),
  'mida':('119449',[(3,40),(6,40)],2,.62),'must':('205508',[(1.05,142),(1.7,137),(2.0,150),(2.5,205),(3.05,255)],4,1.32)}
-CARS={'corsaro':['v12'],'falcata':['f360a','f360b','v12f'],'nocturne':['f360a','f360b','dyno'],'kaida':['pors'],'rampart':['maser'],'brute':['mida','must']}
+CARS={'corsaro':['v12'],'nocturne':['f360a','f360b','dyno'],'kaida':['pors'],'rampart':['maser'],'brute':['mida','must']}
 def unroll(f,g,o,sc):
     w=wave.open(f'{src}/{f}.wav'); x=np.frombuffer(w.readframes(w.getnframes()),np.int16)/32768.
     t0,t1=g[0][0],g[-1][0]; a=int((t0-.15)*SR); a=max(a,0); x=x[a:int((t1+.15)*SR)]; T=np.arange(len(x))/SR+a/SR; gt,gf=np.array(g).T

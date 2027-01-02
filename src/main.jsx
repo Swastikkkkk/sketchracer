@@ -1,4 +1,4 @@
-import { createRoot } from 'react-dom/client'; import './ui/style.css'; import { Game } from './game/game.js'; import App from './ui/App.jsx';
+import './cdn.js'; import { createRoot } from 'react-dom/client'; import './ui/style.css'; import { Game } from './game/game.js'; import App from './ui/App.jsx';
 import { jump } from './game/fold.js'; 
 for (const k of ['gesturestart', 'gesturechange']) document.addEventListener(k, (e) => e.preventDefault(), { passive: false }); // Safari would zoom the page when both thumbs steer and brake, or on a trackpad pinch
 const canvas = document.getElementById('gl'); let game, err;

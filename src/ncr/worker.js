@@ -1,3 +1,4 @@
+import '../cdn.js';
 // Fetches and meshes tiles, and sweeps the sun shadow of the whole neighbourhood.
 import { fetchTile, fetchGreen, TS } from './decode.js'; import { build, buffers, nearCell, cut, quarter } from './mesh.js'; import { index, trunks } from './city.js'; import { place } from './lmtile.js';
 let LM = [], PAINT = {}; const HM = new Map(), NEAR = new Map(), N = 1024, S = 2;

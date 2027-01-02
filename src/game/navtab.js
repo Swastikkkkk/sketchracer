@@ -1,5 +1,5 @@
 // What the navigator's tablet shows: the trail from above, turned the way the car points, the route ahead, and the next turns as a sat nav would give them.
-import { Track, WORLD } from './track.js'; import { trackById } from './tracks.js'; import { clamp } from './noise.js';
+import { Track, WORLD } from './track.js'; import { trackById } from './tracks.js'; import { clamp } from './noise.js'; import { loadImg } from './gfx.js';
 export const TW_ = 1152, TH_ = 832; const F = 'Poppins, "Helvetica Neue", Arial, sans-serif', made = new Map();
 export const trail = (id) => { let t = made.get(id); if (!t) made.set(id, (t = new Track(trackById(id)))); return t; };
 // a bend in words: how tight it is and how far it goes round
@@ -8,7 +8,7 @@ export const say = (c) => { const s = c.dir > 0 ? 'right' : 'left'; return [`Sli
 const HUE = ['#3f9a63', '#d8a024', '#e2602f', '#d93a30'];
 export class NavTab {
   constructor(id) {
-    const t = this.t = trail(id), T = this.T = trackById(id); this.cv = document.createElement('canvas'); this.cv.width = TW_; this.cv.height = TH_; this.g = this.cv.getContext('2d'); this.zoom = 1; this.im = new Image(); this.im.src = `/a/land/map_${T.base}.webp?v=${__ART__}`; this.h = null; this.sm = null; this.z = 3.4;
+    const t = this.t = trail(id), T = this.T = trackById(id); this.cv = document.createElement('canvas'); this.cv.width = TW_; this.cv.height = TH_; this.g = this.cv.getContext('2d'); this.zoom = 1; this.im = null; loadImg(`land/map_${T.base}.webp`).then((b) => { this.im = b; }, () => {}); this.h = null; this.sm = null; this.z = 3.4;
     this.C = t.corners.map((q) => { const n = (q.b - q.a + t.n) % t.n; let a = 0; for (let i = 0; i < n; i++) { const j = (q.a + i) % t.n, k = (j + 1) % t.n; a += Math.atan2(t.tx[j] * t.tz[k] - t.tz[j] * t.tx[k], t.tx[j] * t.tx[k] + t.tz[j] * t.tz[k]); } return { a: q.a, b: q.b, apex: q.apex, dir: q.dir, k: q.k, turn: a, n }; });
     const road = this.road = new Path2D(), edge = this.edge = new Path2D(); for (let i = 0; i <= t.n; i++) { const j = i % t.n; road[i ? 'lineTo' : 'moveTo'](t.x[j], t.z[j]); } for (const A of [t.bL, t.bR]) { const q = A === t.bL ? 1 : -1; for (let i = 0; i <= t.n; i += 2) { const j = i % t.n; edge[i ? 'lineTo' : 'moveTo'](t.x[j] + t.tz[j] * A[j] * q, t.z[j] - t.tx[j] * A[j] * q); } edge.closePath(); }
   }
@@ -20,7 +20,7 @@ export class NavTab {
   draw(car, x, dt, o) {
     const { g, t, T, C } = this, W = TW_, H = TH_, X = car.p[0], Z = car.p[2], q = car.q, head = Math.atan2(2 * (q[0] * q[2] + q[3] * q[1]), 1 - 2 * (q[0] * q[0] + q[1] * q[1])), h = this.h = this.near(X, Z), sp = Math.hypot(car.v[0], car.v[2]), side = (X - t.x[h]) * t.tz[h] - (Z - t.z[h]) * t.tx[h], back = Math.sin(head) * t.tx[h] + Math.cos(head) * t.tz[h] < -.2;
     const want = Math.PI + head; this.sm ??= want; this.sm += Math.atan2(Math.sin(want - this.sm), Math.cos(want - this.sm)) * Math.min(1, dt * 5); this.z += (clamp(4.3 - sp * .07, 2.2, 4.3) * this.zoom - this.z) * Math.min(1, dt * 2.5); const S = this.z, sm = this.sm;
-    g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = '#1a1f1c'; g.fillRect(0, 0, W, H); g.translate(W * .56, H * .70); g.rotate(sm); g.scale(S, S); g.translate(-X, -Z); if (this.im.complete && this.im.naturalWidth) { g.globalAlpha = .9; g.drawImage(this.im, -WORLD / 2, -WORLD / 2, WORLD, WORLD); g.globalAlpha = 1; } g.fillStyle = 'rgba(10,14,16,.18)'; g.fillRect(-WORLD / 2, -WORLD / 2, WORLD, WORLD);
+    g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = '#1a1f1c'; g.fillRect(0, 0, W, H); g.translate(W * .56, H * .70); g.rotate(sm); g.scale(S, S); g.translate(-X, -Z); if (this.im) { g.globalAlpha = .9; g.drawImage(this.im, -WORLD / 2, -WORLD / 2, WORLD, WORLD); g.globalAlpha = 1; } g.fillStyle = 'rgba(10,14,16,.18)'; g.fillRect(-WORLD / 2, -WORLD / 2, WORLD, WORLD);
     const w = t.hw[0] * 2; g.lineJoin = g.lineCap = 'round'; g.strokeStyle = 'rgba(0,0,0,.55)'; g.lineWidth = w + 2.6; g.stroke(this.road); g.strokeStyle = ['', '#a98762', '#d9ba8c', '#e6edf3', '#70757a'][T.trail.kind]; g.lineWidth = w; g.stroke(this.road); g.setLineDash([2.4, 2.4]); g.strokeStyle = '#e8503f'; g.lineWidth = .7; g.stroke(this.edge); g.setLineDash([]);
     // the way ahead, 260 m of it
     const N = Math.round(260 / t.step); g.beginPath(); g.moveTo(X, Z); for (let i = 3; i < N; i += 2) { const j = (h + i) % t.n; g.lineTo(t.x[j], t.z[j]); } g.strokeStyle = '#0b3d91'; g.lineWidth = w * .62; g.stroke(); g.strokeStyle = '#3d8bff'; g.lineWidth = w * .44; g.stroke();
