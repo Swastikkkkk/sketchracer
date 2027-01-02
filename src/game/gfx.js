@@ -5,6 +5,7 @@ import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 
 export const U = { // uniforms shared by every material
   uBake: { value: null }, uBO: { value: new THREE.Vector3(0, 0, 2560) }, // uBO: centre and size of the baked map in the city
+  uGold: { value: 0 }, // a low sun: how far its light spreads through the air
   uSnow: { value: 0 }, uCtl: { value: null }, uMac: { value: null }, // uMac: painted ground colour, rgb linear albedo, a = bare soil, uv = xz / 2560 + .5
   uTime: { value: 0 }, uCld: { value: new THREE.Vector4(0, 1 / 420, 0, 0) }, // shadows of the clouds: depth, scale, drift
   uHazeK: { value: new THREE.Vector3(1, 1, 1) }, uCube: { value: null }, uCubeOn: { value: 0 }, uSun: { value: new THREE.Vector3(0, 1, 0) }, uHazeA: { value: new THREE.Color() }, uHazeB: { value: new THREE.Color() }, uHaze: { value: new THREE.Vector3(0.0003, 0.01, 0) },
@@ -36,7 +37,7 @@ C.project_vertex += /* glsl */`
 `;
 C.fog_pars_fragment = /* glsl */`
 #ifdef SKR
-${TW}uniform vec3 uSun, uHazeA, uHazeB, uHaze, uHazeK, uCam;
+${TW}uniform vec3 uSun, uHazeA, uHazeB, uHaze, uHazeK, uCam; uniform float uGold;
 vec3 skrHaze( vec3 c, vec3 w ) {
   vec3 d = w - uCam; float l = length( d ); d /= max( l, 1e-3 );
   float h = max( 0.0, ( uCam.y + w.y ) * 0.5 - uHaze.z ); vec3 f = 1.0 - exp( - pow( l * uHaze.x, 1.18 ) * exp( - h * uHaze.y * 0.25 ) * uHazeK ); // blue scatters first: dark hills turn blue, snow turns warm
@@ -44,7 +45,7 @@ vec3 skrHaze( vec3 c, vec3 w ) {
   #ifdef CITY
   float s2 = s * s; vec3 a = mix( uHazeA, uHazeB, s2 * 0.22 + s2 * s2 * s2 * 0.45 + pow( s, 40.0 ) * 0.33 ); // dust throws most light forward, some of it wide
   #else
-  vec3 a = mix( uHazeA, uHazeB, pow( s, 6.0 ) * 0.75 + pow( s, 64.0 ) * 0.5 );
+  vec3 a = mix( uHazeA, uHazeB, min( pow( s, 6.0 ) * 0.75 + pow( s, 64.0 ) * 0.5 + uGold * s * s * 0.28, 1.3 ) ); f = mix( f, 1.0 - ( 1.0 - f ) * ( 1.0 - f ), uGold * s * s ); // against a low sun the air itself shines
   #endif
   return mix( c, a, min( f, vec3( 0.985 ) ) );
 }
@@ -211,4 +212,4 @@ const V = new THREE.Vector3(), W = new THREE.Vector3(), NM = new THREE.Matrix3()
 // free what a scene graph holds on the GPU. Materials are left to the garbage collector so their programs stay compiled for the next circuit
 export function freeScene(root) { const T = new Set(), tex = (t) => t?.isTexture && !t.isRenderTargetTexture && T.add(t); root.traverse((o) => { if (o.geometry) o.geometry.dispose(); if (o.isInstancedMesh) o.dispose(); for (const m of o.material ? [o.material].flat() : []) { for (const k in m) tex(m[k]); for (const u of [m.uniforms, m.skrU]) for (const k in u || {}) if (!(k in U)) tex(u[k]?.value); } }); for (const t of T) drop(t); }
 // texture and its copy in main memory
-export const drop = (t) => { if (!t) return; t.dispose(); t.image?.close?.(); if (t.isDataTexture || t.isDataArrayTexture) t.source.data = null; };
+export const drop = (t) => { if (!t) return; t.dispose(); if (t.keep) return; /* made by code once, used by every circuit */ t.image?.close?.(); if (t.isDataTexture || t.isDataArrayTexture) t.source.data = null; };

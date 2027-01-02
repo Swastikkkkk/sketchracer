@@ -16,6 +16,7 @@ GT racing in the browser. Draw a track with your mouse or finger, then race on i
 - **Endless** highway traffic, and a **Lab** with Neon, Beat (the road follows the song) and Fold (the road folds up over your head).
 - **Manipal University Jaipur**, the campus and the roads around it, built from map data and checked against street-level photos.
 - **Race friends** in a private room of up to 8.
+- Six race liveries in sixteen colours, chosen in the workshop.
 - Seven fictional cars, from a V12 wedge to a 1970 big block and a boxy 4x4, each with its own engine, gearbox, tyres, suspension and sound.
 - Six circuits (Valdorna, Porto Salina, Red Mesa, Kurogane Pass, Nordfjell, Glen Varrich) and six lap circuits on real Delhi streets, in day, late sun, sunset, night or rain.
 - Keyboard, gamepad (with rumble) and touch. Chrome, Edge and Safari 16.4 or newer.
@@ -33,7 +34,7 @@ GT racing in the browser. Draw a track with your mouse or finger, then race on i
 ## How it works
 
 - `src/game/vehicle.js`, `specs.js`: 6-DOF car at 240 Hz. Engine, turbo, gearbox and differentials per car; load-sensitive tyres with heat, relaxation and combined slip; springs, anti-roll bars, aero and slipstream; ABS, traction and stability control.
-- `src/game/carview.js`, `cockpit.js`, `showroom.js`: car rendering, the dashboard view and the menu showroom.
+- `src/game/carview.js`, `cockpit.js`, `showroom.js`, `hall.js`: car rendering and liveries, the dashboard view and the workshop behind the menu.
 - `src/game/career.js`: events, medals, drift scoring.
 - `src/game/perf.js`: frame pacing and the governor that keeps the frame rate. Add `?fps` to the address to see it.
 - `src/game/track.js`: circuits are corner points with radii. Elevation, banking, barriers, the minimum-curvature racing line and speed profile are generated from them.
