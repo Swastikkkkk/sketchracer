@@ -1,8 +1,10 @@
 @import "tailwindcss";
 @theme { --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", Poppins, "Helvetica Neue", Arial, sans-serif; --color-ink: #0a0b0d; --color-paper: #f3f3f0; --color-accent: #e8322a; }
 html, body { margin: 0; height: 100%; background: #0a0b0d; color: #f3f3f0; overflow: hidden; font-family: var(--font-sans); -webkit-font-smoothing: antialiased; font-variant-numeric: tabular-nums; overscroll-behavior: none; touch-action: pan-x pan-y; -webkit-touch-callout: none; -webkit-text-size-adjust: 100%; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
-#gl { position: fixed; inset: 0; width: 100vw; height: 100dvh; display: block; }
-#root { position: fixed; inset: 0; }
+#gl { position: fixed; inset: 0; width: 100vw; height: 100vh; height: 100dvh; display: block; }
+/* the height that is really there: Safari and Chrome on phones count the bars of the browser in vh */
+:root { --vh: 1vh; } @supports (height: 1dvh) { :root { --vh: 1dvh; } }
+#root { position: fixed; inset: 0 0 auto 0; height: calc(100 * var(--vh)); }
 button { cursor: pointer; } input { user-select: text; -webkit-user-select: text; }
 :focus-visible { outline: 2px solid #fff; outline-offset: 3px; border-radius: 6px; }
 .scroll { overflow-y: auto; scrollbar-width: thin; scrollbar-color: rgba(255,255,255,.25) transparent; }
