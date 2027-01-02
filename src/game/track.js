@@ -51,7 +51,7 @@ export class Track {
     for (let i = 0; i < n; i++) { const a = (i - 3 + n) % n, b = (i + 3) % n; k[i] = (this.tx[a] * this.tz[b] - this.tz[a] * this.tx[b]) / (6 * this.step); }
     this.k.set(blurLoop(k, 4, 2)); // k>0 is a right-hander
     const nat = f(); for (let i = 0; i < n; i++) nat[i] = this.natural(this.x[i], this.z[i]);
-    const wild = def.trail ? { b: 14, g: .17, e: 9 } : { b: 42, g: .085, e: 22 }; let y, br = wild.b; for (;;) { y = blurLoop(nat, br, 3); let g = 0; for (let i = 0; i < n; i++) g = Math.max(g, Math.abs(y[(i + 1) % n] - y[i]) / this.step); if (g < wild.g || br > 160) break; br += 8; }
+    const wild = def.trail ? { b: 14, g: .2, e: 8 } : { b: 42, g: .085, e: 22 }; let y, br = wild.b; for (;;) { y = blurLoop(nat, br, 3); let g = 0; for (let i = 0; i < n; i++) g = Math.max(g, Math.abs(y[(i + 1) % n] - y[i]) / this.step); if (g < wild.g || br > 160) break; br += 8; }
     if (def.lake) y = y.map((v) => Math.max(v, this.waterY + 3.2));
     if (def.sea) y = y.map((v) => Math.max(v, this.waterY + 9));
     if (def.trail) { // crests and dips that follow each other, level where the run begins
@@ -171,10 +171,12 @@ export class Track {
     const N = GRID + 1, H = this.H = new Float32Array(N * N), D = this.D = new Float32Array(N * N), o = {};
     for (let b = 0; b < N; b++) { yield b; for (let a = 0; a < N; a++) {
       const x = a * CELL - WORLD / 2, z = b * CELL - WORLD / 2; let h = this.natural(x, z), dist = 999; const F = this.field, i = this.find(x, z, F ? 130 : 90);
-      if (i >= 0) { this.locate(x, z, i, o); const hw = this.at(this.hw, o), lim = this.at(o.d > 0 ? this.bL : this.bR, o); const e = Math.abs(o.d); dist = e - hw; const c = this.corridorY(o); let t = smooth(lim + 1, lim + (F ? 74 : 46), e); if (F) t *= 1 - this.level(o, e - lim); h = lerp(c, h, t); if (this.def.lake || this.def.sea) h = t < .55 ? Math.max(h, this.waterY + 1 - 8 * t) : h; }
+      if (i >= 0) { this.locate(x, z, i, o); const hw = this.at(this.hw, o), lim = this.at(o.d > 0 ? this.bL : this.bR, o); const e = Math.abs(o.d); dist = e - hw; const c = this.corridorY(o); let t = smooth(lim + 1, lim + (F ? 74 : 46), e); const W = this.def.trail ? this.cliff(x, z, e - lim) : 0; if (F) t *= 1 - this.level(o, e - lim); h = lerp(c, h, t) + W; if (this.def.lake || this.def.sea) h = t < .55 ? Math.max(h, this.waterY + 1 - 8 * t) : h; }
       H[b * N + a] = h; D[b * N + a] = dist;
     } }
   }
+  // rock walls beside a trail, where the country wants them: they begin just behind the posts and stand in steps
+  cliff(x, z, q) { const C = this.def.trail.canyon || 0; if (q < 1 || !C) return 0; const k = smooth(-.10, .22, vnoise(x / 92, z / 92, 41) + .35 * vnoise(x / 31, z / 31, 42)); if (k <= 0) return 0; const r = .8 + .3 * vnoise(x / 17, z / 17, 43), a = q - 1.8 * vnoise(x / 11, z / 11, 44); return C * k * r * (.62 * smooth(3, 8.5, a) + .38 * smooth(11, 17, a)) * (1 - smooth(26, 70, q)); }
   // even ground for the paddock and the stands beside the start, 0 to 1
   level(o, e) { if (this.def.road || this.def.trail) return 0; const s = o.s > this.length / 2 ? o.s - this.length : o.s; return (o.d < 0 ? smooth(-60, -22, s) * smooth(240, 200, s) * smooth(86, 50, e) : smooth(-160, -128, s) * smooth(310, 282, s) * smooth(84, 62, e)); }
   grid(A, x, z) { const N = GRID + 1; const u = clamp((x + WORLD / 2) / CELL, 0, GRID - 1e-3), v = clamp((z + WORLD / 2) / CELL, 0, GRID - 1e-3), i = u | 0, j = v | 0, a = u - i, b = v - j, k = j * N + i; return (A[k] * (1 - a) + A[k + 1] * a) * (1 - b) + (A[k + N] * (1 - a) + A[k + N + 1] * a) * b; }

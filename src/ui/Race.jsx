@@ -1,5 +1,5 @@
 // The campus races on the map screen, the live board, and what comes after a run
-import { useEffect, useState } from 'react'; import { AnimatePresence, motion } from 'motion/react'; import { fmt, Primary, Ghost, Icon, I } from './bits.jsx'; import { RACES, raceById } from '../ncr/race.js'; import { outline } from '../game/track.js'; import { campusBoard, YEARS, yearOf, COURSE } from '../game/campus.js'; import { CARS, carById } from '../game/cars.js'; import { dist } from './turns.js';
+import { useEffect, useState } from 'react'; import { AnimatePresence, motion } from 'motion/react'; import { fmt, Primary, Ghost, Icon, I } from './bits.jsx'; import { RACES, raceById } from '../ncr/courses.js'; import { outline } from '../game/track.js'; import { campusBoard, YEARS, yearOf, COURSE } from '../game/campus.js'; import { CARS, carById } from '../game/cars.js'; import { dist } from './turns.js';
 const LS = (k) => { try { return JSON.parse(localStorage.getItem('skgt_' + k)); } catch { return null; } };
 export const racesOf = (place) => RACES.filter((r) => r.city === place), runBest = (id) => LS('run_' + id)?.t ?? null;
 const OUT = new Map(), out = (d) => OUT.get(d.id) || (OUT.set(d.id, outline(d)), OUT.get(d.id));

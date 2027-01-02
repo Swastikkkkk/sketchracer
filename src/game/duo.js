@@ -12,7 +12,7 @@ export class Duo {
   constructor(game, code, name) {
     this.g = game; this.code = code.toUpperCase(); this.id = rid(10); this.tok = rid(20); this.j = Date.now(); this.name = name || 'Driver'; this.tries = 0; this.buf = []; this.x = null; this.set_ = { n: 0, driver: this.id, map: 'blind-lanes', pace: 'slow', light: '', laps: 1 };
     this.s = { code: this.code, net: 'connecting', peer: null, mic: 'off', voice: 'none', muted: false, phase: 'lobby', loaded: false, result: null, call: null, ...this.view() };
-    this.key = (e) => { if (e.code === 'KeyV' && !e.repeat) this.peek(); }; addEventListener('keydown', this.key); this.open(); this.hi = setInterval(() => this.beat(), 2000); this.emit({});
+    this.key = (e) => { if (e.code === 'KeyV' && !e.repeat) this.peek(); }; addEventListener('keydown', this.key); this.open(); this.hi = setInterval(() => this.beat(), 2000); this.emit({}); this.mic(); this.wake = () => this.out?.play().catch(() => {}); addEventListener('pointerdown', this.wake); this.bye = () => this.tx('bye'); addEventListener('pagehide', this.bye); /* two people who talk: the microphone is asked for at the door */
   }
   get drives() { return this.set_.driver === this.id; }
   get host() { return !this.p || this.j < this.p.j || (this.j === this.p.j && this.id < this.p.id); }
@@ -23,13 +23,14 @@ export class Duo {
   tx(t, o) { if (this.ws?.readyState === 1) this.ws.send(JSON.stringify({ k: 'spec', id: this.id, t, ...o })); }
   hello(ask) { this.tx('hi', { n: this.name, car: this.g.profile.car, pt: this.g.profile.paint, j: this.j, w: this.p?.id || null, ask: ask ? 1 : 0, set: this.set_ }); }
   beat() { this.hello(); if (this.p && Date.now() - this.p.seen > 8000) this.gone(); }
-  gone() { this.p = null; this.hang(); this.emit({ peer: null, voice: 'none' }); }
+  gone() { this.old = this.p?.id; this.p = null; this.hang(); this.emit({ peer: null, voice: 'none' }); }
   got(m) {
     if (m.k === 's') { if (m.id === this.p?.id && m.p && m.q) { this.p.seen = Date.now(); this.buf.push({ t: performance.now(), p: m.p, q: m.q, v: m.v || [0, 0, 0], a: m.a || [0, 0, 0, 0] }); if (this.buf.length > 14) this.buf.shift(); this.x = m.x; } return; }
     if (m.k !== 'spec') return;
     if (m.t === 'hi') {
-      if (this.p && this.p.id !== m.id) { if (Date.now() - this.p.seen < 5000) return m.ask && this.tx('full', { to: m.id }); this.hang(); this.p = null; }
+      if (this.p && this.p.id !== m.id) { if (Date.now() - this.p.seen < 5000) return m.ask && this.tx('full', { to: m.id }); this.hang(); this.old = this.p.id; this.p = null; }
       if (m.w && m.w !== this.id) return; /* that one plays with somebody else */ const fresh = !this.p; if (fresh) { this.p = { id: m.id }; this.cand = []; } Object.assign(this.p, { j: +m.j || 0, seen: Date.now(), car: String(m.car || '').slice(0, 16), paint: PAINTS[colourOf(+m.pt | 0)] && LIVERIES[liveryOf(+m.pt | 0)] ? +m.pt | 0 : 0 }); const name = String(m.n || 'Driver').slice(0, 14);
+      if (fresh) { const S = this.set_; if (S.driver !== this.id && S.driver !== m.id) this.set_ = { ...S, driver: m.id }; if (this.s.phase === 'run' && this.old && this.old !== m.id) this.lobby(); } // someone who reloaded the page comes back with a new id, and the run begins again
       if (m.set && m.set.n !== undefined) this.take(m.set, m.id); if (fresh || this.s.peer?.name !== name) this.emit({ peer: { name } }); if (fresh) { this.hello(); if (this.host) this.dial(); } return; }
     if (m.t === 'full') { if (m.to === this.id && !this.p) { this.emit({ net: 'full' }); this.close(true); } return; }
     if (m.id !== this.p?.id) return; this.p.seen = Date.now();
@@ -54,9 +55,9 @@ export class Duo {
   ear(st) { try { const c = this.actx ||= new AudioContext(); c.resume?.(); this.src?.disconnect(); this.src = c.createMediaStreamSource(st); const a = this.an = c.createAnalyser(); a.fftSize = 512; this.src.connect(a); this.ad = new Uint8Array(a.fftSize); } catch {} }
   get loud() { if (!this.an) return 0; this.an.getByteTimeDomainData(this.ad); let m = 0; for (const v of this.ad) m = Math.max(m, Math.abs(v - 128)); return Math.min(1, m / 50); }
   hang() { if (this.pc) { const p = this.pc; this.pc = null; p.onconnectionstatechange = null; p.close(); } this.send = null; this.an = null; }
-  // ---- calls, for when a voice does not get through: the browser says them
+  // ---- calls, only for when the voices do not get through: words on the blindfold, nothing is spoken by the game
   call(c) { this.tx('call', { c }); this.emit({ call: { c, t: Date.now() } }); }
-  hear(c) { if (!CALLS[c]) return; this.emit({ call: { c, t: Date.now() } }); try { const S = speechSynthesis; S.cancel(); const u = new SpeechSynthesisUtterance(CALLS[c]); u.rate = 1.25; u.lang = 'en-US'; S.speak(u); } catch {} }
+  hear(c) { if (CALLS[c]) this.emit({ call: { c, t: Date.now() } }); }
   // ---- the run
   go() { if (!this.p) return; this.tx('go'); this.begin(); }
   async begin() { if (this.s.phase === 'run') return; this.buf = []; this.x = null; this.pen = this.hits = this.peeks = this.off = this.resets = 0; this.hitT = 0; this.up = 0; this.again = false; this.here = this.far = false; this.emit({ phase: 'run', loaded: false, result: null, call: null });
@@ -74,9 +75,9 @@ export class Duo {
   bang(f) { const t = performance.now(); if (f < 2.2 || t - this.hitT < 1500) return; this.hitT = t; this.hits++; this.pen += COST.hit; }
   // every picture of the driver's: sends where the car is, and sounds the sensors when the edge comes near
   tick(dt) { const g = this.g, c = g.me, A = g.audio; if (!c || this.s.phase !== 'run' || !this.drives) return; if (!g.paused && !g.finished && c.off > 2) { this.off += dt; this.pen += dt; }
-    const gap = (c.lim || 9) - Math.abs(c.d || 0) - c.dim.halfWid; this.bt = (this.bt || 0) - dt; if (!g.finished && !g.paused && c.speed > .6 && gap < 4.5 && this.bt <= 0 && A.ready) { this.bt = lerp(.09, .55, clamp(gap / 4.5, 0, 1)); this.ping(c.d > 0 ? -.9 : .9, gap); }
+    const near = Math.min(4.5, ((c.lim || 9) - c.dim.halfWid) * .5), gap = (c.lim || 9) - Math.abs(c.d || 0) - c.dim.halfWid; this.bt = (this.bt || 0) - dt; if (!g.finished && !g.paused && c.speed > .6 && gap < near && this.bt <= 0 && A.ready) { this.bt = lerp(.09, .55, clamp(gap / near, 0, 1)); this.ping(c.d > 0 ? -.9 : .9, gap); }
     this.pt = (this.pt || 0) + dt; if (this.pt > 1 / 15) { this.pt = 0; const r = (x) => Math.round(x * 1000) / 1000, e = g.mine; this.ws?.readyState === 1 && this.ws.send(JSON.stringify({ k: 's', id: this.id, p: c.p.map(r), q: c.q.map(r), v: c.v.map(r), a: [r(c.steer), r(c.throttle), r(c.brakeIn), Math.round(c.rpm)], x: { b: r(Math.min(1, c.bump || 0)), g: c.gear, t: e.lap > 0 ? r(e.laps.reduce((a, b) => a + b, 0) + g.raceT - e.t0) : 0, of: this.set_.laps, pen: r(this.pen), hits: this.hits, off: c.off > 2 ? 1 : 0, peeks: this.peeks, lap: e.lap } })); } }
   ping(side, gap) { const c = this.g.audio.ctx, t = c.currentTime, o = c.createOscillator(), a = c.createGain(), p = c.createStereoPanner?.(); o.type = 'sine'; o.frequency.value = side < 0 ? 620 : 880; a.gain.setValueAtTime(0, t); a.gain.linearRampToValueAtTime(.10, t + .006); a.gain.exponentialRampToValueAtTime(.001, t + .07); o.connect(a); if (p) { p.pan.value = side; a.connect(p).connect(c.destination); } else a.connect(c.destination); o.start(t); o.stop(t + .08); }
   done(time) { const r = { t: Math.round(time * 1000) / 1000, pen: Math.round(this.pen * 1000) / 1000, hits: this.hits, peeks: this.peeks, resets: this.resets, off: Math.round(this.off * 10) / 10, map: this.set_.map, pace: this.set_.pace, laps: this.set_.laps, light: this.set_.light }; r.total = r.t + r.pen; this.tx('end', { r }); this.emit({ phase: 'done', result: r }); }
-  close(quiet) { this.closed = true; removeEventListener('keydown', this.key); clearInterval(this.hi); clearTimeout(this.rt); if (!quiet) this.tx('bye'); this.hang(); this.stream?.getTracks().forEach((t) => t.stop()); this.stream = null; if (this.out) this.out.srcObject = null; this.actx?.close().catch(() => {}); setTimeout(() => this.ws?.close(1000), 80); }
+  close(quiet) { this.closed = true; removeEventListener('keydown', this.key); removeEventListener('pointerdown', this.wake); removeEventListener('pagehide', this.bye); clearInterval(this.hi); clearTimeout(this.rt); if (!quiet) this.tx('bye'); this.hang(); this.stream?.getTracks().forEach((t) => t.stop()); this.stream = null; if (this.out) this.out.srcObject = null; this.actx?.close().catch(() => {}); setTimeout(() => this.ws?.close(1000), 80); }
 }

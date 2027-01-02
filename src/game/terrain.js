@@ -60,6 +60,9 @@ const FRAG_MAP = /* glsl */`
   soil = max( soil, 0.75 * ( 1.0 - rock ) * smoothstep( uRock.y + 0.10, uRock.y, gN.y + ( n1 - 0.5 ) * 0.16 ) ); // scree below the rock
   #ifdef VERGE
     float e = vE.x, L = vE.y; float worn = smoothstep( 1.3, 0.0, e + ( n2 - 0.5 ) * 1.2 ) * 0.85 + smoothstep( 0.60, 0.84, n1 ) * smoothstep( 6.0, 1.0, e ) * 0.55; soil = max( soil, worn );
+    #ifdef WILD
+    grav = 0.0; soil = min( soil, 0.35 + 0.5 * n1 ); // a trail has no shoulder: the ground of the forest comes right up to it
+    #endif
     if ( e < L + 0.2 ) { float w = fwidth( e ) + 0.05, in_ = smoothstep( 13.8, 14.2, L ); grav = in_ * smoothstep( 5.2 - w, 5.2 + w, e + ( n2 - 0.5 ) * 0.25 ); rake = grav * ( 1.0 - smoothstep( 0.05, 0.16, w - 0.05 ) );
       #ifndef DRY
       col *= 1.0 + 0.10 * ( smoothstep( -0.25, 0.25, sin( e * 2.2 ) ) - 0.5 ) * smoothstep( 1.6, 2.4, e );
@@ -71,7 +74,7 @@ const FRAG_MAP = /* glsl */`
   if ( dist > 260.0 ) { col = mix( mix( col, uFloor * ( 0.55 + 0.4 * n1 ), wf * 0.8 ), uGrav * ( 0.86 + 0.28 * n1 ), grav ); wf = 0.0; grav = soil = 0.0; } // out there the painted map says it all
   if ( wf > 0.01 ) { vec3 c = texture( uGD, vec3( p * 0.36 + 0.7, 1.0 ) ).rgb; wf = smoothstep( 0.25, 0.75, wf + ( dot( c, vec3( 0.333 ) ) - ha ) * 0.8 ); rt = mix( rt, c / uMean[ 1 ], wf ); col = mix( col, uFloor * ( 0.55 + 0.4 * n1 ), wf * 0.8 ); if ( far < 0.99 ) nn = mix( nn, tapN( p + 2.0, 1.0 ), wf ); }
   float gs = max( grav, soil ); if ( gs > 0.02 ) { vec3 c = texture( uGD, vec3( p * 0.36, 3.0 ) ).rgb; float sw = smoothstep( 0.22, 0.70, soil + ( dot( c, vec3( 0.333 ) ) - ha ) * 0.9 ) * ( 1.0 - 0.0 * grav ); gs = max( grav, sw ); rt = mix( rt, c / uMean[ 3 ], gs );
-    #ifdef VERGE
+    #if defined( VERGE ) && ! defined( WILD )
     col = mix( col, uGrav * vec3( 0.68, 0.66, 0.60 ), sw * smoothstep( L + 1.5, L, e ) * 0.75 );
     #endif
     col = mix( col, uGrav * ( 0.86 + 0.28 * n1 ), grav ); if ( far < 0.99 ) nn = mix( nn, tapN( p, 3.0 ), gs ); }
@@ -127,6 +130,7 @@ export async function buildTerrain(track, scene, sky, q) {
     const me = new THREE.Mesh(g.build(), mat); me.receiveShadow = true; me.renderOrder = 4.5; // after the verge, which hides much of it
     group.add(me);
   }
+  if (def.trail) vmat.defines.WILD = '';
   await buildVerge(track, group, vmat); await rest(); await buildFar(track, group, st, sky); return { group, mat, vmat, rockMat: groundMat(lookOf(def), [gd, gn, st], false, wet, true), B, dispose() { for (const t of [gd, gn, st, U.uMac.value, track.land.fc, track.land.fs]) drop(t); U.uMac.value = null; track.land = null; } };
 }
 const tmpO = {};

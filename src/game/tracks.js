@@ -1,4 +1,4 @@
-import { raceById } from '../ncr/courses.js'; import { TRAIL_LIST } from './trails.js';
+import { TRAIL_LIST } from './trails.js';
 // Circuit definitions. Points are corners: x, z, radius in metres; everything else is generated from them.
 export const TRACKS = [
   {
@@ -39,6 +39,7 @@ export const TRACKS = [
   },
 ];
 let drawn = null; export const useDrawn = (f) => { drawn = f; }; // draw.js knows the circuits people made
+let raced = null; export const useRaces = (f) => { raced = f; }, isRace = (id) => /^muj-./.test(String(id || '')); // ncr/courses.js knows the races on the real maps, and comes after the menu
 // the open highways of the endless mode, one in each land: a long loop of near straights, three lanes each way, that the traffic mode never comes to the end of
 const NAMES = { valdorna: 'Forest highway', costa: 'Coast highway', redrock: 'Desert highway', kurogane: 'Autumn highway', nordfjell: 'Snow highway', varrich: 'Moor highway' }, roads = {};
 export const ROADS = TRACKS.map((t) => 'road-' + t.id), isRoad = (id) => /^road-/.test(String(id || ''));
@@ -48,6 +49,6 @@ function highway(id) { if (roads[id]) return roads[id]; const Q = LABS[id], b = 
   side.forEach(([cx, z, q]) => { for (let i = 0; i <= 40; i++) { const a = (q + i / 40) * Math.PI / 2; P.push([cx + Math.cos(a) * R, z + Math.sin(a) * R]); } }); const path = [], n = P.length; let s = 0; for (let i = 0; i < n; i++) { const a = P[i], c = P[(i + 1) % n], l = Math.hypot(c[0] - a[0], c[1] - a[1]), m = Math.max(1, Math.round(l / 6)); for (let k = 0; k < m; k++) path.push([a[0] + (c[0] - a[0]) * k / m, a[1] + (c[1] - a[1]) * k / m, s + l * k / m]); s += l; }
   const w = Math.PI * 2 / s, out = path.map((p, i) => { const q = path[(i + 1) % path.length], a = path[(i - 1 + path.length) % path.length], tx = q[0] - a[0], tz = q[1] - a[1], l = Math.hypot(tx, tz), o = W[0] * Math.sin(p[2] * w * W[1]) + W[2] * Math.sin(p[2] * w * W[3] + 1); return [p[0] - tz / l * o, p[1] + tx / l * o + cz]; }); /* it wanders a little, as roads do */ return (roads[id] = { ...b, id, base: b.id, land: 'b_' + b.id, relief: .55, road: true, name: NAMES[b.id], place: b.place, path: out, pts: null, ...(Q && { lab: Q.lab, name: Q.name, place: Q.place, relief: Q.relief, seed: Q.seed }) }); }
 export const TRAILS = TRAIL_LIST.map((q) => { const b = TRACKS.find((t) => t.id === q.on); return { ...b, ...q, base: b.id, land: 'b_' + b.id, blurb: q.place }; }); // the blindfold mode's own
-export const trackById = (id) => TRACKS.find((t) => t.id === id) || TRAILS.find((t) => t.id === id) || raceById(id) || (isRoad(id) ? highway(id) : null) || drawn?.(id) || TRACKS[0];
+export const trackById = (id) => TRACKS.find((t) => t.id === id) || TRAILS.find((t) => t.id === id) || raced?.(id) || (isRoad(id) ? highway(id) : null) || drawn?.(id) || TRACKS[0];
 // how high the water stands in each land. Working it out needs the whole circuit of that land and cost a quarter of a second at every load (tools/replay-test.mjs checks these)
 export const WATER = { valdorna: -18.41566984126522, costa: -14, redrock: 0, kurogane: 0, nordfjell: -29.483961657258227, varrich: -17.613668277156894 };
